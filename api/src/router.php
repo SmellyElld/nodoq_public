@@ -1,0 +1,108 @@
+<?php
+class Route {
+
+    private array $routes = [];
+    private array $routesObj;
+    public stdClass $route;
+
+    function __construct(array $routes) {
+        $this -> routesObj = $routes;
+        foreach ($routes as $route) {
+            array_push($this -> routes, $route -> path);
+        }
+    }
+    
+    function findRoute(array $uri) {
+        $return = new stdClass();
+        $return -> route = false;
+        $return -> params = [];
+
+        if (count($uri) === 0) {
+            $this -> route = $this -> routesObj[0];
+            $return -> route = $this -> routesObj[0]; 
+            return $return;
+        }
+        foreach ($this -> routes as $index => $route) {
+
+            $route = array_slice(explode('/',strtolower($route)), 1);
+            if ($uri[0] != $route[0]) {
+                continue;
+            }
+            if (count($uri) != count($route)){
+                continue;
+            }
+            foreach ($route as $i => $comp) {
+                if ($comp[0] === ':'){
+                    if (is_string($uri[$i])) {
+                        $return -> params[substr($comp, 1)] = $uri[$i];
+                        continue;
+                    } else {
+                        continue 2;
+                    }
+                } elseif ($uri[$i] === $comp) {
+                    continue;
+                } else {
+                    continue 2;
+                }
+            }
+            $this -> route = $this -> routesObj[$index];
+            $return -> route = $this -> routesObj[$index];
+            return $return;
+        }
+        return $return;
+    }
+}
+
+class Uri {
+    public $uri;
+
+    function __construct() {
+        $this -> uri = $_SERVER['REQUEST_URI'];
+    }
+    /**
+     * converts raw uri to a usable uri array
+     * @param string $root the api's parent directory
+     * @return array The usable uri array
+     */
+    function getUrlArr(string $root): Array {
+        $uriArrRoot = explode('/', strtolower($this -> uri));
+        //check if root is in root
+        if ($root !== '') {
+            $rootIndex = array_search(strtolower($root), $uriArrRoot);
+        } else {
+            $rootIndex = 0;
+        }
+        //Error if root isn't found
+        if (!is_integer($rootIndex)) {
+            throw new Error('The given root could not be found');
+        }
+
+        //Remove get parameters
+        $uriArr = array_slice($uriArrRoot, $rootIndex + 1);
+        $lastComp = explode('?', end($uriArr));
+        $uriArr[count($uriArr) - 1] = $lastComp[0];
+
+        //fix if trailing slash
+        if (end($uriArr) === '') {
+            array_pop($uriArr);
+        }
+        return $uriArr;
+    }
+}
+
+$uri = new Uri;
+$route = new Route($routes);
+
+$routeObject = $route -> findRoute($uri -> getUrlArr(Settings::API_ROOT));
+
+if($routeObject -> route) {
+    $db = new DB();
+    include_once 'request.php';
+    //include routed file
+    include_once 'src/endpoints/' . $routeObject -> route -> file;
+    //Call routed function
+    call_user_func_array($routeObject -> route -> function, [$routeObject -> params, $db]);
+} else {
+    (new ResponseError) -> badRequest('Could not find valid route');
+}
+?>
