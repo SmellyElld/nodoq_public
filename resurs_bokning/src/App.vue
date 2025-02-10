@@ -6,7 +6,6 @@ import { RouterLink, RouterView } from 'vue-router'
 <template>
       <nav>
         <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
         <RouterLink to="/Login">Login</RouterLink>
         <RouterLink to="/ChangePass">Change Password</RouterLink>
       </nav>
