@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Dokumentation</title>
+</head>
+<body>
+
+    <h1>API Dokumentation</h1>
+
+    <table>
+        <tr>
+            <th>Endpoint</th>
+            <th>Method</th>
+            <th>Description</th>
+            <th>Request</th>
+            <th>Response</th>
+        </tr>
+
+        <tr>
+            <td>/api/login</td>
+            <td>POST</td>
+            <td>Login user</td>
+            <td>
+                <pre>
+{
+    "username": "user",
+    "password": "pass"
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{
+    "accessToken": (str)
+    "message": "Login successful"
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/logout</td>
+            <td>POST</td>
+            <td>Logout user</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "Logged out successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/refresh</td>
+            <td>POST</td>
+            <td>Refresh access token</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+{
+    "accessToken": (str)
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/users</td>
+            <td>GET</td>
+            <td>Get all users</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+[
+    {
+        "id": 1,
+        "name": "Walle Nilsson",
+        "email": "Walle@waldemar.com",
+        "apartment": "west 1"
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/users/{id}</td>
+            <td>GET</td>
+            <td>Get specific user</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+{
+    "id": 1,
+    "name": "Waldemar Nilsson",
+    "email": "Waldemar@Waldemar.com"
+    "apartment": "west 1"
+}</pre>
+            </td>
+        </tr>
+        <tr>
+            <td>/api/users</td>
+            <td>POST</td>
+            <td>Create new user</td>
+            <td>
+                <pre>
+{
+    "name": "Waldemar Nilsson",
+    "email": "Waldemar@Waldemar.com",
+    "password": "Abcd1234",
+    "apartment": "west 1"
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 201
+{
+    "message": "User added successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/users/{id}</td>
+            <td>PUT</td>
+            <td>Update user</td>
+            <td>
+                <pre>
+{
+    "name": "Waldemar Nilsson",
+    "email": "Waldemar@Waldemar.com",
+    "password": "Abcd1234",
+    "apartment": "west 1"
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "User updated successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/users/{id}/disable</td>
+            <td>POST</td>
+            <td>Disable user</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "User successfully disabled"
+}</pre>
+            </td>
+        </tr>
+
+    </tr>
+
+    <tr>
+        <td>/api/users/{id}/enable</td>
+        <td>POST</td>
+        <td>Enable user</td>
+        <td>-</td>
+        <td>
+            <pre>
+Status: 200
+{
+    "message": "User successfully enabled"
+}</pre>
+        </td>
+    </tr>
+
+        <tr>
+            <td>/api/users/{id}</td>
+            <td>DELETE</td>
+            <td>Delete user</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 204</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/bookings</td>
+            <td>GET</td>
+            <td>Get all bookings</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+[
+    {
+        "id": 1,
+        "resourceId": 101,
+        "startTime": "2023-10-01T10:00:00Z",
+        "endTime": "2023-10-01T12:00:00Z"
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/bookings</td>
+            <td>GET</td>
+            <td>Get bookings for a specific resource</td>
+            <td>
+                <pre>
+{
+    "resourceId": (int)
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+[
+    {
+        "id": 1,
+        "resourceId": 101,
+        "startTime": "2023-10-01T10:00:00Z",
+        "endTime": "2023-10-01T12:00:00Z"
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/bookings</td>
+            <td>POST</td>
+            <td>Create a new booking</td>
+            <td>
+                <pre>
+{
+    "resourceId": 101,
+    "startTime": "2025-10-01T10:00:00Z",
+    "endTime": "2025-10-01T12:00:00Z"
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{   
+    "message": "Booking created successfully"
+}
+Status: 400
+{
+    "types": [
+        "toLong", 
+        "toShort",
+        "toMany",
+        "booked",
+    ] 
+    "message": (str)
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/bookings/{id}</td>
+            <td>PUT</td>
+            <td>Update a booking</td>
+            <td>
+                <pre>
+{
+    "startTime": "2025-10-01T11:00:00Z",
+    "endTime": "2025-10-01T13:00:00Z"
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "Booking updated successfully"
+}
+Status: 400
+{
+    "types": [
+        "toLong", 
+        "toShort",
+        "booked",
+    ] 
+    "message": (str)
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/bookings/{id}</td>
+            <td>DELETE</td>
+            <td>Delete a booking</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 204</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/resources</td>
+            <td>GET</td>
+            <td>List all resources</td>
+            <td>-</td>
+            <td>
+                <pre>
+[
+    {
+        "id": 101,
+        "name": "Laundry Room A",
+        "location": "Building 1"
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/resources</td>
+            <td>POST</td>
+            <td>Add a new resource</td>
+            <td>
+                <pre>
+{
+    "name": "Laundry Room C",
+    "description": (str),
+    "price": (float),
+    "bookingTimeMin": (time),
+    "bookingTimeMax": (time),
+    "bookingInterval": (time) 
+    "maxBookings": (int),
+    "color": "FF44AA"
+}</pre>
+            </td>
+            <td>
+                <pre>
+{
+    "id": (int),
+    "message": "Resource added successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/resources/{id}</td>
+            <td>PUT</td>
+            <td>Update a resource</td>
+            <td>
+                <pre>
+{
+    "name": "Laundry Room C",
+    "description": (str),
+    "price": (float),
+    "bookingTimeMin": (time),
+    "bookingTimeMax": (time),
+    "bookingInterval": (time) 
+    "maxBookings": (int),
+    "color": "FF44AA"
+}</pre>
+            </td>
+            <td>
+                <pre>
+{
+    "message": "Resource added successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/resources/{id}</td>
+            <td>DELETE</td>
+            <td>Delete a resource</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 204</pre>
+            </td>
+        </tr>
+
+    </table>
+
+</body>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: #f4f4f4;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    th, td {
+        border: 1px solid #ddd;
+        padding: 10px;
+        text-align: left;
+    }
+    th {
+        background-color: rgb(107, 12, 0);
+        color: white;
+    }
+    pre {
+        background: #f4f4f4;
+        padding: 10px;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+</style>
+</html>
