@@ -35,7 +35,6 @@ onMounted(() => {
 <template>
   <div class="booking-container">
     <div class="header">
-      <button class="menu-button">meny</button>
       <h2>Välj resurs</h2>
     </div>
 

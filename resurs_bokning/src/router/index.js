@@ -12,6 +12,7 @@ import ResourceManagerView from '@/views/ResourceManagerView.vue'
 import BookResourceView from '@/views/BookResourceView.vue'
 import AdminFakturaView from '@/views/AdminFakturaView.vue'
 import BookingsOversightView from '@/views/BookingsOversightView.vue'
+import NewResourceView from '@/views/NewResourceView.vue'
 
 
 const router = createRouter({
@@ -82,6 +83,12 @@ const router = createRouter({
       name: 'BookingsOversight',
       component: BookingsOversightView,
     },
+    {
+      path: '/NewResource',
+      name: 'NewResource',
+      component: NewResourceView,
+    },
+
  
   ],
 })
