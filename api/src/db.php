@@ -16,8 +16,13 @@ class DB {
         $stmt = $this -> db -> prepare($sql);
         $stmt -> execute($params);
         $return = [];
-        foreach ($stmt -> fetchAll() as $col) {
-            $return[] = $cb($col);
+        $res = $stmt -> fetchAll();
+        if (count($res) === 1) {
+            $return = $cb($res[0]);
+        } else {
+            foreach ($res as $col) {
+                $return[] = $cb($col);
+            }
         }
         return $return;
     }

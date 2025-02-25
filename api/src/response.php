@@ -64,14 +64,5 @@ class ResponseError {
         $response -> msg = $errorMsg;
         new Response($response, 500);
     }
-
-    /**
-     * Verifies is the request method is the wanted one, if not it will send an method not allowed response
-     */
-    function verifyRequestMethod ($expectedMethod, $method) {
-        if ($expectedMethod !== $method) {
-            $this -> methodNotAllowed('The requested resource requires another method', $expectedMethod);
-        }
-    }
 }
 ?>

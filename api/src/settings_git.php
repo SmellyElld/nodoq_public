@@ -13,7 +13,11 @@ class Settings {
     CONST ALLOW_CORS = false;
 
     //JWT
-    CONST JWT_EXPERATION_TIME = 300000; //5 min
+    CONST JWT_ACCESS_EXPERATION_TIME = 300; //5 min
+    CONST JWT_REFRESH_EXPERATION_TIME = 2592000; //30 days
     CONST JWT_ISSUER = '';
+
+    //Password
+    CONST ALGORITHM = PASSWORD_DEFAULT;
 }
 ?>

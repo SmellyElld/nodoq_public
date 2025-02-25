@@ -1,21 +1,33 @@
 <?php
 declare (strict_types = 1);
+include_once 'src/jwt.php';
 
-
+//Check if auth header exists and is correct
 $token = Validate::authorization(Request::getAuthorizationHeader());
 if (!$token) {
     ResponseError::unauthorized();
 }
+
+//Check if token is valid
+if (!JWT::validate($token)) {
+    ResponseError::unauthorized('The provided access token is not valid');
+}
+
+$db = new DB();
 $user = new User($db, JWT::getUserId($token));
 
+//Respond with error if user does not have permissions
+if($routeObject -> route -> permissions > $user -> getRoleInt()) {
+    ResponseError::forbidden();
+}
 
 class User{
     private int $id;
     private string $role;
-    private string $firstname;
-    private string $lastname;
+    private ?string $firstname;
+    private ?string $lastname;
     private string $passwordHash;
-    private string $apartment;
+    private ?string $apartment;
     private string $email;
 
     //get user info from db
@@ -31,7 +43,7 @@ class User{
 
             ['id' => $userId]
         );
-        if (count($userDb) !== 1) {
+        if (count($userDb) === 0) {
             ResponseError::unauthorized('Could not find user');
         }
         $this -> id = $userDb['userId'];
@@ -63,54 +75,21 @@ class User{
         return $this -> role;
     }
 
-    public function getApartment():string {
-        return $this -> apartment;
-    }
-}
-
-class JWT {
-    static function encode(array $payload):string {
-        $header = [
-            'typ' => 'JWT',
-            'alg' => 'none',
-        ];
-        $payloadFinnished = array_merge($payload, [
-            'iss' => Settings::JWT_ISSUER,
-            'iat' => date('U'),
-            'exp' => date('U') + Settings::JWT_EXPERATION_TIME,
-        ]);
-
-        return base64_encode(json_encode($header) . '.' . json_encode($payloadFinnished));
-    }
-    /**
-     * decodes jwt
-     * @return array Array with 'header' and 'payload' witch contains arrays
-     */
-    static function decode(string $token):array {
-        $decodedToken = explode('.',base64_decode($token));
-        return [
-            'header' => (array) json_decode($decodedToken[0]),
-            'payload' => (array) json_decode($decodedToken[1]),
-        ];
-    }
-    /**
-     * check if token is valid
-     * @return bool returns true if valid and false if not
-     */
-    static function validate(string $token):bool {
-        //This function should in the future also check for valid signature
-
-        $payload = JWT::decode($token)['payload'];
-        //check if token is out of date
-        if ($payload['exp'] < date('U')) {
-            return false;
-        } else {
-            return true;
+    public function getRoleInt():int {
+        switch ($this -> role) {
+            case 'kiosk':
+                return Constant::KIOSK;
+            case 'user':
+                return Constant::USER;
+            case 'administrator':
+                return Constant::ADMINISTRATOR;
+            default:
+                return -1;
         }
     }
-    static function getUserId(string $token) {
-        $payload = JWT::decode($token)['payload'];
-        return $payload['userId'];
+
+    public function getApartment():string {
+        return $this -> apartment;
     }
 }
 ?>

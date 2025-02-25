@@ -6,20 +6,19 @@ $uri = new Uri;
 $route = new Route($routes);
 
 $routeObject = $route -> findRoute($uri -> getUrlArr(Settings::API_ROOT));
-var_dump($routeObject);
 
 //Include if user needs to be authorized
-if(is_int($routeObject -> route -> permissions)) {
+if($routeObject -> route -> permissions) {
     include_once 'src/user.php';
 }
 
+
 if($routeObject -> route) {
-    $db = new DB();
     include_once 'request.php';
     //include routed file
     include_once 'src/endpoints/' . $routeObject -> route -> file;
     //Call routed function
-    call_user_func_array($routeObject -> route -> function, [$routeObject -> params, $db]);
+    call_user_func_array($routeObject -> route -> function, [['params' => $routeObject -> params, 'user' => $user ?? null]]);
 } else {
     ResponseError::badRequest('Could not find valid route');
 }

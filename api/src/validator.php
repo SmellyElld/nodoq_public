@@ -1,7 +1,7 @@
 <?php
 class Validate {
     /**
-     * check if authorization header is valid
+     * Check if authorization header is valid
      * @return string|bool returns authorization token if valid else false
      */
     static function authorization(string|bool $authHeader): string|bool{
@@ -15,6 +15,32 @@ class Validate {
             return false;
         }
         return $token;
+    }
+
+    /**
+     * Verify password using its hash
+     * @return bool true if valid and false if not
+     */
+    static function password($password, $passwordHash): bool{
+        return password_verify($password, $passwordHash);
+    }
+    
+    /**
+     * Check if string is email address
+     * @return string|bool returns the string if email and false if not
+     */
+    static function email($email): string|bool {
+        $email = trim($email);
+        return filter_var($email, FILTER_VALIDATE_EMAIL);
+    }
+
+    /**
+     * Verifies is the request method is the wanted one, if not it will send a method not allowed response
+     */
+    static function requestMethod ($expectedMethod, $method) {
+        if ($expectedMethod !== $method) {
+            ResponseError::methodNotAllowed('The requested resource requires another method', $expectedMethod);
+        }
     }
 }
 ?>

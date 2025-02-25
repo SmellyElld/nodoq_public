@@ -1,8 +1,8 @@
 <?php
 class Request {
 
-    public object $post;
-    public object $put;
+    public array $post;
+    public array $put;
     public array $get;
 
     function __construct() {
@@ -17,10 +17,10 @@ class Request {
         if($this -> json_validate($requestData)){
             switch($rMethod){
                 case "POST":
-                    $this -> post = json_decode(file_get_contents('php://input'));
+                    $this -> post = json_decode(file_get_contents('php://input'), true);
                     break;
                 case "PUT":
-                    $this -> put = json_decode(file_get_contents('php://input'));
+                    $this -> put = json_decode(file_get_contents('php://input'), true);
                     break;
                 case "DELETE":
                     break;
@@ -31,8 +31,8 @@ class Request {
         } elseif(($rMethod === "PUT" || $rMethod === "POST") && ($requestContentType !== "application/json" && $requestContentType !== null)){
             ResponseError::badRequest('Json request body expected');
         } else {
-            $this -> post = new stdClass();
-            $this -> put = new stdClass();
+            $this -> post = [];
+            $this -> put = [];
             $this -> get = $_GET;
         }
     }

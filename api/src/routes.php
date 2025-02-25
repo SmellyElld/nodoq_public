@@ -6,7 +6,7 @@ declare(strict_types = 1);
  * @param string $path Path to reach the function, ex: /login/:id
  * @param string $file The file name including file type, ex: example.php. File must be pressent in the endpoints map!
  * @param string $function The function to call in the provided file
- * @param string|bool $permissions if permissions are needed to access path
+ * @param int|bool $permissions if permissions are needed to access path
  */
 function path(string $path, string $file, string $function, int|bool $permissions = false): stdClass {
     $route = new stdClass();
@@ -19,7 +19,9 @@ function path(string $path, string $file, string $function, int|bool $permission
 
 //Write available paths here
 $routes = [
-    path('/login', 'users.php', 'login'),
-    path('/refresh', 'users.php', 'refreshToken'),
+    path('/login/womp', 'users_auth.php', 'womp', Constant::USER),
+    path('/login', 'users_auth.php', 'login'),
+    path('/logout', 'users_auth.php', 'logout', Constant::KIOSK),
+    path('/refresh', 'users_auth.php', 'refreshToken'),
 ]
 ?>
