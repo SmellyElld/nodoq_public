@@ -4,7 +4,7 @@
     <div class="panel-container">
       <!-- Användare -->
       <div class="panel">
-        <router-link to="NewUser" class="bottom-button">Lägg till ny</router-link>
+        <button @click="addUser">Lägg till ny</button>
         <input type="text" v-model="searchUserQuery" placeholder="Sök användare" />
         <button v-for="user in filteredUsers" :key="user.id" class="name-button">
           {{ user.name }}
@@ -48,7 +48,7 @@
           <input type="color" v-model="newResource.color" />
           <div class="color-box" :style="{ backgroundColor: newResource.color }"></div>
         </div>
-        <router-link to="NewResource" class="bottom-button">Lägg till ny</router-link>
+        <button @click="addResource">Lägg till resurs</button>
       </div>
 
       <!-- Resurser -->

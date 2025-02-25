@@ -1,67 +1,48 @@
 <template>
     <div class="admin-container">
-      <h1>Admin vy / Redigera resurs</h1>
+      <h1>Admin vy / ny resurs</h1>
       <div class="panel-container">
         <!-- Användare -->
         <div class="panel">
           <h2>Användare</h2>
-          <!-- Lägg till ny användare länk -->
-          <router-link to="NewUser" class="bottom-button">Lägg till ny</router-link>
-          
+          <router-link to="ManageUser" class="bottom-button">Lägg till ny användare</router-link>
           <input type="text" v-model="searchUserQuery" placeholder="Sök användare" />
-          <button 
-            v-for="user in filteredUsers" 
-            :key="user.id" 
-            class="name-button"
-            @click="goToManageUser(user.id)">
+          <button v-for="user in filteredUsers" :key="user.id" class="name-button" @click="goToManageUser(user.id)">
             {{ user.name }}
           </button>
         </div>
   
         <!-- Resursformulär -->
-        <div class="resource-form" v-if="selectedResourceId">
-          <h2>Redigera Resurs</h2>
-          <div class="form-group">
-            <label for="name">Namn</label>
-            <input id="name" v-model="newResource.name" type="text" />
-          </div>
-          <div class="form-group">
-            <label for="price">Pris</label>
-            <input id="price" v-model="newResource.price" type="number" />
-          </div>
-          <div class="form-group">
-            <label for="description">Beskrivning</label>
-            <input id="description" v-model="newResource.description" type="text" />
-          </div>
-          <div class="form-group">
-            <label for="bookingTime">Bokningstid</label>
-            <input id="bookingTime" v-model="newResource.bookingTime" type="text" />
-          </div>
-          <div class="form-group">
-            <label for="interval">Bokningsintervall</label>
-            <select id="interval" v-model="newResource.interval">
-              <option>15</option>
-              <option>30</option>
-              <option>60</option>
-              <option>120</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="limit">Bokningsgräns</label>
-            <input id="limit" v-model="newResource.limit" type="text" />
-          </div>
-          <div class="form-group">
-            <label for="color">Färgkod</label>
-            <input id="color" type="color" v-model="newResource.color" />
-            <div class="color-box" :style="{ backgroundColor: newResource.color }"></div>
-          </div>
-          <button @click="saveResource">Spara ändringar</button>
+        <div class="resource-form">
+          <h2>{{ selectedResourceId ? "Redigera Resurs" : "Ny Resurs" }}</h2>
+          <label>Namn</label>
+          <input v-model="newResource.name" type="text" />
+          <label>Pris</label>
+          <input v-model="newResource.price" type="number" />
+          <label>Beskrivning</label>
+          <input v-model="newResource.description" type="text" />
+          <label>Bokningstid</label>
+          <input v-model="newResource.bookingTime" type="text" />
+          <label>Bokningsintervall</label>
+          <select v-model="newResource.interval">
+            <option>15</option>
+            <option>30</option>
+            <option>60</option>
+            <option>120</option>
+          </select>
+          <label>Bokningsgräns</label>
+          <input v-model="newResource.limit" type="text" />
+          <label>Färgkod</label>
+          <input type="color" v-model="newResource.color" />
+          <div class="color-box" :style="{ backgroundColor: newResource.color }"></div>
+          <button @click="saveResource">
+            {{ selectedResourceId ? "Spara ändringar" : "Lägg till resurs" }}
+          </button>
         </div>
   
         <!-- Resurser -->
         <div class="panel">
           <h2>Resurser</h2>
-          <router-link to="NewResource" class="bottom-button">Lägg till ny</router-link>
           <input type="text" v-model="searchResourceQuery" placeholder="Sök resurs" />
           <button v-for="resource in filteredResources" 
                   :key="resource.id" 
@@ -96,7 +77,16 @@
     { id: 4, name: 'Bastu 2', price: 120, description: "Nyrenoverad bastu", bookingTime: "90 min", interval: "90", limit: "2", color: "#0000ff" }
   ]);
   
-  const newResource = ref(null);
+  const newResource = ref({
+    name: '',
+    price: '',
+    description: '',
+    bookingTime: '',
+    interval: '15',
+    limit: '',
+    color: '#ffaa00'
+  });
+  
   const selectedResourceId = ref(null);
   const searchUserQuery = ref('');
   const searchResourceQuery = ref('');
@@ -109,6 +99,13 @@
     return resources.value.filter(resource => resource.name.toLowerCase().includes(searchResourceQuery.value.toLowerCase()));
   });
   
+  const addUser = () => alert('Lägger till ny användare');
+  
+  // Navigera till ManageUser sidan för en specifik användare
+  const goToManageUser = (userId) => {
+    router.push({ name: 'ManageUser', params: { userId } });
+  };
+  
   const editResource = (resource) => {
     selectedResourceId.value = resource.id;
     newResource.value = { ...resource }; // Kopierar den valda resursens data till formuläret
@@ -116,16 +113,45 @@
   
   const saveResource = () => {
     if (selectedResourceId.value !== null) {
+      // Uppdatera existerande resurs
       const index = resources.value.findIndex(r => r.id === selectedResourceId.value);
       if (index !== -1) {
         resources.value[index] = { ...newResource.value };
       }
+      selectedResourceId.value = null; // Återställ val
+      resetForm(); // Återställ formuläret efter att resursen sparats
+    } else {
+      // Skapa ny resurs
+      addResource();
     }
   };
   
-  // Function to navigate to the user management page
-  const goToManageUser = (userId) => {
-    router.push({ name: 'ManageUser', params: { userId } });
+  const addResource = () => {
+    if (newResource.value.name.trim()) {
+      resources.value.push({
+        id: resources.value.length + 1,
+        name: newResource.value.name,
+        price: newResource.value.price,
+        description: newResource.value.description,
+        bookingTime: newResource.value.bookingTime,
+        interval: newResource.value.interval,
+        limit: newResource.value.limit,
+        color: newResource.value.color
+      });
+      resetForm();
+    }
+  };
+  
+  const resetForm = () => {
+    newResource.value = {
+      name: '',
+      price: '',
+      description: '',
+      bookingTime: '',
+      interval: '15',
+      limit: '',
+      color: '#ffaa00'
+    };
   };
   </script>
   
@@ -194,25 +220,5 @@
     border: 1px solid black;
     margin: 5px auto;
   }
-  
-  /* New styles for side-by-side form layout */
-  .form-group {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 15px;
-  }
-  
-  .form-group label {
-    flex: 1;
-    text-align: left;
-    padding-right: 10px;
-  }
-  
-  .form-group input,
-  .form-group select {
-    flex: 2;
-  }
-  
-
   </style>
   
