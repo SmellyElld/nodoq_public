@@ -29,7 +29,7 @@ class Request {
                     break;        
             }
         } elseif(($rMethod === "PUT" || $rMethod === "POST") && ($requestContentType !== "application/json" && $requestContentType !== null)){
-            (new ResponseError) -> badRequest('Json request body expected');
+            ResponseError::badRequest('Json request body expected');
         } else {
             $this -> post = new stdClass();
             $this -> put = new stdClass();
@@ -58,9 +58,13 @@ class Request {
         return $_SERVER['REQUEST_METHOD'];
     }
 
-    function validateMethod(string $requestedMethod){
+    static function getAuthorizationHeader() {
+        return getallheaders()['Authorization'] ?? false;
+    }
+
+    function validateMethod(string $requestedMethod): void{
         if (strtolower($_SERVER['REQUEST_METHOD']) !== strtolower($requestedMethod)){
-            (new ResponseError) -> methodNotAllowed('The requested resource requires annother method', strtoupper($requestedMethod));
+            ResponseError::methodNotAllowed('The requested resource requires annother method', strtoupper($requestedMethod));
         }
     }
 }

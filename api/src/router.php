@@ -1,4 +1,30 @@
 <?php
+declare(strict_types = 1);
+
+
+$uri = new Uri;
+$route = new Route($routes);
+
+$routeObject = $route -> findRoute($uri -> getUrlArr(Settings::API_ROOT));
+var_dump($routeObject);
+
+//Include if user needs to be authorized
+if(is_int($routeObject -> route -> permissions)) {
+    include_once 'src/user.php';
+}
+
+if($routeObject -> route) {
+    $db = new DB();
+    include_once 'request.php';
+    //include routed file
+    include_once 'src/endpoints/' . $routeObject -> route -> file;
+    //Call routed function
+    call_user_func_array($routeObject -> route -> function, [$routeObject -> params, $db]);
+} else {
+    ResponseError::badRequest('Could not find valid route');
+}
+
+
 class Route {
 
     private array $routes = [];
@@ -12,7 +38,7 @@ class Route {
         }
     }
     
-    function findRoute(array $uri) {
+    public function findRoute(array $uri) {
         $return = new stdClass();
         $return -> route = false;
         $return -> params = [];
@@ -54,6 +80,7 @@ class Route {
 }
 
 class Uri {
+
     public $uri;
 
     function __construct() {
@@ -88,21 +115,5 @@ class Uri {
         }
         return $uriArr;
     }
-}
-
-$uri = new Uri;
-$route = new Route($routes);
-
-$routeObject = $route -> findRoute($uri -> getUrlArr(Settings::API_ROOT));
-
-if($routeObject -> route) {
-    $db = new DB();
-    include_once 'request.php';
-    //include routed file
-    include_once 'src/endpoints/' . $routeObject -> route -> file;
-    //Call routed function
-    call_user_func_array($routeObject -> route -> function, [$routeObject -> params, $db]);
-} else {
-    (new ResponseError) -> badRequest('Could not find valid route');
 }
 ?>

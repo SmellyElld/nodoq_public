@@ -11,5 +11,9 @@ class Settings {
 
     //cors
     CONST ALLOW_CORS = false;
+
+    //JWT
+    CONST JWT_EXPERATION_TIME = 300000; //5 min
+    CONST JWT_ISSUER = '';
 }
 ?>
