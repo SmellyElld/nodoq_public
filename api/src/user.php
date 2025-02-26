@@ -76,16 +76,12 @@ class User{
     }
 
     public function getRoleInt():int {
-        switch ($this -> role) {
-            case 'kiosk':
-                return Constant::KIOSK;
-            case 'user':
-                return Constant::USER;
-            case 'administrator':
-                return Constant::ADMINISTRATOR;
-            default:
-                return -1;
+        foreach (Settings::ROLES as $index => $role) {
+            if ($this -> role === $role) {
+                return $index;
+            }
         }
+        return -1;
     }
 
     public function getApartment():string {

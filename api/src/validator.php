@@ -29,9 +29,45 @@ class Validate {
      * Check if string is email address
      * @return string|bool returns the string if email and false if not
      */
-    static function email($email): string|bool {
+    static function email(string $email): string|bool {
         $email = trim($email);
         return filter_var($email, FILTER_VALIDATE_EMAIL);
+    }
+
+    /**
+     * Checks if key exists and if string is safe
+     */
+    static function input(array $data, string $key, bool $isNull = false): string|bool|null {
+        if (!isset($data[$key])) {
+            if (!$isNull) {
+                return false;
+            } else {
+                return null;
+            }
+        }
+
+        $data = trim($data[$key]);
+        if ($data === '') {
+            return false;
+        }
+        return $data;
+    }
+
+    /**
+     * Check if role exists
+     */
+    static function role(string $role): bool {
+        foreach (Settings::ROLES as $settingsRole) {
+            if ($role === $settingsRole) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static function passwordRequirements(string $password):bool {
+        //Should be changed later
+        return true;
     }
 
     /**

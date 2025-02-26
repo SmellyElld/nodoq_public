@@ -19,9 +19,15 @@ function path(string $path, string $file, string $function, int|bool $permission
 
 //Write available paths here
 $routes = [
-    path('/login/womp', 'users_auth.php', 'womp', Constant::USER),
+    //Auth paths
     path('/login', 'users_auth.php', 'login'),
     path('/logout', 'users_auth.php', 'logout', Constant::KIOSK),
     path('/refresh', 'users_auth.php', 'refreshToken'),
+
+    //Users
+    path('/users', 'users.php', 'users', Constant::ADMINISTRATOR),
+    path('/users/:id', 'users.php', 'usersId', Constant::ADMINISTRATOR),
+    path('/users/:id/disable', 'users.php', 'disable', Constant::ADMINISTRATOR),
+    path('/users/:id/enable', 'users.php', 'enable', Constant::ADMINISTRATOR),
 ]
 ?>

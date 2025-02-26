@@ -3,7 +3,7 @@ class Response {
 
     public int $statusCode = 200;
 
-    function __construct(object $responseObject, int $httpStatusCode = 200) {
+    function __construct(object|array $responseObject, int $httpStatusCode = 200) {
         $this -> statusCode = $httpStatusCode;
         http_response_code($httpStatusCode);
         header('Content-Type: application/json;charset=utf-8');
