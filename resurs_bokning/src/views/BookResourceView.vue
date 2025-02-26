@@ -7,22 +7,40 @@ const timeSlots = ref([
   "14:00", "16:00", "18:00"
 ]);
 
-const bookings = ref([]);
+// Dummy-data för bokningar
+const bookings = ref([
+  { day: "Mån", time: "08:00", resource: "Bastu" },
+  { day: "Tor", time: "14:00", resource: "Gym" },
+  // Lägg till fler dummybokningar här om du vill
+]);
 
+// Välj datum och resurs
 const selectedDate = ref(new Date().toISOString().split('T')[0]);
 const selectedResource = ref("Bastu");
 
+// Kolla om den valda tidsluckan är bokad
 const isBooked = (day, time) => {
-  return bookings.value.some(booking => booking.day === day && booking.time === time);
+  return bookings.value.some(booking => booking.day === day && booking.time === time && booking.resource === selectedResource.value);
 };
 
+// Toggle-bokning: lägg till eller ta bort en bokning
 const toggleBooking = (day, time) => {
-  const index = bookings.value.findIndex(booking => booking.day === day && booking.time === time);
+  // Kontrollera om bokningen finns
+  const index = bookings.value.findIndex(booking => booking.day === day && booking.time === time && booking.resource === selectedResource.value);
+  
   if (index === -1) {
-    bookings.value.push({ day, time });
+    // Lägg till en bokning om den inte redan finns
+    bookings.value.push({ day, time, resource: selectedResource.value });
   } else {
+    // Ta bort bokningen om den redan finns
     bookings.value.splice(index, 1);
   }
+};
+
+// För att hantera uppdatering av bokningar
+const updateBooking = () => {
+  // Dummy-funktion för att hantera uppdatering av bokning
+  console.log("Bokning uppdaterad: ", bookings.value);
 };
 </script>
 
@@ -67,8 +85,8 @@ const toggleBooking = (day, time) => {
         <div class="description">
           <h3>Beskrivning</h3>
           <p>Här kan du se och hantera bokningar för den valda resursen.</p>
-          <button class="cancel-button">Avboka</button>
-          <button class="booking-button">Boka/uppdatera</button>
+          <button class="cancel-button" @click="updateBooking">Avboka</button>
+          <button class="booking-button" @click="updateBooking">Boka/uppdatera</button>
         </div>
       </div>
     </div>

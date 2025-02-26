@@ -69,19 +69,20 @@ const router = createRouter({
       component: ResourceManagerView,
     },
     {
-      path: '/BookResource',
+      path: '/BookResource/:id',
       name: 'BookResource',
       component: BookResourceView,
     },
     {
-      path: '/AdminFaktura',
+      path: '/AdminFaktura/:id',
       name: 'AdminFaktura',
       component: AdminFakturaView,
     },
     {
-      path: '/BookingsOversight',
+      path: '/BookingsOversight/:id',
       name: 'BookingsOversight',
       component: BookingsOversightView,
+      props: true // Skickar parametern som prop till komponenten
     },
     {
       path: '/NewResource',

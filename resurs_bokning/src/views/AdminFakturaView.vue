@@ -1,23 +1,34 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { useRoute } from 'vue-router';
+
+// Hämta användarens ID från URL:en
+const route = useRoute();
+const userId = route.params.id;
 
 // Dummy-data för faktura
 const invoiceItems = ref([
-  { resource: "Bastu", pricePerHour: 55, hours: 5, total: 275 },
-  { resource: "Tvättstuga", pricePerHour: 25, hours: 10, total: 250 },
-  { resource: "Laddare", pricePerHour: 105, hours: 20, total: 2100 },
+  { resource: "Bastu", pricePerHour: 55, hours: 5, total: 275, userId: 1 },
+  { resource: "Tvättstuga", pricePerHour: 25, hours: 10, total: 250, userId: 2 },
+  { resource: "Laddare", pricePerHour: 105, hours: 20, total: 2100, userId: 2 },
 ]);
 
+// Filtrera fakturaposter baserat på användarens ID
+const userInvoiceItems = computed(() => {
+  return invoiceItems.value.filter(item => item.userId === parseInt(userId));
+});
+
 // Beräkna total summa
-const totalSum = ref(invoiceItems.value.reduce((sum, item) => sum + item.total, 0));
+const totalSum = computed(() => {
+  return userInvoiceItems.value.reduce((sum, item) => sum + item.total, 0);
+});
 
 // Bekräftelse-ruta för nollställning
 const showConfirmation = ref(false);
 
 // Funktion för att nollställa fakturan
 const resetInvoice = () => {
-  invoiceItems.value = [];
-  totalSum.value = 0;
+  invoiceItems.value = invoiceItems.value.filter(item => item.userId !== parseInt(userId));
   showConfirmation.value = false;
 };
 </script>
@@ -39,7 +50,7 @@ const resetInvoice = () => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in invoiceItems" :key="item.resource">
+          <tr v-for="item in userInvoiceItems" :key="item.resource">
             <td>{{ item.resource }}</td>
             <td>{{ item.pricePerHour }}€</td>
             <td>{{ item.hours }}h</td>

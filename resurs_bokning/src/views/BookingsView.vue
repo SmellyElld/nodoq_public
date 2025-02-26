@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 
+// Days of the week and time slots
 const daysOfWeek = ref(["Ons", "Tor", "Fre", "Lör", "Sön", "Mån", "Tis"]);
 const timeSlots = ref([
   "01:00", "02:00", "03:00", "04:00", "05:00", "06:00", "07:00",
@@ -9,22 +10,37 @@ const timeSlots = ref([
   "22:00", "23:00", "24:00"
 ]);
 
-const bookings = ref([
-  { day: "Ons", time: "09:00" },
-  { day: "Ons", time: "14:00" },
-  { day: "Tor", time: "08:00" },
-  { day: "Tor", time: "15:00" },
-  { day: "Fre", time: "10:00" },
-  { day: "Lör", time: "14:00" },
-  { day: "Sön", time: "11:00" },
-  { day: "Sön", time: "16:00" },
-  { day: "Mån", time: "18:00" },
-  { day: "Mån", time: "21:00" },
-  { day: "Tis", time: "23:00" }
-]);
+// Available resources (e.g., "Bastu 1", "Laddare", etc.)
+const resources = ref(['Bastu 1', 'Bastu 2', 'Tvättstuga', 'Laddare']);
+const selectedResource = ref('');
 
+// Sample bookings data for each resource
+const bookings = ref({
+  'Bastu 1': [
+    { day: "Ons", time: "09:00" },
+    { day: "Tor", time: "14:00" },
+    { day: "Fre", time: "18:00" }
+  ],
+  'Bastu 2': [
+    { day: "Sön", time: "10:00" },
+    { day: "Mån", time: "21:00" }
+  ],
+  'Tvättstuga': [
+    { day: "Lör", time: "13:00" },
+    { day: "Tis", time: "19:00" }
+  ],
+  'Laddare': [
+    { day: "Mån", time: "12:00" },
+    { day: "Tor", time: "17:00" }
+  ]
+});
+
+// Function to check if a time slot is booked for a selected resource
 const isBooked = (day, time) => {
-  return bookings.value.some(booking => booking.day === day && booking.time === time);
+  if (selectedResource.value) {
+    return bookings.value[selectedResource.value]?.some(booking => booking.day === day && booking.time === time);
+  }
+  return false;
 };
 </script>
 
@@ -36,10 +52,17 @@ const isBooked = (day, time) => {
 
     <div class="resource-selector">
       <span>Resurs:</span>
-      <button class="resource-button">Bastu</button>
+      <!-- Select resource from available resources -->
+      <select v-model="selectedResource" class="resource-dropdown">
+        <option disabled value="">Välj resurs</option>
+        <option v-for="resource in resources" :key="resource" :value="resource">
+          {{ resource }}
+        </option>
+      </select>
     </div>
 
-    <div class="booking-table">
+    <!-- Booking Table only shows if a resource is selected -->
+    <div v-if="selectedResource" class="booking-table">
       <div class="time-column">
         <div v-for="time in timeSlots" :key="time" class="time-label">{{ time }}</div>
       </div>
@@ -75,14 +98,6 @@ const isBooked = (day, time) => {
   margin-bottom: 10px;
 }
 
-.menu-button {
-  padding: 5px 10px;
-  background: #eee;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
 .resource-selector {
   display: flex;
   align-items: center;
@@ -91,7 +106,7 @@ const isBooked = (day, time) => {
   margin-bottom: 10px;
 }
 
-.resource-button {
+.resource-dropdown {
   background: orange;
   color: white;
   border: none;
