@@ -25,8 +25,8 @@ $routes = [
     path('/refresh', 'users_auth.php', 'refreshToken'),
 
     //Users
-    path('/users', 'users.php', 'users', Constant::ADMINISTRATOR),
-    path('/users/:id', 'users.php', 'usersId', Constant::ADMINISTRATOR),
+    path('/users', 'users.php', 'users', Constant::USER),
+    path('/users/:id', 'users.php', 'usersId', Constant::USER),
     path('/users/:id/disable', 'users.php', 'disable', Constant::ADMINISTRATOR),
     path('/users/:id/enable', 'users.php', 'enable', Constant::ADMINISTRATOR),
 ]

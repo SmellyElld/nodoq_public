@@ -106,6 +106,8 @@ Status: 200
 }</pre>
             </td>
         </tr>
+
+
         <tr>
             <td>/api/users</td>
             <td>POST</td>
@@ -124,6 +126,25 @@ Status: 200
 Status: 201
 {
     "message": "User added successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <tr>
+            <td>/api/users</td>
+            <td>PUT</td>
+            <td>Update user password</td>
+            <td>
+                <pre>
+{
+    "password": "Abcd1234",
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "password changed successfully"
 }</pre>
             </td>
         </tr>

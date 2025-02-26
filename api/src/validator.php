@@ -4,7 +4,7 @@ class Validate {
      * Check if authorization header is valid
      * @return string|bool returns authorization token if valid else false
      */
-    static function authorization(string|bool $authHeader): string|bool{
+    static function authorizationHeader(string|bool $authHeader): string|bool{
         if (!$authHeader) {
             return false;
         }
@@ -15,6 +15,20 @@ class Validate {
             return false;
         }
         return $token;
+    }
+
+    /**
+     * Cheks if user is authorized. Sends ResponseError:forbidden if not
+     * @return bool if returns = true
+     */
+    static function authorization(int $roleNeeded, User $user, bool $sendError = true): bool {
+        if ($roleNeeded > $user -> getRoleInt()) {
+            if ($sendError) {
+                ResponseError::forbidden();
+            }
+            return false;
+        }
+        return true;
     }
 
     /**
