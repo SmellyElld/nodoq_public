@@ -48,6 +48,12 @@ class Validate {
         return filter_var($email, FILTER_VALIDATE_EMAIL);
     }
 
+
+    static function hexColor(string $hex): bool {
+        return preg_match('/^#([a-fA-F0-9]{6})$/', $hex);
+    }
+
+
     static function time(string $time): string|bool {
         return preg_match('/^\d+:(?:[0-5]\d):(?:[0-5]\d)$/', $time);
     }
