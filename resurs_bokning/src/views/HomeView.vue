@@ -2,33 +2,15 @@
 import { ref } from 'vue';
 import CalendarComponent from '@/components/CalendarComponent.vue';
 import { RouterLink } from 'vue-router';
+import { useBookingsStore } from '@/stores/bookings';
 
-const bookings = ref([]);
+const store = useBookingsStore();
 const selectedDate = ref(new Date().toISOString().split('T')[0]);
 
-const isBooked = (date) => {
-  return bookings.value.some(booking => booking.date === date);
-};
-
-const toggleBooking = (date) => {
-  const index = bookings.value.findIndex(booking => booking.date === date);
-  if (index === -1) {
-    bookings.value.push({ date });
-  } else {
-    bookings.value.splice(index, 1);
-  }
-};
-
 const handleDateSelect = (date) => {
-  toggleBooking(date);
+  store.onDayClick(date);
   selectedDate.value = date;
 };
-
-const resources = ref([
-  { name: 'Bastu', time: '18:30 - 19:00' },
-  { name: 'Laddstation', time: '20:00 - 21:00' },
-  { name: 'Tvättstuga', time: '16:00 - 17:30' }
-]);
 </script>
 
 <template>
@@ -41,10 +23,10 @@ const resources = ref([
     />
 
     <div class="resources">
-      <h2>Resurser</h2>
-      <div v-for="resource in resources" :key="resource.name" class="resource">
-        <h3>{{ resource.name }}</h3>
-        <p>{{ resource.time }}</p>
+      <h2 class="resources-title">Resurser</h2>
+      <div v-for="resource in store.facilities" :key="resource.id" class="resource">
+        <h3 class="resource-name">{{ resource.name }}</h3>
+        <p class="resource-description">{{ resource.description }}</p>
       </div>
     </div>
 
@@ -59,47 +41,114 @@ const resources = ref([
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 15px;
-  max-width: 400px;
+  padding: 30px;
+  max-width: 500px;
   margin: 0 auto;
-  background: #f8f9fa;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+  font-family: 'Inter', sans-serif;
+  color: #333;
 }
 
 .title {
-  font-size: 20px;
-  margin-bottom: 15px;
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: #2c3e50;
 }
 
 .resources {
-  margin-top: 20px;
+  margin-top: 30px;
   width: 100%;
   text-align: center;
 }
 
+.resources-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+  color: #34495e;
+}
+
 .resource {
-  padding: 10px;
-  margin-bottom: 8px;
-  background: white;
-  border-radius: 6px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  margin-bottom: 15px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.resource:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+}
+
+.resource-name {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #2c3e50;
+}
+
+.resource-description {
+  font-size: 1rem;
+  color: #666;
+  line-height: 1.5;
 }
 
 .book-button {
   width: 100%;
-  padding: 12px;
-  margin-top: 20px;
+  padding: 15px;
+  margin-top: 30px;
   background-color: #3b82f6;
   color: white;
   border: none;
-  border-radius: 6px;
-  font-size: 16px;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.3s;
+  transition: background-color 0.3s ease, transform 0.3s ease;
+  text-align: center;
+  text-decoration: none;
 }
 
 .book-button:hover {
   background-color: #2563eb;
+  transform: translateY(-2px);
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+  .kiosk-container {
+    padding: 20px;
+    max-width: 90%;
+  }
+
+  .title {
+    font-size: 1.8rem;
+  }
+
+  .resources-title {
+    font-size: 1.3rem;
+  }
+
+  .resource {
+    padding: 15px;
+  }
+
+  .resource-name {
+    font-size: 1.1rem;
+  }
+
+  .resource-description {
+    font-size: 0.9rem;
+  }
+
+  .book-button {
+    padding: 12px;
+    font-size: 1rem;
+  }
 }
 </style>

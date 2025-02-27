@@ -1,280 +1,272 @@
 <script setup>
-import { ref, watchEffect, watch } from 'vue';
+import { ref, reactive, computed } from 'vue';
 
-const props = defineProps(['from', 'to', 'selected']);
-const emits = defineEmits(['selected']);
-const selectedDate = ref(props.selected ? new Date(props.selected.split('-')[0], props.selected.split('-')[1] - 1, props.selected.split('-')[2]) : new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
-const date = ref({
-    date: selectedDate.value,
-    year: selectedDate.value.getFullYear(),
-    month: selectedDate.value.getMonth(),
-    days: new Date(selectedDate.value.getFullYear(), selectedDate.value.getMonth() + 1, 0).getDate(),
-    firstweekDay: getWeekDay(new Date(selectedDate.value.getFullYear(), selectedDate.value.getMonth()))
-});
-
-const calender = ref([]);
-const months = ref([
-    'Januari',
-    'Februari',
-    'Mars',
-    'April',
-    'Maj',
-    'Juni',
-    'Juli',
-    'Augusti',
-    'September',
-    'Oktober',
-    'November',
-    'December'
-]);
-const days = ref([
-    'Måndag',
-    'Tisdag',
-    'Onsdag',
-    'Torsdag',
-    'Fredag',
-    'Lördag',
-    'Söndag'
+/* -----------------------------------
+   DUMMY DATA
+----------------------------------- */
+const userBookings = ref([
+  { id: 1, facility: 'Conference Room', facilityId: 1, date_from: '2025-02-26T12:47', date_to: '2025-02-26T14:22' },
+  { id: 2, facility: 'Tennis Court', facilityId: 2, date_from: '2025-02-27T09:00', date_to: '2025-02-27T10:30' }
 ]);
 
-function setDate(dateStr) {
-    console.log('setDate called!')
-    if (new Date(dateStr).getTime() + 86400000 > new Date(props.from || '1970-01-01').getTime() && new Date(dateStr).getTime() < new Date(props.to || '9999-01-01').getTime()) {
-        date.value = {
-        date: new Date(dateStr),
-        year: new Date(dateStr).getFullYear(),
-        month: new Date(dateStr).getMonth(),
-        days: new Date(new Date(dateStr).getFullYear(), new Date(dateStr).getMonth() + 1, 0).getDate(),
-        firstweekDay: getWeekDay(new Date(new Date(dateStr).getFullYear(), new Date(dateStr).getMonth()))
-        }
-        return true;
-    }
-    return false;
-}
+const facilities = ref([
+  { id: 1, name: 'Conference Room', description: 'Large room for meetings.', bookings: [] },
+  { id: 2, name: 'Tennis Court', description: 'Outdoor tennis court.', bookings: [] }
+]);
 
-function getWeekDay(date) {
-    let weekday = date.getDay()
-    if (weekday === 0) {
-        return 6;
-    } else {
-        return weekday - 1;
-    }
-}
+/* -----------------------------------
+   REACTIVE STATE & COMPUTED
+----------------------------------- */
+const selectedDate = ref('');
+const selectedDayBookings = ref([]);
+const showBookingModal = ref(false);
+const currentMonth = ref(new Date().getMonth());
+const currentYear = ref(new Date().getFullYear());
 
-function isDateOutOfScope(day, week) {
-    if (day === '') {
-        if (week[0] === '') {
-            return new Date(date.value.year, date.value.month, 1).getTime() - 86400000 < new Date(props.from || '1970-01-01').getTime();
-        } else {
-            return new Date(date.value.year, date.value.month, date.value.days).getTime() + 86400000 > new Date(props.to || '9999-01-01').getTime();
-        }
-    } else {
-        return (new Date(date.value.year, date.value.month, day + 1).getTime() < new Date(props.from || '1970-01-01').getTime()) || (new Date(date.value.year, date.value.month, day).getTime() > new Date(props.to || '9999-01-01').getTime());
-    }
-}
-
-watch(props, () => {
-    console.log('watch props called!');
-    calender.value = [];
-    selectedDate.value = new Date(props.selected.split('-')[0], props.selected.split('-')[1] - 1, props.selected.split('-')[2]);
-    console.log(selectedDate.value, props);
-    date.value = {
-        date: selectedDate.value,
-        year: selectedDate.value.getFullYear(),
-        month: selectedDate.value.getMonth(),
-        days: new Date(selectedDate.value.getFullYear(), selectedDate.value.getMonth() + 1, 0).getDate(),
-        firstweekDay: getWeekDay(new Date(selectedDate.value.getFullYear(), selectedDate.value.getMonth()))
-    };
+const calendarDays = computed(() => {
+  const days = [];
+  const firstDay = new Date(currentYear.value, currentMonth.value, 1);
+  const lastDay = new Date(currentYear.value, currentMonth.value + 1, 0).getDate();
+  
+  for (let day = 1; day <= lastDay; day++) {
+    const dayStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    days.push({ day, date: dayStr });
+  }
+  return days;
 });
 
-watchEffect(() => {
-    calender.value = [];
-    let weekNum = 0;
-    let daysLeft = date.value.days;
+const weekDays = computed(() => ['Mån', 'Tis', 'Ons', 'Tors', 'Fre', 'Lör', 'Sön']);
 
-    while (daysLeft > 0) {
-        let week = []
-        for (let i=0; i < days.value.length; i++) {
-            if ((i >= date.value.firstweekDay || weekNum !== 0) && daysLeft > 0) {
-                week.push(date.value.days - (daysLeft - 1));
-                daysLeft --;
-            } else {
-                week.push('');
-            }
-        }
-        calender.value.push(week);
-        weekNum ++;
+
+function changeMonth(direction) {
+  if (direction === 'prev') {
+    if (currentMonth.value === 0) {
+      currentMonth.value = 11;
+      currentYear.value -= 1;
+    } else {
+      currentMonth.value -= 1;
     }
-});
+  } else {
+    if (currentMonth.value === 11) {
+      currentMonth.value = 0;
+      currentYear.value += 1;
+    } else {
+      currentMonth.value += 1;
+    }
+  }
+}
+
+function onDayClick(date) {
+  selectedDate.value = date;
+  selectedDayBookings.value = userBookings.value.filter(b => b.date_from.startsWith(date));
+}
 </script>
 
 <template>
-    <div class="calenderContainer month">
-        <div class="month">
-            <div class="calenderNav">
-                <div id="goBackButton" @click="setDate(new Date(date.year, date.month - 1, new Date(new Date(date.date).getFullYear(), date.month, 0).getDate()))">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-                        <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
-                    </svg>
-                </div>
-                <h3>{{ months[date.month] }} {{ date.year }}</h3>
-                <div id="goForwardButton" @click="setDate(new Date(date.year, date.month + 1, 1))">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-                        <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="calender">
-                <ul class="calenderHead">
-                    <li v-for="day in days" :key="day">{{ day.slice(0,3) }}</li>
-                </ul>
-                <ul class="month">
-                    <li v-for="week in calender" :key="week">
-                        <ul class="week">
-                            <li v-for="day in week" :key="day" 
-                                :class="{
-                                    'outOfScope': day === '', 
-                                    'calenderDay': true, 
-                                    'selected': selectedDate.getTime() === new Date(date.year, date.month, day).getTime() && day !== '', 
-                                    'dateOutOfScope': isDateOutOfScope(day, week),
-                                }" 
-                                @click="() => {
-                                    if(day !== ''){
-                                        if (setDate(new Date(date.year, date.month, day))) {
-                                            selectedDate = new Date(date.year, date.month, day);
-                                            console.log('selectedDate got set!', date, day, selectedDate.toLocaleDateString());
-                                        }
-                                    }
-                                }"><div>{{ day }}</div>
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
-        </div>
+  <div class="user-bookings-page">
+    <div class="header">
+      <h1>Your Bookings</h1>
+      <button class="add-btn" @click="openBookingModal">+</button>
     </div>
+
+    <!-- Calendar Navigation -->
+    <div class="calendar-nav">
+      <button class="nav-button" @click="changeMonth('prev')">&lt;</button>
+      <h2>{{ new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' }) }}</h2>
+      <button class="nav-button" @click="changeMonth('next')">&gt;</button>
+    </div>
+
+    <!-- Week days -->
+    <div class="weekdays">
+    <div v-for="day in weekDays" :key="day" class="weekday">
+        {{ day }}
+    </div>
+    </div>
+
+
+    <!-- Calendar Grid -->
+    <div class="calendar-grid">
+      <div v-for="day in calendarDays" :key="day.date" class="day" @click="onDayClick(day.date)">
+        {{ day.day }}
+      </div>
+    </div>
+
+    <div class="day-details">
+      <h3>Bookings on {{ selectedDate || 'Select a day' }}</h3>
+      <ul v-if="selectedDayBookings.length">
+        <li v-for="booking in selectedDayBookings" :key="booking.id">
+          {{ booking.facility }}: {{ booking.date_from.split('T')[1] }} - {{ booking.date_to.split('T')[1] }}
+        </li>
+      </ul>
+      <p v-else>No bookings for this day.</p>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-    .calenderContainer {
-        user-select: none;
-        outline: 0.1em rgb(66, 100, 134) solid;
-        border-radius: 0.5em;
-        padding: 0.5em;
-        margin: auto;
-    }
-    ul {
-        padding: 0;
-        margin: 0;
-        list-style-type: none;
-    }
-    .calenderNav {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-top: 0.2em;
-        margin-bottom: 1em;
-    }
-    .calenderNav div {
-        cursor: pointer;
-        width: 2em;
-        height: 2em;
-        aspect-ratio: 1/1;
-        margin-left: 1em;
-        margin-right: 1em;
-    }
-    .calenderNav svg {
-        fill: black;
-    }
-    .calenderNav h3 {
-        cursor: pointer;
-        padding: 0.5em;
-        padding-left: 0.8em;
-        padding-right: 0.8em;
-        margin: 0;
-        border-radius: 0.3em;
-    }
-    .calenderNav h3:hover {
-        outline: 0.05em rgb(66, 100, 134) solid;
-    }
-    ul.calenderHead {
-        display: flex;
-        justify-content: center;
-        cursor: default;
-        user-select: none;
-    }
-    ul.calenderHead li {
-        width: 100%;
-        font-weight: bold;
-    }
-    ul.month {
-        display: flex;
-        flex-direction: column;
-    }
-    ul.week {
-        display: flex;
-        justify-content: center;
-    }
-    ul.week li {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        aspect-ratio: 1 / 1;
-    }
-    li.calenderDay div {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border-radius: 100%;
-        width: 80%;
-        aspect-ratio: 1 / 1;
-        user-select: none;
-        transition: all 0.1s cubic-bezier(0.075, 0.82, 0.165, 1), box-shadow 0.3s cubic-bezier(0.075, 0.82, 0.165, 1);
-    }
-    li.calenderDay:not(.outOfScope):not(.dateOutOfScope) div:hover, ul.calenderMonths li:not(.outOfScope):not(.dateOutOfScope) div:hover{
-        outline: 0.1em rgb(66, 100, 134) solid;
-        background-color: rgb(248, 253, 255);
-        user-select: none;
-        cursor: pointer;
-        box-shadow: 0 0.1em 0.4em rgba(0, 0, 0, 0.329);
-    }
-    li.calenderDay.selected div {
-    outline: 0.1em #424242 solid;
-    box-shadow: 0 0.1em 0.4em rgba(0, 0, 0, 0.329);
-    background-color: #f0b103; /* Adjust selected day background */
+.user-bookings-page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: 'Inter', sans-serif;
+  color: #333;
+}
 
-    }
-    li.calenderDay.dateOutOfScope, .calenderMonths li.dateOutOfScope {
-        background-color: rgba(128, 128, 128, 0.132);
-        color:rgba(192, 192, 192, 0.53);
-    }
-    ul.calenderMonths {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        width: 100%;
-    }
-    ul.calenderMonths li {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex: 1 1 calc(33.33% - 10px);
-        width: calc(33.33% - 10px);
-        aspect-ratio: 1.6/1;
-        box-sizing: border-box;
-    }
-    .calenderMonths li div {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 80%;
-        height: 80%;
-        border-radius: 0.8em;
-        transition: all 0.1s cubic-bezier(0.075, 0.82, 0.165, 1), box-shadow cubic-bezier(0.455, 0.03, 0.515, 0.955) cubic-bezier(0.075, 0.82, 0.165, 1);
-    }
-    .calender {
-        border-radius: 0.5em;
-        overflow: hidden;
-    }
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #2c3e50;
+}
+
+.add-btn {
+  padding: 10px 20px;
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.add-btn:hover {
+  background-color: #2563eb;
+  transform: translateY(-2px);
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.nav-button {
+  padding: 10px 20px;
+  background-color: #f8f9fa;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.nav-button:hover {
+  background-color: #e9ecef;
+  transform: translateY(-2px);
+}
+
+h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #34495e;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.day {
+  padding: 15px;
+  text-align: center;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.day:hover {
+  background-color: #f0f4f8;
+  transform: translateY(-2px);
+}
+
+.day-details {
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+}
+
+h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: #2c3e50;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  padding: 10px;
+  background-color: white;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+p {
+  font-size: 1rem;
+  color: #666;
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+  .user-bookings-page {
+    padding: 15px;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+  }
+
+  .add-btn {
+    padding: 8px 16px;
+    font-size: 1rem;
+  }
+
+  .calendar-grid {
+    gap: 5px;
+  }
+
+  .day {
+    padding: 10px;
+  }
+
+  h2 {
+    font-size: 1.3rem;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+  }
+
+  li {
+    padding: 8px;
+  }
+}
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.weekday {
+  padding: 5px;
+  color: #2c3e50;
+}
+
 </style>
