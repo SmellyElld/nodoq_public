@@ -13,15 +13,16 @@ import BookResourceView from '@/views/BookResourceView.vue'
 import AdminFakturaView from '@/views/AdminFakturaView.vue'
 import BookingsOversightView from '@/views/BookingsOversightView.vue'
 import NewResourceView from '@/views/NewResourceView.vue'
-
+import AdminDashBoard from '@/components/AdminDashBoard.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
-      path: '/',
+      path: '/home',
       name: 'home',
       component: HomeView,
+      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
     },
     {
       path: '/Login',
@@ -32,21 +33,25 @@ const router = createRouter({
       path: '/ChangePass',
       name: 'ChangePass',
       component: ChangePassView,
+      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
     },
     {
       path: '/KioskView',
       name: 'KioskView',
       component: KioskView,
+      meta: { requiresAuth: true, roles: ['kiosk'] }
     },
     {
       path: '/Invoice',
       name: 'Invoice',
       component: InvoiceView,
+      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
     },
     {
       path: '/ManageUser',
       name: 'ManageUser',
       component: ManageUserView,
+      meta: { requiresAuth: true, roles: ['administrator'] }
     },
     {
       path: '/NewUser',
@@ -57,26 +62,31 @@ const router = createRouter({
       path: '/Bookings',
       name: 'Bookings',
       component: BookingsView,
+      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
     },
     {
       path: '/PickResource',
-      name: 'PirckResource',
+      name: 'PickResource',
       component: PickResourceView,
+      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
     },
     {
       path: '/ResourceManager',
       name: 'ResourceManager',
       component: ResourceManagerView,
+      meta: { requiresAuth: true, roles: ['administrator'] }
     },
     {
       path: '/BookResource/:id',
       name: 'BookResource',
       component: BookResourceView,
+      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
     },
     {
       path: '/AdminFaktura/:id',
       name: 'AdminFaktura',
       component: AdminFakturaView,
+      meta: { requiresAuth: true, roles: ['administrator'] }
     },
     {
       path: '/BookingsOversight/:id',
@@ -89,9 +99,28 @@ const router = createRouter({
       name: 'NewResource',
       component: NewResourceView,
     },
-
- 
+    {
+      path: '/AdminDashboard',
+      name: 'AdminDashboard',
+      component: AdminDashBoard,
+      meta: { requiresAuth: true, roles: ['administrator'] }
+    },
   ],
 })
+
+router.beforeEach((to, from, next) => {
+  const user = JSON.parse(localStorage.getItem('user'));
+  if (to.matched.some(record => record.meta.requiresAuth)) {
+    if (!user) {
+      next({ name: 'Login' });
+    } else if (to.meta.roles && !to.meta.roles.includes(user.role)) {
+      next({ name: 'Login' });
+    } else {
+      next();
+    }
+  } else {
+    next();
+  }
+});
 
 export default router

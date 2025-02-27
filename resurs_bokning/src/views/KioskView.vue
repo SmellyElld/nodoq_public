@@ -1,46 +1,37 @@
 <template>
-    <div class="kiosk-container">
-      <!-- Resource Selector -->
-      <h2>Välj resurs</h2>
-      <div class="resource-selector">
-        <button
-          v-for="resource in resources"
-          :key="resource"
-          class="resource-button"
-          @click="selectedResource = resource"
-        >
-          {{ resource }}
-        </button>
+    <div v-if="isKioskUser" class="kiosk-container">
+      <!-- Resource Selection -->
+      <div v-if="!selectedResource" class="resource-selection">
+        <h2>Kiosk vy</h2>
+        <h3>Välj resurs</h3>
+        <div class="resource-selector">
+          <button
+            v-for="resource in resources"
+            :key="resource"
+            class="resource-button"
+            @click="selectResource(resource)"
+          >
+            {{ resource }}
+          </button>
+        </div>
       </div>
   
-      <!-- Booking Section -->
-      <div v-if="selectedResource" class="booking-section">
+      <!-- Booking Schedule -->
+      <div v-else class="booking-section">
         <h3>Bokningsläge för {{ selectedResource }}</h3>
-  
-        <!-- Time Slot Scrollable -->
         <div class="booking-list">
-          <div
-            v-for="(booking, index) in filteredBookings"
-            :key="index"
-            :class="['booking-card', booking.status]"
-          >
-            <div class="date">{{ booking.date }}</div>
-            <div class="time">{{ booking.time }}</div>
-            <div v-if="booking.status === 'ongoing'" class="status">Pågående</div>
+          <div v-for="(slot, index) in fullDaySchedule" :key="index" :class="['booking-card', slot.status]">
+            <div class="time">{{ slot.time }}</div>
+            <div v-if="slot.status === 'ongoing'" class="status">Pågående</div>
+            <div v-if="slot.status === 'booked'" class="status">Bokad</div>
           </div>
         </div>
   
-        <!-- Legend for booking status -->
+        <!-- Legend -->
         <div class="legend">
-          <div class="legend-item">
-            <span class="legend-box booked"></span> Bokad
-          </div>
-          <div class="legend-item">
-            <span class="legend-box ongoing"></span> Pågående
-          </div>
-          <div class="legend-item">
-            <span class="legend-box free"></span> Ledig
-          </div>
+          <div class="legend-item"><span class="legend-box booked"></span> <span class="booked-text">Bokad</span></div>
+          <div class="legend-item"><span class="legend-box ongoing"></span> <span class="ongoing-text">Pågående</span></div>
+          <div class="legend-item"><span class="legend-box free"></span> <span class="free-text">Ledig</span></div>
         </div>
       </div>
     </div>
@@ -49,150 +40,120 @@
   <script setup>
   import { ref, computed } from 'vue';
   
-  const resources = ref(['Bastu 1', 'Bastu 2', 'Laddare', 'Tvättstuga']);
+  const userRole = ref('kiosk');
+  const isKioskUser = computed(() => userRole.value === 'kiosk');
+  const resources = ref(['Bastu', 'Laddare', 'Tvättstuga']);
   const selectedResource = ref(null);
   
   const bookings = ref([
-    { date: '23/3', time: '13:00 - 14:00', status: 'ongoing', resource: 'Bastu 1' },
-    { date: '23/3', time: '15:00 - 16:00', status: 'booked', resource: 'Bastu 1' },
-    { date: '24/3', time: '23:00 - 01:00', status: 'booked', resource: 'Bastu 1' },
-    { date: '25/3', time: '13:00 - 14:00', status: 'free', resource: 'Bastu 1' },
-    { date: '23/3', time: '10:00 - 12:00', status: 'free', resource: 'Tvättstuga' },
-    { date: '23/3', time: '12:00 - 14:00', status: 'ongoing', resource: 'Tvättstuga' },
+    { date: '23/3', time: '15:00 - 16:00', status: 'booked', resource: 'Bastu' },
+    { date: '23/3', time: '23:00 - 00:00', status: 'booked', resource: 'Bastu' },
   ]);
   
-  // Filter bookings by selected resource
-  const filteredBookings = computed(() => {
-    return bookings.value.filter(booking => booking.resource === selectedResource.value);
-  });
+  const generateTimeSlots = () => {
+    const slots = [];
+    for (let hour = 0; hour < 24; hour++) {
+      const startTime = `${hour.toString().padStart(2, '0')}:00`;
+      const endTime = `${(hour + 1).toString().padStart(2, '0')}:00`;
+      slots.push({ time: `${startTime} - ${endTime}`, status: 'free' });
+    }
+    return slots;
+  };
+  
+  const fullDaySchedule = computed(() => {
+    const now = new Date();
+    const currentHour = now.getHours();
+
+    // Generera tidsluckor för hela dagen
+    const slots = generateTimeSlots().filter(slot => {
+        const slotHour = parseInt(slot.time.split(":")[0], 10);
+        return slotHour >= currentHour; // Visa bara kommande tider
+    });
+
+    const filteredBookings = bookings.value.filter(booking => booking.resource === selectedResource.value);
+
+    filteredBookings.forEach(booking => {
+        const bookingStartTime = booking.time.split(' - ')[0];
+        const index = slots.findIndex(slot => slot.time.startsWith(bookingStartTime));
+        if (index !== -1) slots[index].status = booking.status;
+    });
+
+    // Markera den pågående bokningen
+    if (slots.length > 0) {
+        slots[0].status = "ongoing";
+    }
+
+    return slots;
+});
+
+  
+  const selectResource = (resource) => {
+    selectedResource.value = resource;
+  };
   </script>
   
   <style scoped>
   .kiosk-container {
-    max-width: 380px;
+    max-width: 800px;
     margin: auto;
-    padding: 20px;
+    padding: 30px;
     background: #ffffff;
     border-radius: 12px;
     box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
     font-family: 'Roboto', sans-serif;
     text-align: center;
-    overflow: hidden;
-  }
-  
-  h2 {
-    font-size: 22px;
-    margin-bottom: 15px;
-    font-weight: 500;
-  }
-  
-  .resource-selector {
-    margin-bottom: 20px;
   }
   
   .resource-button {
-    display: inline-block;
-    width: 100%;
-    padding: 12px;
-    background: linear-gradient(145deg, #ffa726, #ff7043);
-    color: white;
-    font-size: 16px;
-    border: none;
+    width: 90%;
+    padding: 20px;
+    font-size: 22px;
+    margin-bottom: 15px;
     border-radius: 8px;
     cursor: pointer;
-    margin-bottom: 12px;
-    font-weight: bold;
-    transition: transform 0.3s ease;
-  }
-  
-  .resource-button:hover {
-    transform: scale(1.05);
-  }
-  
-  .booking-section {
-    padding: 20px;
-    border: 2px solid #ccc;
-    border-radius: 8px;
-    background: #fafafa;
-  }
-  
-  h3 {
-    font-size: 18px;
-    margin-bottom: 15px;
-    font-weight: 500;
   }
   
   .booking-list {
-    max-height: 350px;
-    overflow-y: scroll;
+    max-height: 600px;
+    overflow-y: auto;
     margin-bottom: 20px;
   }
   
   .booking-card {
-    padding: 12px;
-    border-radius: 8px;
+    padding: 20px;
+    font-size: 20px;
+    font-weight: bold;
     margin-bottom: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    border-radius: 8px;
   }
   
-  .booking-card .date,
-  .booking-card .time {
-    flex: 1;
-  }
-  
-  .booking-card .status {
-    padding: 4px 8px;
-    font-size: 12px;
-    border-radius: 4px;
+  .ongoing {
+    background-color: #2196f3;
     color: white;
   }
   
-  .ongoing {
-    background-color: #2196f3;
-  }
-  
   .booked {
     background-color: #f44336;
+    color: white;
   }
   
   .free {
     background-color: #4caf50;
+    color: white;
   }
-  
-  .legend {
-    display: flex;
-    justify-content: space-evenly;
-    font-size: 14px;
-    font-weight: 500;
+
+  .booked-text {
+    color: #f44336;
+    font-weight: bold;
   }
-  
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+
+  .ongoing-text {
+    color: #2196f3;
+    font-weight: bold;
   }
-  
-  .legend-box {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    display: inline-block;
-  }
-  
-  .booked {
-    background-color: #f44336;
-  }
-  
-  .ongoing {
-    background-color: #2196f3;
-  }
-  
-  .free {
-    background-color: #4caf50;
+
+  .free-text {
+    color: #4caf50;
+    font-weight: bold;
   }
   </style>
-  

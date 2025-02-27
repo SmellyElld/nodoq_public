@@ -48,9 +48,10 @@ const resources = ref([
       </div>
     </div>
 
-    <router-link :to="{ name: 'PirckResource', query: { date: selectedDate.value } }" class="book-button">
+    <router-link :to="{ name: 'PickResource', query: { date: selectedDate.value } }" class="book-button">
       Boka
-    </router-link>  </div>
+    </router-link>
+  </div>
 </template>
 
 <style scoped>

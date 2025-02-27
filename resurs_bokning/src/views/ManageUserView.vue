@@ -7,6 +7,7 @@ const router = useRouter();
 const users = ref([
   { name: 'Waldemar Nilsson', email: 'waldemar@example.com', apartment: '101', password: 'oldpassword1', id: '6', role: 'user' },
   { name: 'Johan Andersson', email: 'johan@example.com', apartment: '202', password: 'oldpassword2', id: '5', role: 'administrator' },
+  { name: 'Johan Andersson', email:'Johan@example.com', apartment: '202', password: 'oldpassword2', id: '5', role: 'kiosk' },
   { name: 'Anders', email: 'anders@example.com', apartment: '303', password: 'oldpassword3', id: '4', role: 'kiosk' },
   { name: 'Melissa', email: 'melissa@example.com', apartment: '404', password: 'oldpassword4', id: '3', role: 'user' },
   { name: 'Sean', email: 'sean@example.com', apartment: '505', password: 'oldpassword5', id: '2', role: 'user' },
