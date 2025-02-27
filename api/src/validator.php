@@ -48,6 +48,10 @@ class Validate {
         return filter_var($email, FILTER_VALIDATE_EMAIL);
     }
 
+    static function time(string $time): string|bool {
+        return preg_match('/^\d+:(?:[0-5]\d):(?:[0-5]\d)$/', $time);
+    }
+
     /**
      * Checks if key exists and if string is safe
      */
