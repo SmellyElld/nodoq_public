@@ -7,7 +7,7 @@ const router = useRouter();
 const users = ref([
   { name: 'Waldemar Nilsson', email: 'waldemar@example.com', apartment: '101', password: 'oldpassword1', id: '6', role: 'user' },
   { name: 'Johan Andersson', email: 'johan@example.com', apartment: '202', password: 'oldpassword2', id: '5', role: 'administrator' },
-  { name: 'Johan Andersson', email:'Johan@example.com', apartment: '202', password: 'oldpassword2', id: '5', role: 'kiosk' },
+  { name: 'Johan Andersson', email: 'johan@example.com', apartment: '202', password: 'oldpassword2', id: '5', role: 'kiosk' },
   { name: 'Anders', email: 'anders@example.com', apartment: '303', password: 'oldpassword3', id: '4', role: 'kiosk' },
   { name: 'Melissa', email: 'melissa@example.com', apartment: '404', password: 'oldpassword4', id: '3', role: 'user' },
   { name: 'Sean', email: 'sean@example.com', apartment: '505', password: 'oldpassword5', id: '2', role: 'user' },
@@ -79,9 +79,15 @@ const toggleSortOrderResources = () => {
   sortAscendingResources.value = !sortAscendingResources.value;
 };
 
+// Validera e-postadress
+const validateEmail = (email) => {
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return re.test(email);
+};
+
 // Lägg till användare
 const addUser = () => {
-  if (newUser.value.name && newUser.value.email && newUser.value.apartment) {
+  if (newUser.value.name && validateEmail(newUser.value.email) && newUser.value.password && newUser.value.apartment) {
     const newId = Math.max(...users.value.map(user => parseInt(user.id))) + 1;
     users.value.push({
       name: newUser.value.name,
@@ -106,12 +112,14 @@ const addUser = () => {
 
     // Töm inputfält efter att en användare lagts till
     newUser.value = { name: '', email: '', password: '', apartment: '', role: 'user' };
+  } else {
+    alert('Vänligen fyll i alla fält och ange en giltig e-postadress och lösenord.');
   }
 };
 
 // Uppdatera användarinfo
 const updateUser = () => {
-  if (selectedUser.value && selectedUser.value.name && selectedUser.value.email && selectedUser.value.apartment) {
+  if (selectedUser.value && selectedUser.value.name && validateEmail(selectedUser.value.email) && selectedUser.value.password && selectedUser.value.apartment) {
     const originalEmail = selectedUser.value.originalEmail || selectedUser.value.email;
     const index = users.value.findIndex(user => user.email === originalEmail);
     if (index !== -1) {
@@ -127,6 +135,8 @@ const updateUser = () => {
 
       selectedUser.value = null; // Återställ till "Lägg till ny användare"-läget
     }
+  } else {
+    alert('Vänligen fyll i alla fält och ange en giltig e-postadress och lösenord.');
   }
 };
 
@@ -192,6 +202,8 @@ const goToResourceManager = (resourceName) => {
         <input id="userName" v-model="selectedUser.name" type="text" />
         <label for="userEmail">E-post</label>
         <input id="userEmail" v-model="selectedUser.email" type="email" />
+        <label for="userPassword">Lösenord</label>
+        <input id="userPassword" v-model="selectedUser.password" type="password" required />
         <label for="userApartment">Lägenhet</label>
         <input id="userApartment" v-model="selectedUser.apartment" type="text" />
         <label for="userRole">Roll</label>
@@ -217,9 +229,9 @@ const goToResourceManager = (resourceName) => {
         <label for="newUserName">Namn</label>
         <input id="newUserName" v-model="newUser.name" type="text" />
         <label for="newUserEmail">E-post</label>
-        <input id="newUserEmail" v-model="newUser.email" type="email" />
+        <input id="newUserEmail" v-model="newUser.email" type="email" required />
         <label for="newUserPassword">Temporärt lösenord</label>
-        <input id="newUserPassword" v-model="newUser.password" type="password" />
+        <input id="newUserPassword" v-model="newUser.password" type="password" required />
         <label for="newUserApartment">Lägenhet</label>
         <input id="newUserApartment" v-model="newUser.apartment" type="text" />
         <label for="newUserRole">Roll</label>

@@ -26,7 +26,9 @@ const UserData = {
   name: 'Waldemar', 
   email: 'Waldemar@example.com', 
   password: 'abc123', 
-  role: 'user' 
+  role: 'user' ,
+  id: 3, 
+
 };
 
 // Dummy admin-data
@@ -34,7 +36,8 @@ const adminData = {
   name: 'Johan Andersson', 
   email: 'johan@example.com', 
   password: 'oldpassword2', 
-  role: 'administrator' 
+  role: 'administrator',
+  id: 1, 
 };
 
 // Dummy kiosk-användardata
@@ -42,7 +45,9 @@ const kioskUserData = {
   name: 'Kiosk Användare', 
   email: 'kiosk@example.com', 
   password: 'kioskpassword', 
-  role: 'kiosk' 
+  role: 'kiosk' ,
+  id: 2, 
+
 };
 
 const login = () => {

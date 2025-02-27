@@ -42,10 +42,10 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['kiosk'] }
     },
     {
-      path: '/Invoice',
+      path: '/Invoice/:id',
       name: 'Invoice',
       component: InvoiceView,
-      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
+      meta: { requiresAuth: true, roles: ['user', 'administrator', 'kiosk'] }
     },
     {
       path: '/ManageUser',

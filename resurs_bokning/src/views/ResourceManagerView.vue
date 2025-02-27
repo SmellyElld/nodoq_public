@@ -43,7 +43,7 @@
           </select>
           
           <label>Bokningsgräns</label>
-          <input v-model="newResource.limit" type="text" />
+          <input v-model="newResource.limit" type="number" />
           
           <label>Färgkod</label>
           <input type="color" v-model="newResource.color" />
@@ -104,7 +104,6 @@
     name: '',
     price: '',
     description: '',
-    bookingTime: '00:30:00', // Standardvärde
     interval: '15',
     limit: '',
     color: '#ffaa00'
@@ -219,7 +218,6 @@
       name: '',
       price: '',
       description: '',
-      bookingTime: '00:30:00',
       interval: '15',
       limit: '',
       color: '#ffaa00'

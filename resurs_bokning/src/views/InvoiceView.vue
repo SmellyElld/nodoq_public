@@ -1,12 +1,26 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { useRoute } from 'vue-router';
 
-const invoiceItems = ref([
-  { name: 'Bastu', date: '20/3/2025', time: '20:30 - 20:45', cost: 25, quantity: 2 },
-  { name: 'Laddare', date: '21/3/2025', time: '18:00 - 18:30', cost: 15, quantity: 1 },
-  { name: 'Tvättstuga', date: '22/3/2025', time: '10:00 - 11:00', cost: 30, quantity: 1 },
-  { name: 'Bastu', date: '23/3/2025', time: '20:30 - 20:45', cost: 25, quantity: 2 }
+const route = useRoute();
+
+// Dummydata för fakturaposter för olika användare
+const allInvoiceItems = ref([
+  { userId: '1', name: 'Bastu', date: '20/3/2025', time: '20:30 - 20:45', cost: 25, quantity: 2 },
+  { userId: '1', name: 'Laddare', date: '21/3/2025', time: '18:00 - 18:30', cost: 15, quantity: 1 },
+  { userId: '2', name: 'Tvättstuga', date: '22/3/2025', time: '10:00 - 11:00', cost: 30, quantity: 1 },
+  { userId: '2', name: 'Bastu', date: '23/3/2025', time: '20:30 - 20:45', cost: 25, quantity: 2 },
+  { userId: '3', name: 'Bastu', date: '24/3/2025', time: '20:30 - 20:45', cost: 25, quantity: 2 },
+  { userId: '3', name: 'Laddare', date: '25/3/2025', time: '18:00 - 18:30', cost: 15, quantity: 1 }
 ]);
+
+// Hämta användarens ID från URL-parametrarna
+const userId = route.params.id;
+
+// Filtrera fakturaposter baserat på användarens ID
+const invoiceItems = computed(() => {
+  return allInvoiceItems.value.filter(item => item.userId === userId);
+});
 
 const calculateTotal = () => {
   return invoiceItems.value.reduce((total, item) => total + (item.cost * item.quantity), 0);
@@ -17,7 +31,6 @@ const calculateTotal = () => {
   <div class="invoice-container">
     <div class="header">
       <h2>Faktura</h2>
-
     </div>
 
     <div class="invoice-item" v-for="(item, index) in invoiceItems" :key="index">
