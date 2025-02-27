@@ -5,7 +5,7 @@ declare (strict_types = 1);
 function resources($args){
     switch((new Request) -> getMethod()) {
         case 'GET':
-            Validate::authorization(Constant::USER, $args['user']);
+            Validate::authorization(Constant::KIOSK, $args['user']);
             getAllResources();
             break;
         case 'POST':
@@ -20,8 +20,9 @@ function resources($args){
 function resourcesId($args) {
     switch((new Request) -> getMethod()) {
         case 'GET':
-            Validate::authorization(Constant::USER, $args['user']);
+            Validate::authorization(Constant::KIOSK, $args['user']);
             getResource($args);
+            break;
         case 'PUT':
             Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
             updateResource($args);
