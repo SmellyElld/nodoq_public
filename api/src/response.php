@@ -3,7 +3,7 @@ class Response {
 
     public int $statusCode = 200;
 
-    function __construct(object|array $responseObject, int $httpStatusCode = 200) {
+    function __construct(object|array $responseObject, int $httpStatusCode = 200, bool $onlyStatus = false) {
         $this -> statusCode = $httpStatusCode;
         http_response_code($httpStatusCode);
         header('Content-Type: application/json;charset=utf-8');
@@ -11,7 +11,9 @@ class Response {
         if(Settings::ALLOW_CORS) {
             header('Access-Control-Allow-Origin: *');
         }
-        echo json_encode($responseObject, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        if (!$onlyStatus) {
+            echo json_encode($responseObject, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        }
         exit();  
     }
 }

@@ -40,8 +40,8 @@ function usersId($args) {
 }
 
 function getUser($args) {
-    $currentUId = $args['user'] -> getId();
-    $selectedUId = $args['params']['id'];
+    $currentUId = (int) $args['user'] -> getId();
+    $selectedUId = (int) $args['params']['id'];
     $db = new DB();
 
     if (!Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
@@ -78,7 +78,7 @@ function getUser($args) {
                 'temporaryPassword' => boolval($row['is_password_temporary']),
             ];
         },
-        ['id' => $selectedUID],
+        ['id' => $selectedUId],
     );
 
     new Response($response);
@@ -176,7 +176,7 @@ function updateUser($args){
     $db = new DB();
     $request = new Request();
     $data = $request -> getPutData();
-    $userId = $args['params']['id'];
+    $userId = (int) $args['params']['id'];
 
     $validatedData['password'] = Validate::input($data, 'password', true);
     $validatedData['email'] = Validate::input($data, 'email', true);
@@ -298,9 +298,35 @@ function updatePassword($args) {
 }
 
 function deleteUser($args) {
-    $currentUId = $args['user'] -> getId();
-    $selectedUId = $args['params']['id'];
+    $currentUId = (int) $args['user'] -> getId();
+    $selectedUId = (int) $args['params']['id'];
     $db = new DB();
 
-    
+    if (!($currentUId !== $selectedUId)) {
+        ResponseError::badRequest('Cannot delete the currently logged in account');
+    }
+
+    //Check that user exists
+    $userExists = $db -> itemExists(
+        'SELECT user_id
+        FROM users
+        WHERE user_id = :id',
+        ['id' => $selectedUId]
+    );
+    if(!$userExists) {
+        ResponseError::badRequest('User does not exist');
+    }
+
+    //Delete user
+    $err = $db -> try(
+        'DELETE FROM users
+        WHERE user_id = :id',
+        ['id' => $selectedUId]
+    );
+    if ($err !== true) {
+        throw $err;
+        ResponseError::internalError();
+    }
+
+    new Response([], 204, true);
 }
