@@ -31,7 +31,11 @@ $routes = [
     //path('/users/:id/enable', 'users.php', 'enable', Constant::ADMINISTRATOR),
 
     //Resources
-    path('/resources', 'resources.php', 'resources', Constant::USER),
+    path('/resources', 'resources.php', 'resources', Constant::KIOSK),
     path('/resources/:id', 'resources.php', 'resourcesId', Constant::USER),
-]
+
+    //Bookings
+    path('/bookings', 'bookings.php', 'bookings', Constant::USER),
+    path('/bookings/:id', 'bookings.php', 'bookingsId', Constant::KIOSK),
+];
 ?>
