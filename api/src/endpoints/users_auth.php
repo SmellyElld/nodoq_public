@@ -109,11 +109,4 @@ function refreshToken() {
     $response -> accessToken = JWT::encode($payload, Settings::JWT_ACCESS_EXPERATION_TIME);
     new Response($response);
 }
-
-
-function womp($args) {
-    $res = new stdClass();
-    $res -> user = print_r($args['user'], true);
-    new Response($res);
-}
 ?>

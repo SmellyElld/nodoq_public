@@ -228,6 +228,7 @@ function updateUser($args){
         }
         $validatedData['password_hash'] = password_hash($validatedData['password'], Settings::ALGORITHM);
         $validatedData['is_password_temporary'] = true;
+        $validatedData['refresh_token'] = '';
         unset($validatedData['password']);
     }
 
@@ -283,7 +284,7 @@ function updatePassword($args) {
     $passwordHash = password_hash($password, Settings::ALGORITHM);
     $err = $db -> try(
         'UPDATE users
-        SET password_hash = :passwordHash, is_password_temporary = false
+        SET password_hash = :passwordHash, is_password_temporary = false, refresh_token = ""
         WHERE user_id = :id',
         ['passwordHash' => $passwordHash, 'id' => $userId]
     );
