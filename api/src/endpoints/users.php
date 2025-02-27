@@ -243,6 +243,7 @@ function updateUser($args){
     }
 
     //Build sql statement with parameters
+    $setParts = [];
     foreach ($validatedData as $key => $data) {
         if ($data !== null) {
             $setParts[] = "$key = :$key";
@@ -251,6 +252,9 @@ function updateUser($args){
         }
     }
     $setParts = implode(', ', $setParts);
+    if ($setParts == '') {
+        ResponseError::badRequest('nothing to update');
+    }
 
     $err = $db -> try(
         "UPDATE users
