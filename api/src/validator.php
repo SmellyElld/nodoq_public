@@ -1,5 +1,17 @@
 <?php
 class Validate {
+    public const NONE = 0;
+    public const REQUIRED = 1;
+    public const STRING = 2;
+    public const INT = 3;
+    public const INT_POSITIVE = 4;
+    public const TIME = 5;
+    public const DATETIME = 6;
+    public const EMAIL = 7;
+    public const HEX_COLOR = 9;
+    public const ROLE = 10;
+
+
     /**
      * Check if authorization header is valid
      * @return string|bool returns authorization token if valid else false
@@ -89,7 +101,12 @@ class Validate {
         return false;
     }
 
-    static function passwordRequirements(string $password):bool {
+    static function date(string $date, string $format): bool {
+        $dateObj = DateTime::createFromFormat($format, $date);
+        return $dateObj && $dateObj -> format($format) === $date;
+    }
+
+    static function passwordRequirements(string $password): bool {
         //Should be changed later
         return true;
     }
@@ -101,6 +118,90 @@ class Validate {
         if ($expectedMethod !== $method) {
             ResponseError::methodNotAllowed('The requested resource requires another method', $expectedMethod);
         }
+    }
+
+    /**
+     * Validates array values
+     * @param array $patterns ['key' => array<int, validation constant>
+     * @param array $data ['key' => the data that will be validated based on patern constant]
+     * @return array{export: array<string, mixed>, validationFailures: array<string, array<int, string>>, ok: bool}
+     */
+    static function inputArray (array $patterns, array $data): array {
+        $return['export'] = [];
+        $return['validationFailures'] = [];
+
+        foreach ($patterns as $key => $patternArr) {
+            $patternArr = (array) $patternArr;
+
+            if (!isset($data[$key])) {
+                $return[$key] = null;
+                if (in_array(Validate::REQUIRED, $patternArr)) {
+                    $return['validationFailures'][$key] = "$key is required but not given";
+                    continue;
+                }
+            }
+
+            foreach ($patternArr as $pattern) {            
+                switch ($pattern) {
+                    case Validate::NONE:
+                        break;
+                    case Validate::REQUIRED:
+                        break;
+                    case Validate::STRING:
+                        if (trim($data[$key] === '')) {
+                            $return['validationFailures'][$key][] = "$key is not a valid string";
+                        }
+                        break;
+                    case Validate::INT:
+                        if ((int) $data[$key] != $data[$key]) {
+                            $return['validationFailures'][$key][] = "$key is not an integer";
+                        }
+                        break;
+                    case Validate::INT_POSITIVE:
+                        if ((int) $data[$key] != $data[$key] || (int) $data[$key] < 1) {
+                            $return['validationFailures'][$key][] = "$key is not a positive integer";
+                        }
+                        break;
+                    case Validate::TIME:
+                        if (!Validate::time($data[$key])) {
+                            $return['validationFailures'][$key][] = "$key is not in format HH:MM:SS";
+                        }
+                        break;
+                    case Validate::DATETIME:
+                        if (!Validate::date($data[$key], DateTime::ATOM)) {
+                            $return['validationFailures'][$key][] = "$key is not in format of ISO8601";
+                        }
+                        break;
+                    case Validate::EMAIL:
+                        if (!Validate::email($data[$key])) {
+                            $return['validationFailures'][$key][] = "$key is not a valid email address";
+                        }
+                        break;
+                    case Validate::HEX_COLOR:
+                        if (!Validate::hexColor($data[$key])) {
+                            $return['validationFailures'][$key][] = "$key is not a hex color";
+                        }
+                        break;
+                    case Validate::ROLE:
+                        if (!Validate::role($data[$key])) {
+                            $return['validationFailures'][$key][] = "$key is not a role";
+                        }
+                    default:
+                        throw new ErrorException("Patterns array must have valid patterns, $key pattern is not valid");
+                }
+            }
+
+            if (isset($return['validationFailures'][$key])) {
+                $return['validationFailures'][$key] = implode(', ', $return['validationFailures'][$key]);
+            }
+        }
+        if(count($return['validationFailures']) === 0) {
+            $return['ok'] = true;
+        } else {
+            $return['ok'] = false;
+        }
+
+        return $return;
     }
 }
 ?>
