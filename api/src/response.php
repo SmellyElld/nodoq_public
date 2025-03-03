@@ -23,11 +23,17 @@ class ResponseError {
     /**
      * Sends json response with code 400 for bad request
      * @param string $errorMsg error message
+     * @param array $errorsArr array<string thing that has error, string the error> 
      */
-    static function badRequest(string $errorMsg) {
+    static function badRequest(string $errorMsg, array $errorsArr = []) {
         $response = new stdClass();
         $response -> error = 'Bad request';
-        $response -> msg = $errorMsg;
+        if ($errorMsg !== '') {
+            $response -> msg = $errorMsg;
+        }
+        if (count($errorsArr) > 0) {
+            $response -> errors = $errorsArr;
+        }
         new Response($response, 400);
     }
 
