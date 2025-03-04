@@ -134,11 +134,11 @@ class Validate {
             $patternArr = (array) $patternArr;
 
             if (!isset($data[$key])) {
-                $return[$key] = null;
+                $return['export'][$key] = null;
                 if (in_array(Validate::REQUIRED, $patternArr)) {
                     $return['validationFailures'][$key] = "$key is required but not given";
-                    continue;
                 }
+                continue;
             }
 
             foreach ($patternArr as $pattern) {            
@@ -194,7 +194,10 @@ class Validate {
             if (isset($return['validationFailures'][$key])) {
                 $return['validationFailures'][$key] = implode(', ', $return['validationFailures'][$key]);
             }
+            $return['export'][$key] = $data[$key];
         }
+
+        //set ok value
         if(count($return['validationFailures']) === 0) {
             $return['ok'] = true;
         } else {
