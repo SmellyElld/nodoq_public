@@ -14,6 +14,7 @@ import AdminFakturaView from '@/views/AdminFakturaView.vue'
 import BookingsOversightView from '@/views/BookingsOversightView.vue'
 import NewResourceView from '@/views/NewResourceView.vue'
 import AdminDashBoard from '@/components/AdminDashBoard.vue'
+import ConfirmationExample from '@/views/ConfirmationExample.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -104,6 +105,11 @@ const router = createRouter({
       name: 'AdminDashboard',
       component: AdminDashBoard,
       meta: { requiresAuth: true, roles: ['administrator'] }
+    },
+    {
+      path: '/ConfirmationExample',
+      name: 'ConfirmationExample',
+      component: ConfirmationExample,
     },
   ],
 })
