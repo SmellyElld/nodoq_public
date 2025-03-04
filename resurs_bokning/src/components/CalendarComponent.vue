@@ -1,43 +1,51 @@
 <script setup>
-import { ref, reactive, computed } from 'vue';
+import { ref, computed, defineProps, defineEmits } from 'vue';
 
-/* -----------------------------------
-   DUMMY DATA
------------------------------------ */
-const userBookings = ref([
-  { id: 1, facility: 'Conference Room', facilityId: 1, date_from: '2025-02-26T12:47', date_to: '2025-02-26T14:22' },
-  { id: 2, facility: 'Tennis Court', facilityId: 2, date_from: '2025-02-27T09:00', date_to: '2025-02-27T10:30' }
+// Mockad data för bokningar och resurser
+const mockBookings = ref([
+  { id: 1, resourceId: 101, startTime: '2023-10-01T10:00:00Z', endTime: '2023-10-01T12:00:00Z' }
 ]);
 
-const facilities = ref([
-  { id: 1, name: 'Conference Room', description: 'Large room for meetings.', bookings: [] },
-  { id: 2, name: 'Tennis Court', description: 'Outdoor tennis court.', bookings: [] }
+const mockResources = ref([
+  { id: 101, name: 'Laundry Room A', location: 'Building 1' }
 ]);
 
-/* -----------------------------------
-   REACTIVE STATE & COMPUTED
------------------------------------ */
-const selectedDate = ref('');
 const selectedDayBookings = ref([]);
-const showBookingModal = ref(false);
 const currentMonth = ref(new Date().getMonth());
 const currentYear = ref(new Date().getFullYear());
 
+const props = defineProps({
+  selectedDate: {
+    type: String,
+    required: true
+  }
+});
+const emit = defineEmits(['dateSelected']);
+
+// Kalenderlogik för att visa dagarna
 const calendarDays = computed(() => {
   const days = [];
   const firstDay = new Date(currentYear.value, currentMonth.value, 1);
   const lastDay = new Date(currentYear.value, currentMonth.value + 1, 0).getDate();
-  
+  const startWeekDay = firstDay.getDay(); 
+
+  const adjustedStart = startWeekDay === 0 ? 6 : startWeekDay - 1; 
+
+  for (let i = 0; i < adjustedStart; i++) {
+    days.push(null); 
+  }
+
   for (let day = 1; day <= lastDay; day++) {
     const dayStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     days.push({ day, date: dayStr });
   }
+
   return days;
 });
 
 const weekDays = computed(() => ['Mån', 'Tis', 'Ons', 'Tors', 'Fre', 'Lör', 'Sön']);
 
-
+// Hantera månadsbyten
 function changeMonth(direction) {
   if (direction === 'prev') {
     if (currentMonth.value === 0) {
@@ -56,19 +64,33 @@ function changeMonth(direction) {
   }
 }
 
+// När en dag klickas, visa bokningar för den dagen
 function onDayClick(date) {
-  selectedDate.value = date;
-  selectedDayBookings.value = userBookings.value.filter(b => b.date_from.startsWith(date));
+  emit('dateSelected', date);
+
+  // Filtrera bokningar baserat på valt datum
+  const selectedDateStr = date.split('T')[0]; 
+  const response = mockBookings.value.filter(booking => booking.startTime.startsWith(selectedDateStr));
+  selectedDayBookings.value = response; 
+}
+
+// Skapa en bokning
+function createBooking(startTime, endTime) {
+  const newBooking = {
+    id: mockBookings.value.length + 1,
+    resourceId: 101, // Mocka en resurs
+    startTime: startTime,
+    endTime: endTime
+  };
+
+  // Lägg till den nya bokningen till mockad data
+  mockBookings.value.push(newBooking); 
+  console.log("Booking created:", newBooking);
 }
 </script>
 
 <template>
   <div class="user-bookings-page">
-    <div class="header">
-      <h1>Your Bookings</h1>
-      <button class="add-btn" @click="openBookingModal">+</button>
-    </div>
-
     <!-- Calendar Navigation -->
     <div class="calendar-nav">
       <button class="nav-button" @click="changeMonth('prev')">&lt;</button>
@@ -78,27 +100,40 @@ function onDayClick(date) {
 
     <!-- Week days -->
     <div class="weekdays">
-    <div v-for="day in weekDays" :key="day" class="weekday">
+      <div v-for="day in weekDays" :key="day" class="weekday">
         {{ day }}
-    </div>
-    </div>
-
-
-    <!-- Calendar Grid -->
-    <div class="calendar-grid">
-      <div v-for="day in calendarDays" :key="day.date" class="day" @click="onDayClick(day.date)">
-        {{ day.day }}
       </div>
     </div>
 
+    <!-- Calendar Grid -->
+    <div class="calendar-grid">
+      <div 
+        v-for="(day, index) in calendarDays" 
+        :key="day ? day.date : `empty-${index}`"
+        class="day" 
+        :class="{ selected: props.selectedDate === day?.date, empty: !day }"
+        @click="day && onDayClick(day.date)"
+      >
+        {{ day?.day || '' }}
+      </div>
+    </div>
+
+    <!-- Bookings for selected day -->
     <div class="day-details">
-      <h3>Bookings on {{ selectedDate || 'Select a day' }}</h3>
+      <h3>Bokningar för {{ props.selectedDate || 'Välj en dag' }}</h3>
       <ul v-if="selectedDayBookings.length">
         <li v-for="booking in selectedDayBookings" :key="booking.id">
-          {{ booking.facility }}: {{ booking.date_from.split('T')[1] }} - {{ booking.date_to.split('T')[1] }}
+          Resurs: {{ booking.resourceId }} | Från: {{ booking.startTime }} - Till: {{ booking.endTime }}
         </li>
       </ul>
-      <p v-else>No bookings for this day.</p>
+      <p v-else>Inga bokningar för denna dag.</p>
+    </div>
+
+    <!-- Skapa bokning för vald dag -->
+    <div v-if="props.selectedDate">
+      <button class="book-btn" @click="createBooking(props.selectedDate + 'T10:00:00Z', props.selectedDate + 'T12:00:00Z')">
+        Boka från 10:00 till 12:00
+      </button>
     </div>
   </div>
 </template>
@@ -112,39 +147,10 @@ function onDayClick(date) {
   color: #333;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 30px;
-}
-
-h1 {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #2c3e50;
-}
-
-.add-btn {
-  padding: 10px 20px;
-  background-color: #3b82f6;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 1.2rem;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.3s ease;
-}
-
-.add-btn:hover {
-  background-color: #2563eb;
-  transform: translateY(-2px);
-}
-
 .calendar-nav {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   margin-bottom: 20px;
 }
 
@@ -155,18 +161,19 @@ h1 {
   border-radius: 8px;
   font-size: 1rem;
   cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.3s ease;
 }
 
-.nav-button:hover {
-  background-color: #e9ecef;
-  transform: translateY(-2px);
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 10px;
 }
 
-h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #34495e;
+.weekday {
+  padding: 5px;
+  color: #2c3e50;
 }
 
 .calendar-grid {
@@ -182,12 +189,17 @@ h2 {
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.3s ease;
+  transition: background-color 0.3s ease;
 }
 
 .day:hover {
   background-color: #f0f4f8;
-  transform: translateY(-2px);
+}
+
+.day.selected {
+  background-color: #d1d5db;
+  color: #000;
+  font-weight: bold;
 }
 
 .day-details {
@@ -196,77 +208,26 @@ h2 {
   border-radius: 8px;
 }
 
-h3 {
+.book-btn {
+  padding: 10px 20px;
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 8px;
   font-size: 1.2rem;
-  font-weight: 600;
-  margin-bottom: 15px;
-  color: #2c3e50;
+  cursor: pointer;
+  display: block;
+  margin: 20px auto;
 }
 
-ul {
-  list-style: none;
-  padding: 0;
+.book-btn:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
 }
 
-li {
-  padding: 10px;
-  background-color: white;
-  border-radius: 6px;
-  margin-bottom: 10px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.day.empty {
+  background: transparent;
+  border: none;
+  cursor: default;
 }
-
-p {
-  font-size: 1rem;
-  color: #666;
-}
-
-/* Responsive Design */
-@media (max-width: 600px) {
-  .user-bookings-page {
-    padding: 15px;
-  }
-
-  h1 {
-    font-size: 1.8rem;
-  }
-
-  .add-btn {
-    padding: 8px 16px;
-    font-size: 1rem;
-  }
-
-  .calendar-grid {
-    gap: 5px;
-  }
-
-  .day {
-    padding: 10px;
-  }
-
-  h2 {
-    font-size: 1.3rem;
-  }
-
-  h3 {
-    font-size: 1.1rem;
-  }
-
-  li {
-    padding: 8px;
-  }
-}
-.weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  font-weight: bold;
-  text-align: center;
-  margin-bottom: 10px;
-}
-
-.weekday {
-  padding: 5px;
-  color: #2c3e50;
-}
-
 </style>

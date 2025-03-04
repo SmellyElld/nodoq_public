@@ -1,40 +1,45 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import CalendarComponent from '@/components/CalendarComponent.vue';
-import { RouterLink } from 'vue-router';
-import { useBookingsStore } from '@/stores/bookings';
 
-const store = useBookingsStore();
-const selectedDate = ref(new Date().toISOString().split('T')[0]);
+const selectedDate = ref(new Date().toISOString().split('T')[0]); // Håll koll på det valda datumet
+const savedBookings = ref([]);
 
+// När ett nytt datum är valt från kalendern
 const handleDateSelect = (date) => {
-  store.onDayClick(date);
   selectedDate.value = date;
 };
+
+// Hämta sparade bokningar från localStorage
+onMounted(() => {
+  const stored = localStorage.getItem("savedBookings");
+  if (stored) {
+    savedBookings.value = JSON.parse(stored);
+  }
+});
 </script>
 
 <template>
   <div class="kiosk-container">
     <h2 class="title">Bokningssystem</h2>
 
+    <!-- Kalender-komponent som skickar valt datum -->
     <CalendarComponent 
-      :selected="selectedDate" 
-      @selected="handleDateSelect"
+      :selectedDate="selectedDate" 
+      @dateSelected="handleDateSelect"
     />
 
-    <div class="resources">
-      <h2 class="resources-title">Resurser</h2>
-      <div v-for="resource in store.facilities" :key="resource.id" class="resource">
-        <h3 class="resource-name">{{ resource.name }}</h3>
-        <p class="resource-description">{{ resource.description }}</p>
-      </div>
+    <div v-if="savedBookings.length > 0" class="bookings-list">
+      <h3>Sparade bokningar</h3>
+      <ul>
+        <li v-for="(booking, index) in savedBookings" :key="index">
+          {{ booking.resourceName }} - {{ booking.time }}
+        </li>
+      </ul>
     </div>
-
-    <router-link :to="{ name: 'PickResource', query: { date: selectedDate.value } }" class="book-button">
-      Boka
-    </router-link>
   </div>
 </template>
+
 
 <style scoped>
 .kiosk-container {
@@ -58,68 +63,36 @@ const handleDateSelect = (date) => {
   color: #2c3e50;
 }
 
-.resources {
-  margin-top: 30px;
+.bookings-list {
+  margin-top: 20px;
   width: 100%;
+  background: #f8f9fa;
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   text-align: center;
 }
 
-.resources-title {
+.bookings-list h3 {
   font-size: 1.5rem;
-  font-weight: 600;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   color: #34495e;
 }
 
-.resource {
-  padding: 20px;
-  margin-bottom: 15px;
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  padding: 10px;
   background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.resource:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
-}
-
-.resource-name {
-  font-size: 1.2rem;
-  font-weight: 600;
-  margin-bottom: 10px;
-  color: #2c3e50;
-}
-
-.resource-description {
+  margin: 5px 0;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   font-size: 1rem;
-  color: #666;
-  line-height: 1.5;
 }
 
-.book-button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 30px;
-  background-color: #3b82f6;
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.3s ease;
-  text-align: center;
-  text-decoration: none;
-}
-
-.book-button:hover {
-  background-color: #2563eb;
-  transform: translateY(-2px);
-}
-
-/* Responsive Design */
 @media (max-width: 600px) {
   .kiosk-container {
     padding: 20px;
@@ -130,25 +103,8 @@ const handleDateSelect = (date) => {
     font-size: 1.8rem;
   }
 
-  .resources-title {
+  .bookings-list h3 {
     font-size: 1.3rem;
-  }
-
-  .resource {
-    padding: 15px;
-  }
-
-  .resource-name {
-    font-size: 1.1rem;
-  }
-
-  .resource-description {
-    font-size: 0.9rem;
-  }
-
-  .book-button {
-    padding: 12px;
-    font-size: 1rem;
   }
 }
 </style>

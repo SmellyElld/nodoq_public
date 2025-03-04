@@ -193,6 +193,10 @@ export const useBookingsStore = defineStore('bookings', () => {
     }
   };
 
+  const isBooked = computed(() => (date) => {
+    return userBookings.value.some(b => b.date_from.startsWith(date));
+  });
+
   return {
     userBookings,
     facilities,
@@ -213,6 +217,7 @@ export const useBookingsStore = defineStore('bookings', () => {
     closeBookingModal,
     fetchFacilityBookings,
     getVerticalBookingStyle,
-    createNewBooking
+    createNewBooking,
+    isBooked 
   };
 });
