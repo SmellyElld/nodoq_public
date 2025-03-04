@@ -28,7 +28,7 @@ function bookingsId($args) {
             break;
         case 'DELETE':
             Validate::authorization(Constant::USER, $args['user']);
-            //deleteBooking($args);
+            deleteBooking($args);
             break;
         default:
             ResponseError::methodNotAllowed();
@@ -245,7 +245,8 @@ function validateBooking($args, $data, $db, $pattern) {
         $validatedData['resourceId'] = $db -> query(
             'SELECT resource_id
             FROM bookings
-            WHERE booking_id = :id',
+            WHERE booking_id = :id
+            AND user_id = :userId',
             function ($row) {
                 if(isset($row['resource_id'])) {
                     return $row['resource_id'];
@@ -253,7 +254,7 @@ function validateBooking($args, $data, $db, $pattern) {
                     return null;
                 }
             },
-            ['id' => $validatedData['bookingId']]
+            ['id' => $validatedData['bookingId'], 'userId' => $validatedData['userId']]
         );
         if (!isset($validatedData['resourceId'])) {
             ResponseError::badRequest('booking could not be found');
@@ -414,4 +415,47 @@ function validateBooking($args, $data, $db, $pattern) {
     }
 
     return $validatedData;
-}  
+}
+
+function deleteBooking($args) {
+    $db = new DB();
+
+    $pattern = [
+        'bookingId' => [Validate::INT_POSITIVE, Validate::REQUIRED],
+    ];
+    $validatedData = Validate::inputArray($pattern, ['bookingId' => $args['params']['id']]);
+    if (!$validatedData['ok']) {
+        ResponseError::badRequest('', $validatedData['validationFailures']);
+    }
+    $validatedData = $validatedData['export'];
+    
+    if (!Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
+        $userSql = 'AND user_id = :userId';
+        $userParams = ['userId' => $args['user'] -> getId()];
+    } else {
+        $userSql = '';
+        $userParams = [];
+    }
+
+    //verify that booking exists
+    if (!$db -> itemExists(
+        'SELECT booking_id
+        FROM bookings
+        WHERE booking_id = :id' . $userSql,
+        ['id' => $validatedData['bookingId'], ...$userParams]
+    )) {
+        ResponseError::badRequest('booking does not exist');
+    }
+
+    $err = $db -> try(
+        'DELETE FROM bookings
+        WHERE booking_id = :id',
+        ['id' => $validatedData['bookingId']]
+    );
+    if ($err !== true) {
+        throw $err;
+        ResponseError::internalError();
+    }
+
+    new Response([], 204);
+}
