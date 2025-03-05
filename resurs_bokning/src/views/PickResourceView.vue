@@ -1,17 +1,15 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";  // För navigation
-import BookingsComponent from "@/components/BookingsComponent.vue";  // Importera bokningskomponenten
+import { useRoute, useRouter } from "vue-router";
+import BookingsComponent from "@/components/BookingsComponent.vue";
 
-// Hämta query-parametern från URL
 const route = useRoute();
-const router = useRouter();  // För att navigera tillbaka
+const router = useRouter();
 
 const selectedDate = ref(route.query.date || new Date().toISOString().split("T")[0]);
-const selectedResource = ref('Bastu');  // För resursval
-const selectedTime = ref('');  // För tidval, inte hårdkodat längre
+const selectedResource = ref('');
+const selectedTime = ref('');
 
-// Funktion för att logga bokningsinformationen
 const logBookingDetails = () => {
   if (selectedTime.value) {
     console.log(`Resurs: ${selectedResource.value}`);
@@ -22,18 +20,13 @@ const logBookingDetails = () => {
   }
 };
 
-// Navigera tillbaka till hemsidan om användaren avbryter
 const cancelBooking = () => {
-  router.push('/');  // Navigerar tillbaka till hemsidan
+  router.push('/');
 };
 
 onMounted(() => {
-  console.log("Query date from URL:", route.query.date); // Debuggning
-  console.log("Selected date in PickResource:", selectedDate.value);  // Debuggning
-
   if (selectedDate.value && !/^\d{4}-\d{2}-\d{2}$/.test(selectedDate.value)) {
-    console.error("Invalid date format in URL:", selectedDate.value);  // Debugging
-    selectedDate.value = new Date().toISOString().split("T")[0]; // Fallback till dagens datum
+    selectedDate.value = new Date().toISOString().split("T")[0];
   }
 });
 </script>
@@ -42,21 +35,18 @@ onMounted(() => {
   <div class="booking-container">
     <h2>Boka tid</h2>
     
-    <!-- Skicka selectedDate och selectedTime som props till BookingsComponent -->
     <BookingsComponent :selectedDate="selectedDate" v-model:time="selectedTime" />
 
-    <!-- Dropdown för att välja resurs -->
     <div class="resource-selector">
       <select v-model="selectedResource" class="resource-dropdown">
+        <option value="" disabled>Välj resurs</option>
         <option value="Bastu">Bastu</option>
         <option value="Gym">Gym</option>
         <option value="Spa">Spa</option>
-        <!-- Lägg till fler resurser om behövs -->
       </select>
     </div>
 
-
-    <!-- Avbryt knapp som navigerar tillbaka till startsidan -->
+    <button @click="logBookingDetails" class="booking-button">Boka</button>
     <button @click="cancelBooking" class="cancel-button">Avbryt</button>
   </div>
 </template>

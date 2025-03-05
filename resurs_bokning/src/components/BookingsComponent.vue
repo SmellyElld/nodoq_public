@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
+import { useDraggable, useResizable } from '@vueuse/core';
 
 // Dummy-data för resurser (mockade API-resurser)
 const resources = ref([
@@ -82,20 +83,25 @@ const handleBooking = () => {
 
   // Lägg till bokningar till vår mockade bokningslista
   selectedSlots.value.forEach(slot => {
-    const startTime = new Date(`${slot.date}T${slot.time}:00Z`).toISOString();
-    const endTime = new Date(new Date(startTime).getTime() + 60 * 60 * 1000).toISOString(); // Lägg till en timme som standard
+    const startTime = new Date(`${slot.date}T${slot.time}:00Z`);
+    let endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // Lägg till en timme som standard
+
+    // Kontrollera om slutet av bokningen går över till nästa dag
+    if (endTime.getDate() !== startTime.getDate()) {
+      endTime = new Date(endTime.setDate(endTime.getDate()));
+    }
 
     bookings.value.push({
       id: bookings.value.length + 1,
       resourceId: resource.id,
-      startTime: startTime,
-      endTime: endTime
+      startTime: startTime.toISOString(),
+      endTime: endTime.toISOString()
     });
 
     console.log("Bokningen skapad:", {
       resourceId: resource.id,
-      startTime: startTime,
-      endTime: endTime
+      startTime: startTime.toISOString(),
+      endTime: endTime.toISOString()
     });
 
     alert(`Bokningen för ${slot.time} är gjord.`);
@@ -148,7 +154,6 @@ watch(() => props.selectedDate, (newDate) => {
 </template>
 
 <style scoped>
-
 .booking-grid {
   display: flex;
   flex-direction: column;
@@ -183,11 +188,12 @@ watch(() => props.selectedDate, (newDate) => {
 }
 
 .time-slot:hover {
-  background: #adb
+  background: #adb;
 }
 
 .time-slot.booked {
-  background: #ff7b00;
+  background: #6c757d;
+  color: white;
 }
 
 .time-slot.selected {
