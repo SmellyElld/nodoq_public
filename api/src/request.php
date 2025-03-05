@@ -1,8 +1,8 @@
 <?php
 class Request {
 
-    public object $post;
-    public object $put;
+    public array $post;
+    public array $put;
     public array $get;
 
     function __construct() {
@@ -17,10 +17,10 @@ class Request {
         if($this -> json_validate($requestData)){
             switch($rMethod){
                 case "POST":
-                    $this -> post = json_decode(file_get_contents('php://input'));
+                    $this -> post = json_decode(file_get_contents('php://input'), true);
                     break;
                 case "PUT":
-                    $this -> put = json_decode(file_get_contents('php://input'));
+                    $this -> put = json_decode(file_get_contents('php://input'), true);
                     break;
                 case "DELETE":
                     break;
@@ -29,10 +29,10 @@ class Request {
                     break;        
             }
         } elseif(($rMethod === "PUT" || $rMethod === "POST") && ($requestContentType !== "application/json" && $requestContentType !== null)){
-            (new ResponseError) -> badRequest('Json request body expected');
+            ResponseError::badRequest('Json request body expected');
         } else {
-            $this -> post = new stdClass();
-            $this -> put = new stdClass();
+            $this -> post = [];
+            $this -> put = [];
             $this -> get = $_GET;
         }
     }
@@ -58,9 +58,13 @@ class Request {
         return $_SERVER['REQUEST_METHOD'];
     }
 
-    function validateMethod(string $requestedMethod){
+    static function getAuthorizationHeader() {
+        return getallheaders()['Authorization'] ?? false;
+    }
+
+    function validateMethod(string $requestedMethod): void{
         if (strtolower($_SERVER['REQUEST_METHOD']) !== strtolower($requestedMethod)){
-            (new ResponseError) -> methodNotAllowed('The requested resource requires annother method', strtoupper($requestedMethod));
+            ResponseError::methodNotAllowed('The requested resource requires annother method', strtoupper($requestedMethod));
         }
     }
 }
