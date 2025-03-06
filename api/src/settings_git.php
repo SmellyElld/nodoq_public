@@ -19,5 +19,13 @@ class Settings {
 
     //Password
     CONST ALGORITHM = PASSWORD_DEFAULT;
+
+    //Roles
+    CONST ROLES = [
+        1 =>
+        'kiosk',
+        'user',
+        'administrator',
+    ];
 }
 ?>
