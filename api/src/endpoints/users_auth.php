@@ -30,12 +30,12 @@ function login(){
         ['email' => $email]
     );
 
-    if (!$user['passwordHash']) {
-        ResponseError::badRequest('User not found');
+    if (!isset($user['passwordHash'])) {
+        ResponseError::badRequest('user or password incorect');
     }
 
     if (!Validate::password($data['password'], $user['passwordHash'])) {
-        ResponseError::badRequest('password incorect');
+        ResponseError::badRequest('user or password incorect');
     }
 
     $payload = [
