@@ -6,10 +6,7 @@ class Response {
     function __construct(object|array $responseObject, int $httpStatusCode = 200) {
         $this -> statusCode = $httpStatusCode;
         http_response_code($httpStatusCode);
-        //cors
-        if(Settings::ALLOW_CORS) {
-            header('Access-Control-Allow-Origin: *');
-        }
+        Functions::handleCors();
         if ($httpStatusCode !== 204) {
             header('Content-Type: application/json;charset=utf-8');
             echo json_encode($responseObject, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
