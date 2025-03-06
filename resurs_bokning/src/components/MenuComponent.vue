@@ -1,26 +1,5 @@
-<template>
-  <div>
-    <!-- Bakgrund som blir suddig när menyn är aktiv -->
-    <div v-if="isMenuOpen" class="menu-overlay" @click="closeMenu"></div>
-
-    <!-- Menyknapp -->
-    <div class="menu-button" @click="toggleMenu">
-      ☰
-    </div>
-
-    <!-- Menyn -->
-    <div v-if="isMenuOpen" class="menu">
-      <ul>
-        <li><router-link to="/home">Hem</router-link></li>
-        <li><router-link to="/Bookings">Bokningar</router-link></li>
-        <li><router-link to="/PickResource">Resurser</router-link></li>
-        <li><router-link :to="`/Invoice/${userId}`">Faktura</router-link></li>
-      </ul>
-    </div>
-  </div>
-</template>
-
 <script setup>
+import { useAuthStore } from '@/stores/authStore';
 import { ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
@@ -41,6 +20,29 @@ const closeMenu = () => {
   isMenuOpen.value = false;
 };
 </script>
+
+<template>
+  <div>
+    <!-- Bakgrund som blir suddig när menyn är aktiv -->
+    <div v-if="isMenuOpen" class="menu-overlay" @click="closeMenu"></div>
+
+    <!-- Menyknapp -->
+    <div class="menu-button" @click="toggleMenu">
+      ☰
+    </div>
+
+    <!-- Menyn -->
+    <div v-if="isMenuOpen" class="menu">
+      <ul>
+        <li><RouterLink to="/home">Hem</RouterLink></li>
+        <li><RouterLink to="/Bookings">Bokningar</RouterLink></li>
+        <li><RouterLink to="/PickResource">Resurser</RouterLink></li>
+        <li><RouterLink :to="`/Invoice/${userId}`">Faktura</RouterLink></li>
+        <li><button @click="useAuthStore().logout()">Logga ut</button></li>
+      </ul>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 /* Bakgrund som blir suddig när menyn är aktiv */
