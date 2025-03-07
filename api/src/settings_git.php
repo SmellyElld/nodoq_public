@@ -10,7 +10,18 @@ class Settings {
     CONST API_ROOT = '';
 
     //cors
-    CONST ALLOW_CORS = false;
+    CONST CORS_ALLOW_CREDENTIALS = true;
+    CONST CORS_ALLOWED_METHODS = [
+        'GET',
+        'POST',
+        'PUT',
+        'DELETE',
+        'OPTIONS'
+    ];
+    CONST CORS_ALLOWED_HEADERS = [
+        'Content-Type',
+        'Authorization',
+    ];
 
     //JWT
     CONST JWT_ACCESS_EXPERATION_TIME = 300; //5 min
