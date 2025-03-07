@@ -223,6 +223,7 @@ function validateBooking($args, $data, $db, $pattern) {
     if (!$validatedData['ok']) {
         ResponseError::badRequest('', $validatedData['validationFailures']);
     }
+
     $validatedData = $validatedData['export'];
 
 
@@ -240,32 +241,6 @@ function validateBooking($args, $data, $db, $pattern) {
         $validatedData['userId'] = $args['user'] -> getId();
     }
 
-    //Check if booking exists
-    if (isset($validatedData['bookingId'])) {
-        $validatedData['resourceId'] = $db -> query(
-            'SELECT resource_id
-            FROM bookings
-            WHERE booking_id = :id
-            AND user_id = :userId',
-            function ($row) {
-                if(isset($row['resource_id'])) {
-                    return $row['resource_id'];
-                } else {
-                    return null;
-                }
-            },
-            ['id' => $validatedData['bookingId'], 'userId' => $validatedData['userId']]
-        );
-        if (!isset($validatedData['resourceId'])) {
-            ResponseError::badRequest('booking could not be found');
-        }
-        $bookingIdSql = ' AND booking_id != :bookingId';
-        $bookingIdParam = ['bookingId' => $validatedData['bookingId']];
-    } else {
-        $bookingIdParam = [];
-        $bookingIdSql = '';
-    }
-
     //check if resource exists
     if (isset($validatedData['resourceId'])) {
         if (!$db -> itemExists(
@@ -276,6 +251,34 @@ function validateBooking($args, $data, $db, $pattern) {
         )) {
             ResponseError::badRequest('resource does not exist');
         }
+    }
+
+    //Check if booking exists
+    if (isset($validatedData['bookingId'])) {
+        $validatedData['resourceId'] = $db -> query(
+            'SELECT resource_id
+            FROM bookings
+            WHERE booking_id = :id
+            AND user_id = :userId',
+            function ($row) {
+                if(isset($row['resource_id'])) {
+                    return [
+                        'resourceId' => $row['resource_id'],
+                    ];
+                } else {
+                    return null;
+                }
+            },
+            ['id' => $validatedData['bookingId'], 'userId' => $validatedData['userId']]
+        );
+        if (!$validatedData['resourceId']) {
+            ResponseError::badRequest('booking could not be found');
+        }
+        $bookingIdSql = ' AND booking_id != :bookingId';
+        $bookingIdParam = ['bookingId' => $validatedData['bookingId']];
+    } else {
+        $bookingIdParam = [];
+        $bookingIdSql = '';
     }
 
     //get resource
