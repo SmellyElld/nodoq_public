@@ -73,6 +73,7 @@
                 localStorage.setItem('api_documentation_config', JSON.stringify(currentConfig)) ;  
             });
         }
+        document.getElementById('table').hidden = false;
     }
 </script>
 
@@ -81,7 +82,7 @@
     <ul id="toc">
 
     </ul>
-    <table>
+    <table hidden id="table">
         <tr>
             <th>Endpoint</th>
             <th>Method</th>
@@ -91,6 +92,7 @@
         </tr>
 
         <tr><th class="endpointHeader" id="auth" colspan="5"><span class="state"></span><span class="content">Auth</span></th></tr>
+        <!--Login-->
         <tr class="endpoint auth">
             <td>/api/login</td>
             <td>POST</td>
@@ -112,6 +114,7 @@ Status: 200
             </td>
         </tr>
 
+        <!--Logout-->
         <tr class="endpoint auth">
             <td>/api/logout</td>
             <td>POST</td>
@@ -125,7 +128,8 @@ Status: 200
 }</pre>
             </td>
         </tr>
-
+        
+        <!--Refresh-->
         <tr class="endpoint auth">
             <td>/api/refresh</td>
             <td>POST</td>
@@ -141,6 +145,7 @@ Status: 200
         </tr>
 
         <tr><th class="endpointHeader" id="users" colspan="5"><span class="state"></span><span class="content">Users</span></th></tr>
+        <!--Get users-->
         <tr class="endpoint users">
             <td>/api/users</td>
             <td>GET</td>
@@ -151,17 +156,19 @@ Status: 200
 Status: 200
 [
     {
-        "id": 1,
-        "firstname": "Walle",
-        "lastname": "Nilsson",
-        "role": "user",
-        "email": "Walle@waldemar.com",
-        "apartment": "west 1"
+        "id": (int),
+        "firstname": (string),
+        "lastname": (string),
+        "email": (string, email),
+        "apartment": (string),
+        "role": (string, 'administrator', 'user', 'kiosk'),
+        "temporaryPassword": (bool)
     }
 ]</pre>
             </td>
         </tr>
 
+        <!--Get user by id-->
         <tr class="endpoint users">
             <td>/api/users/{id}</td>
             <td>GET</td>
@@ -171,16 +178,18 @@ Status: 200
                 <pre>
 Status: 200
 {
-    "id": 1,
-    "firstname": "Walle",
-    "lastname": "Nilsson",
-    "role": "user",
-    "email": "Walle@waldemar.com",
-    "apartment": "west 1"
+    "id": (int),
+    "firstname": (string),
+    "lastname": (string),
+    "email": (string, email),
+    "apartment": (string),
+    "role": (string, 'administrator', 'user', 'kiosk'),
+    "temporaryPassword": (bool)
 }</pre>
             </td>
         </tr>
         
+        <!--Create user-->
         <tr class="endpoint users">
             <td>/api/users</td>
             <td>POST</td>
@@ -188,10 +197,12 @@ Status: 200
             <td>
                 <pre>
 {
-    "name": "Waldemar Nilsson",
-    "email": "Waldemar@Waldemar.com",
-    "password": "Abcd1234",
-    "apartment": "west 1"
+    "firstname"?: (string),
+    "lastname"?: (string),
+    "email": (string, email),
+    "password": (string)
+    "apartment"?: (string),
+    "role": (string, 'administrator', 'user', 'kiosk'),
 }</pre>
             </td>
             <td>
@@ -203,14 +214,15 @@ Status: 201
             </td>
         </tr>
 
+        <!--Update current user password-->
         <tr class="endpoint users">
             <td>/api/users</td>
             <td>PUT</td>
-            <td>Update user password</td>
+            <td>Update current user password</td>
             <td>
                 <pre>
 {
-    "password": "Abcd1234",
+    "password": (string)
 }</pre>
             </td>
             <td>
@@ -222,6 +234,7 @@ Status: 200
             </td>
         </tr>
 
+        <!--Update user-->
         <tr class="endpoint users">
             <td>/api/users/{id}</td>
             <td>PUT</td>
@@ -229,10 +242,12 @@ Status: 200
             <td>
                 <pre>
 {
-    "name": "Waldemar Nilsson",
-    "email": "Waldemar@Waldemar.com",
-    "password": "Abcd1234",
-    "apartment": "west 1"
+    "firstname"?: (string),
+    "lastname"?: (string),
+    "email"?: (string, email),
+    "password"?: (string)
+    "apartment"?: (string),
+    "role"?: (string, 'administrator', 'user', 'kiosk'),
 }</pre>
             </td>
             <td>
@@ -244,7 +259,8 @@ Status: 200
             </td>
         </tr>
 
-        <tr class="endpoint users">
+        <!--Disable user-->
+        <tr class="endpoint users disabled">
             <td>/api/users/{id}/disable</td>
             <td>POST</td>
             <td>Disable user</td>
@@ -258,7 +274,8 @@ Status: 200
             </td>
         </tr>
 
-        <tr class="endpoint users">
+        <!--Enable user-->
+        <tr class="endpoint users disabled">
             <td>/api/users/{id}/enable</td>
             <td>POST</td>
             <td>Enable user</td>
@@ -272,6 +289,7 @@ Status: 200
         </td>
         </tr>
 
+        <!--Delete user-->
         <tr class="endpoint users">
             <td>/api/users/{id}</td>
             <td>DELETE</td>
@@ -284,33 +302,17 @@ Status: 204</pre>
         </tr>
 
         <tr><th class="endpointHeader" id="bookings" colspan="5"><span class="state"></span><span class="content">Bookings</span></th></tr>
+        <!--Get bookings-->
         <tr class="endpoint bookings">
             <td>/api/bookings</td>
             <td>GET</td>
-            <td>Get all bookings</td>
-            <td>-</td>
-            <td>
-                <pre>
-Status: 200
-[
-    {
-        "id": 1,
-        "resourceId": 101,
-        "dateFrom": "2023-10-01T10:00:00Z",
-        "dateTo": "2023-10-01T12:00:00Z"
-    }
-]</pre>
-            </td>
-        </tr>
-
-        <tr class="endpoint bookings">
-            <td>/api/bookings</td>
-            <td>GET</td>
-            <td>Get bookings for a specific resource</td>
+            <td>Get bookings using get parameters</td>
             <td>
                 <pre>
 {
-    "resourceId": (int)
+    "resourceId": (int),
+    "dateFrom": (ISO8601),
+    "dateTo": (ISO8601),
 }</pre>
             </td>
             <td>
@@ -318,15 +320,47 @@ Status: 200
 Status: 200
 [
     {
-        "id": 1,
-        "resourceId": 101,
-        "dateFrom": "2023-10-01T10:00:00Z",
-        "dateTo": "2023-10-01T12:00:00Z"
+        "id": (int),
+        "resourceId": (int),
+        "dateFrom": "(ISO8601)",
+        "dateTo": "(ISO8601)",
+        "userId": (int),
+        "price" (float)
     }
 ]</pre>
             </td>
         </tr>
 
+        <!--Get booking by id-->
+        <tr class="endpoint bookings">
+            <td>/api/bookings/{id}</td>
+            <td>GET</td>
+            <td>Get booking with id</td>
+            <td>
+                <pre>
+{
+    "resourceId": (int),
+    "dateFrom": (ISO8601),
+    "dateTo": (ISO8601),
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+[
+    {
+        "id": (int),
+        "resourceId": (int),
+        "dateFrom": "(ISO8601)",
+        "dateTo": "(ISO8601)",
+        "userId": (int),
+        "price" (float)
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <!--New booking-->
         <tr class="endpoint bookings">
             <td>/api/bookings</td>
             <td>POST</td>
@@ -334,9 +368,10 @@ Status: 200
             <td>
                 <pre>
 {
-    "resourceId": 101,
-    "dateFrom": "2023-10-01T10:00:00Z",
-    "dateTo": "2023-10-01T12:00:00Z"
+    "userId"?: (int) 
+    "resourceId": (int),
+    "dateFrom": "(ISO8601)",
+    "dateTo": "(ISO8601)",
 }</pre>
             </td>
             <td>
@@ -358,15 +393,17 @@ Status: 400
             </td>
         </tr>
 
+        <!--Update booking-->
         <tr class="endpoint bookings">
             <td>/api/bookings/{id}</td>
             <td>PUT</td>
             <td>Update a booking</td>
             <td>
                 <pre>
-{
-    "dateFrom": "2023-10-01T10:00:00Z",
-    "dateTo": "2023-10-01T12:00:00Z"
+{   
+    "userId"?: (int),
+    "dateFrom"?: (ISO8601),
+    "dateTo"?: (ISO8601)
 }</pre>
             </td>
             <td>
@@ -387,6 +424,7 @@ Status: 400
             </td>
         </tr>
 
+        <!--Delete booking-->
         <tr class="endpoint bookings">
             <td>/api/bookings/{id}</td>
             <td>DELETE</td>
@@ -399,6 +437,7 @@ Status: 204</pre>
         </tr>
 
         <tr><th class="endpointHeader" id="resources" colspan="5"><span class="state"></span><span class="content">Resources</span></th></tr>
+        <!--Get all resources-->
         <tr class="endpoint resources">
             <td>/api/resources</td>
             <td>GET</td>
@@ -408,14 +447,43 @@ Status: 204</pre>
                 <pre>
 [
     {
-        "id": 101,
-        "name": "Laundry Room A",
-        "location": "Building 1"
+        "id": (int),
+        "name": (string),
+        "description": (string),
+        "price": (float),
+        "BookingTimeMin": (ISO8601),
+        "BookingTimeMax": (ISO8601),
+        "bookingInterval": (ISO8601),
+        "maxBookings": (int | null),
+        "color": (string)
     }
 ]</pre>
             </td>
         </tr>
 
+        <!--Get resource by id-->
+        <tr class="endpoint resources">
+            <td>/api/resources/{id}</td>
+            <td>GET</td>
+            <td>Get resource with id</td>
+            <td>-</td>
+            <td>
+                <pre>
+{
+    "id": (int),
+    "name": (string),
+    "description": (string),
+    "price": (float),
+    "BookingTimeMin": (ISO8601),
+    "BookingTimeMax": (ISO8601),
+    "bookingInterval": (ISO8601),
+    "maxBookings": (int | null),
+    "color": (string)
+}</pre>
+            </td>
+        </tr>
+
+        <!--New resource-->
         <tr class="endpoint resources">
             <td>/api/resources</td>
             <td>POST</td>
@@ -423,14 +491,14 @@ Status: 204</pre>
             <td>
                 <pre>
 {
-    "name": "Laundry Room C",
-    "description": (str),
+    "name": (string),
+    "description"?: (string),
     "price": (float),
-    "bookingTimeMin": (time),
-    "bookingTimeMax": (time),
-    "bookingInterval": (time) 
-    "maxBookings": (int),
-    "color": "FF44AA"
+    "BookingTimeMin": (ISO8601),
+    "BookingTimeMax": (ISO8601),
+    "bookingInterval": (ISO8601),
+    "maxBookings"?: (int | null),
+    "color"?: (string, hexcolor)
 }</pre>
             </td>
             <td>
@@ -442,6 +510,7 @@ Status: 204</pre>
             </td>
         </tr>
 
+        <!--Update resource-->
         <tr class="endpoint resources">
             <td>/api/resources/{id}</td>
             <td>PUT</td>
@@ -449,14 +518,14 @@ Status: 204</pre>
             <td>
                 <pre>
 {
-    "name": "Laundry Room C",
-    "description": (str),
-    "price": (float),
-    "bookingTimeMin": (time),
-    "bookingTimeMax": (time),
-    "bookingInterval": (time) 
-    "maxBookings": (int),
-    "color": "FF44AA"
+    "name"?: (string),
+    "description"?: (string),
+    "price"?: (float),
+    "BookingTimeMin"?: (ISO8601),
+    "BookingTimeMax"?: (ISO8601),
+    "bookingInterval"?: (ISO8601),
+    "maxBookings"?: (int | null),
+    "color"?: (string, hexcolor)
 }</pre>
             </td>
             <td>
@@ -497,6 +566,12 @@ Status: 204</pre>
         border: 1px solid #ddd;
         padding: 10px;
         text-align: left;
+    }
+    .endpoint.disabled {
+        background-color: lightgrey;
+    }
+    .endpoint.disabled pre {
+        background-color: rgb(156, 156, 156);
     }
     th {
         background-color: rgb(107, 12, 0);
@@ -559,7 +634,7 @@ Status: 204</pre>
 
     #toc li::before {
         content: "⇨"; /* Clean arrow icon */
-        color: #f4d03f; /* Gold/yellow for contrast */
+        color: white;
         font-weight: bold;
     }
 
