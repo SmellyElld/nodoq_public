@@ -270,7 +270,7 @@ function validateBooking($args, $data, $db, $pattern) {
                 }
             },
             ['id' => $validatedData['bookingId'], 'userId' => $validatedData['userId']]
-        );
+        )['resourceId'];
         if (!$validatedData['resourceId']) {
             ResponseError::badRequest('booking could not be found');
         }
