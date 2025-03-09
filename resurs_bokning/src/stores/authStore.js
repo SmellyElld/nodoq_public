@@ -6,7 +6,24 @@ import { useUserStore } from './userStore';
 
 export const useAuthStore = defineStore('authStore', () => {
     const currentUser = ref(null);
+    const tokenExp = ref({
+        refresh: 0,
+        access: 0,
+    });
     const router = useRouter();
+
+    router.beforeEach((to, from, next) => {
+        if (!(from.fullPath === '/login' || to.fullPath === '/login')) {
+            if (tokenExp.value.refresh * 1000 < Date.now() || currentUser.value === null) {
+                next('/login');
+            } else {
+                next();
+            }
+        } else {
+            next();
+        }
+    });
+
 
     function login(email, password) {
         return new Promise((resolve, reject) => {
@@ -15,10 +32,16 @@ export const useAuthStore = defineStore('authStore', () => {
                     localStorage.setItem('accessToken', data.accessToken);
                     let accessTokenPayload = JSON.parse(atob(data.accessToken).split('.')[1]);
                     let userId = accessTokenPayload.userId;
-                    let expiresIn = accessTokenPayload.exp - accessTokenPayload.iat;
+                    /*let expiresIn = accessTokenPayload.exp - accessTokenPayload.iat;
                     setTimeout(() => {
                         APIService.refreshToken();
-                    }, expiresIn * 1000);
+                    }, expiresIn * 1000);*/
+                    setTimeout(() => {
+                        router.push('/login');
+                    }, (data.refreshTokenExp - accessTokenPayload.iat) * 1000);
+                    tokenExp.value.refresh = data.refreshTokenExp;
+                    tokenExp.value.access = accessTokenPayload.exp;
+
                     useUserStore().getUserById(userId)
                         .then((user) => {
                             currentUser.value = user;
