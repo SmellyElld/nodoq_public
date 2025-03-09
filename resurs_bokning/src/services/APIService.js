@@ -31,11 +31,15 @@ export default new (class APIService {
                 })
                 .then((data) => {
                     localStorage.setItem('accessToken', data.accessToken);
+                    /*
                     let accessTokenPayload = JSON.parse(atob(data.accessToken).split('.')[1]);
                     let expiresIn = accessTokenPayload.exp - accessTokenPayload.iat;
+                    if (expiresIn < 1) {
+                        expiresIn = 10;
+                    }
                     setTimeout(() => {
                         this.refreshToken();
-                    }, expiresIn * 1000);
+                    }, expiresIn * 1000);*/
                     resolve(data.accessToken);
                 })
                 .catch((err) => reject(err));
