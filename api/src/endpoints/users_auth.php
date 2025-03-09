@@ -43,6 +43,7 @@ function login(){
     ];
     $response = new stdClass();
     $response -> accessToken = JWT::encode($payload, Settings::JWT_ACCESS_EXPERATION_TIME);
+    $response -> refreshTokenExp = time() + Settings::JWT_REFRESH_EXPERATION_TIME;
     $response -> message = 'Login successful';
     
     $refreshToken = JWT::encode($payload, SETTINGS::JWT_REFRESH_EXPERATION_TIME);
