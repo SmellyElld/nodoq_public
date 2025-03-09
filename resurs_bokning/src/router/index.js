@@ -15,11 +15,6 @@ import BookingsOversightView from '@/views/BookingsOversightView.vue'
 import NewResourceView from '@/views/NewResourceView.vue'
 import AdminDashBoard from '@/components/AdminDashBoard.vue'
 import ConfirmationExample from '@/views/ConfirmationExample.vue'
-/*
-import { useAuthStore } from '@/stores/authStore'
-import { storeToRefs } from 'pinia'
-const { currentUser } = storeToRefs(useAuthStore());
-*/
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
