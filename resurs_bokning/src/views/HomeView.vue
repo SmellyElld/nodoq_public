@@ -131,11 +131,20 @@ li {
   }
 
   .title {
-    font-size: 1.8rem;
+    font-size: 1.5rem;
   }
 
   .bookings-list h3 {
-    font-size: 1.3rem;
+    font-size: 1.2rem;
+  }
+
+  li {
+    font-size: 0.9rem;
+  }
+
+  .book-button {
+    font-size: 1rem;
+    padding: 12px;
   }
 }
 </style>

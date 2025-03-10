@@ -8,15 +8,22 @@ const router = useRouter();
 
 const selectedDate = ref(route.query.date || new Date().toISOString().split("T")[0]);
 const selectedResource = ref('');
+// Assume selectedTime is a string in the format "05:00 - 06:00"
 const selectedTime = ref('');
 
+// Dummy resources matching those in BookingsComponent
+const resources = ref([
+  { id: 101, name: "Bastu" },
+  { id: 102, name: "Gym" },
+  { id: 103, name: "Spa" }
+]);
+
 const logBookingDetails = () => {
-  if (selectedTime.value) {
-    console.log(`Resurs: ${selectedResource.value}`);
-    console.log(`Datum: ${selectedDate.value}`);
-    console.log(`Tid: ${selectedTime.value}`);
+  const resource = resources.value.find(r => r.name === selectedResource.value);
+  if (selectedTime.value && resource) {
+    console.log(`Resurs-id: ${resource.id}, Resurs: ${resource.name}, Datum: ${selectedDate.value}, Tid: ${selectedTime.value}`);
   } else {
-    console.log("Vänligen välj en tid innan bokning.");
+    console.log("Vänligen välj en tid och resurs innan bokning.");
   }
 };
 
@@ -36,19 +43,8 @@ onMounted(() => {
     <h2>Boka tid</h2>
     
     <BookingsComponent :selectedDate="selectedDate" v-model:time="selectedTime" />
-
-    <div class="resource-selector">
-      <select v-model="selectedResource" class="resource-dropdown">
-        <option value="" disabled>Välj resurs</option>
-        <option value="Bastu">Bastu</option>
-        <option value="Gym">Gym</option>
-        <option value="Spa">Spa</option>
-      </select>
-    </div>
-
-    <button @click="logBookingDetails" class="booking-button">Boka</button>
-    <button @click="cancelBooking" class="cancel-button">Avbryt</button>
   </div>
+
 </template>
 
 <style scoped>

@@ -176,4 +176,27 @@ function onDayClick(date) {
   border: none;
   cursor: default;
 }
+
+@media (max-width: 600px) {
+  .user-bookings-page {
+    padding: 10px;
+  }
+  .calendar-nav h2 {
+    font-size: 1.2rem;
+    text-align: center;
+    margin: 0 10px;
+  }
+  .nav-button {
+    padding: 5px 10px;
+    font-size: 0.9rem;
+  }
+  .weekdays, .calendar-grid {
+    gap: 5px;
+    font-size: 0.9rem;
+  }
+  .day {
+    padding: 10px;
+    font-size: 0.9rem;
+  }
+}
 </style>
