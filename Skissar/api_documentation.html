@@ -108,7 +108,8 @@
                 <pre>
 Status: 200
 {
-    "accessToken": (str)
+    "accessToken": (str),
+    "refreshTokenExp": (int)
     "message": "Login successful"
 }</pre>
             </td>
@@ -310,9 +311,10 @@ Status: 204</pre>
             <td>
                 <pre>
 {
-    "resourceId": (int),
-    "dateFrom": (ISO8601),
-    "dateTo": (ISO8601),
+    "resourceId?": (int),
+    "dateFrom?": (ISO8601),
+    "dateTo?": (ISO8601),
+    "userId?": (int),
 }</pre>
             </td>
             <td>
@@ -451,9 +453,9 @@ Status: 204</pre>
         "name": (string),
         "description": (string),
         "price": (float),
-        "BookingTimeMin": (ISO8601),
-        "BookingTimeMax": (ISO8601),
-        "bookingInterval": (ISO8601),
+        "BookingTimeMin": (HH:MM:SS),
+        "BookingTimeMax": (HH:MM:SS),
+        "bookingInterval": (HH:MM:SS),
         "maxBookings": (int | null),
         "color": (string)
     }
@@ -474,9 +476,9 @@ Status: 204</pre>
     "name": (string),
     "description": (string),
     "price": (float),
-    "BookingTimeMin": (ISO8601),
-    "BookingTimeMax": (ISO8601),
-    "bookingInterval": (ISO8601),
+    "BookingTimeMin": (HH:MM:SS),
+    "BookingTimeMax": (HH:MM:SS),
+    "bookingInterval": (HH:MM:SS),
     "maxBookings": (int | null),
     "color": (string)
 }</pre>
@@ -494,9 +496,9 @@ Status: 204</pre>
     "name": (string),
     "description"?: (string),
     "price": (float),
-    "BookingTimeMin": (ISO8601),
-    "BookingTimeMax": (ISO8601),
-    "bookingInterval": (ISO8601),
+    "BookingTimeMin": (HH:MM:SS),
+    "BookingTimeMax": (HH:MM:SS),
+    "bookingInterval": (HH:MM:SS),
     "maxBookings"?: (int | null),
     "color"?: (string, hexcolor)
 }</pre>
@@ -521,9 +523,9 @@ Status: 204</pre>
     "name"?: (string),
     "description"?: (string),
     "price"?: (float),
-    "BookingTimeMin"?: (ISO8601),
-    "BookingTimeMax"?: (ISO8601),
-    "bookingInterval"?: (ISO8601),
+    "BookingTimeMin"?: (HH:MM:SS),
+    "BookingTimeMax"?: (HH:MM:SS),
+    "bookingInterval"?: (HH:MM:SS),
     "maxBookings"?: (int | null),
     "color"?: (string, hexcolor)
 }</pre>

@@ -3,7 +3,7 @@ declare (strict_types = 1);
 include_once 'src/jwt.php';
 
 //Check if auth header exists and is correct
-$token = Validate::authorizationHeader(Request::getAuthorizationHeader());
+$token = Validate::authorizationHeader(Request::getAuthorizationHeader(), strlen(JWT::encode([], 0)));
 if (!$token) {
     ResponseError::unauthorized();
 }

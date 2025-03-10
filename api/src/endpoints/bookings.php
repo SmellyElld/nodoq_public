@@ -37,13 +37,12 @@ function bookingsId($args) {
 
 
 function getBookings($args) {
-    Validate::authorization(Constant::USER, $args['user']);
     $db = new DB();
     $request = new Request();
     $data = $request -> getGetData();
     
     //Select sql statement based on role
-    $sqlWhere = '';
+    $sqlWhere = [];
     $prepareParams = [];
     if (Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
         $sqlSelect = 
@@ -61,27 +60,71 @@ function getBookings($args) {
         ResponseError::forbidden();
     }
 
-    //Validate resource id if provided
-    $resourceId = Validate::input($data, 'resourceId', true);
+    //Validate input params
+    $pattern = [
+        'userId' => [Validate::INT_POSITIVE],
+        'resourceId' => [Validate::INT_POSITIVE],
+        'dateFrom' => [Validate::DATETIME],
+        'dateTo' => [Validate::DATETIME],
+    ];
+    $validatedData = Validate::inputArray($pattern, $data);
+    if (!$validatedData['ok']) {
+        ResponseError::badRequest('', $validatedData['validationFailures']);
+    }
+    $validatedData = $validatedData['export'];
 
-    if ($resourceId !== null) {
-        if ((int) $resourceId != $resourceId || (int) $resourceId < 0) {
-            ResponseError::badRequest('resource must be a positive int');
-        }
+    //Validate resource id if provided
+    if ($validatedData['resourceId'] !== null) {
         $resourceIdExists = $db -> itemExists(
             'SELECT resource_id
             FROM resources
             WHERE resource_id = :id',
-            ['id' => $resourceId]
+            ['id' => $validatedData['resourceId']]
         );
         if (!$resourceIdExists) {
             ResponseError::badRequest('resource does not exist');
         }
 
-        $sqlWhere = 'WHERE resource_id = :resourceId';
-        $prepareParams['resourceId'] = $resourceId;
+        $sqlWhere[] = 'resource_id = :resourceId';
+        $prepareParams['resourceId'] = $validatedData['resourceId'];
     }
     
+    //Validate user id if provided
+    if ($validatedData['userId'] !== null) {
+        if ($validatedData['userId'] !== $args['user'] -> getId()) {
+            $userIdExists = $db -> itemExists(
+                'SELECT user_id
+                FROM users
+                WHERE user_id = :id',
+                ['id' => $validatedData['userId']]
+            );
+            if (!$userIdExists) {
+                ResponseError::badRequest('user does not exist');
+            }
+        }
+        $sqlWhere[] = 'user_id = :userId';
+        $prepareParams['userId'] = $validatedData['userId'];
+    }
+
+    //Set dateFrom
+    if ($validatedData['dateFrom']) {
+        $sqlWhere[] = 'date_from >= :dateFrom';
+        $prepareParams['dateFrom'] = $validatedData['dateFrom'];
+    }
+    
+    //set dateTo
+    if ($validatedData['dateTo']) {
+        $sqlWhere[] = 'date_to <= :dateTo';
+        $prepareParams['dateTo'] = $validatedData['dateTo'];
+    }
+    
+    //Build sql where
+    if (count($sqlWhere) > 0) {
+        $sqlWhere = 'WHERE ' . implode(' AND ', $sqlWhere);
+    } else {
+        $sqlWhere = '';
+    }
+
     $response = $db -> query($sqlSelect . ' ' . $sqlWhere, 
         function ($row) {
             return [
