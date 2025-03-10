@@ -18,14 +18,18 @@ class Validate {
      * Check if authorization header is valid
      * @return string|bool returns authorization token if valid else false
      */
-    static function authorizationHeader(string|bool $authHeader): string|bool{
+    static function authorizationHeader(string|bool $authHeader, $tokenMinLength): string|bool{
         if (!$authHeader) {
             return false;
         }
         $type = explode(' ', $authHeader)[0];
         $token = explode(' ', $authHeader)[1];
-
+        
         if ($type !== 'Bearer'){
+            return false;
+        }
+
+        if (strlen($authHeader) < $tokenMinLength) {
             return false;
         }
         return $token;
