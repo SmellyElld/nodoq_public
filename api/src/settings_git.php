@@ -10,6 +10,7 @@ class Settings {
     CONST API_ROOT = '';
 
     //cors
+    CONST CORS_ALLOWED_ORIGINS = [];
     CONST CORS_ALLOW_CREDENTIALS = true;
     CONST CORS_ALLOWED_METHODS = [
         'GET',

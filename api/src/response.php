@@ -9,9 +9,19 @@ class Response {
         Functions::handleCors();
         if ($httpStatusCode !== 204) {
             header('Content-Type: application/json;charset=utf-8');
-            echo json_encode($responseObject, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+            $json = json_encode($responseObject, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+            if (!(defined('Settings::IS_TEST') && Settings::IS_TEST)) {
+                echo $json;
+            }
         }
-        exit();  
+        if (!(defined('Settings::IS_TEST') && Settings::IS_TEST)) {
+            exit();
+        } else {
+            $response = new stdClass();
+            $response -> json = $json;
+            $response -> status = $httpStatusCode;
+            return $response;
+        }
     }
 }
 

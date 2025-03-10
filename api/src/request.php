@@ -1,13 +1,21 @@
 <?php
 class Request {
 
-    public array $post;
-    public array $put;
-    public array $get;
+    private array $post;
+    private array $put;
+    private array $get;
+    private string $method;
 
-    function __construct() {
-        $requestData = file_get_contents('php://input');
-        $rMethod = $_SERVER['REQUEST_METHOD'];
+    /**
+     * Parameters only to be used in testing and wont work by default!
+     */
+    function __construct($method = null, $data = null) {
+        if (!(defined('Settings::IS_TEST') && Settings::IS_TEST)) {
+            $data = null;
+            $method = null;
+        }
+        $requestData = $data ?? file_get_contents('php://input');
+        $this -> method = $method ?? $_SERVER['REQUEST_METHOD'];
 
         if(isset(getallheaders()["Content-Type"])){
             $requestContentType = getallheaders()["Content-Type"];
@@ -15,12 +23,12 @@ class Request {
             $requestContentType = null;
         }
         if($this -> json_validate($requestData)){
-            switch($rMethod){
+            switch($this -> method){
                 case "POST":
-                    $this -> post = json_decode(file_get_contents('php://input'), true);
+                    $this -> post = json_decode($requestData, true);
                     break;
                 case "PUT":
-                    $this -> put = json_decode(file_get_contents('php://input'), true);
+                    $this -> put = json_decode($requestData, true);
                     break;
                 case "DELETE":
                     break;
@@ -28,7 +36,7 @@ class Request {
                     $this -> get = $_GET;
                     break;        
             }
-        } elseif(($rMethod === "PUT" || $rMethod === "POST") && ($requestContentType !== "application/json" && $requestContentType !== null)){
+        } elseif(($this -> method === "PUT" || $this -> method === "POST") && ($requestContentType !== "application/json" && $requestContentType !== null)){
             ResponseError::badRequest('Json request body expected');
         } else {
             $this -> post = [];
@@ -37,7 +45,7 @@ class Request {
         }
     }
 
-    function json_validate(string $string): bool {
+    private function json_validate(string $string): bool {
         json_decode($string);
         return json_last_error() === JSON_ERROR_NONE;
     }
@@ -55,7 +63,7 @@ class Request {
     }
 
     function getMethod() {
-        return $_SERVER['REQUEST_METHOD'];
+        return $this -> method;
     }
 
     static function getAuthorizationHeader() {
