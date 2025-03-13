@@ -1,17 +1,3 @@
-<template>
-  <div class="login-container">
-    <h1>Logga in</h1>
-    <form @submit.prevent="login">
-      <label for="email">E-post</label>
-      <input id="email" v-model="email" type="email" required />
-      <label for="password">Lösenord</label>
-      <input id="password" v-model="password" type="password" required />
-      <button type="submit">Logga in</button>
-    </form>
-    <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-  </div>
-</template>
-
 <script setup>
 import { useAuthStore } from '@/stores/authStore';
 import { ref } from 'vue';
@@ -40,6 +26,20 @@ function login() {
         });
 };
 </script>
+
+<template>
+    <div class="login-container">
+      <h1>Logga in</h1>
+      <form @submit.prevent="login">
+        <label for="email">E-post</label>
+        <input id="email" v-model="email" type="email" required />
+        <label for="password">Lösenord</label>
+        <input id="password" v-model="password" type="password" required />
+        <button type="submit">Logga in</button>
+      </form>
+      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+    </div>
+</template>
 
 <style scoped>
 .login-container {
