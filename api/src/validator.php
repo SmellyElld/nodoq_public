@@ -167,8 +167,8 @@ class Validate {
                         }
                         break;
                     case Validate::INT_POSITIVE:
-                        if ((int) $data[$key] != $data[$key] || (int) $data[$key] < 1) {
-                            $return['validationFailures'][$key][] = "$key is not a positive integer";
+                        if ((int) $data[$key] != $data[$key] || (int) $data[$key] < 0) {
+                            $return['validationFailures'][$key][] = "$key is not a positive integer or 0";
                         } else {
                             $return['export'][$key] = (int) $data[$key];
                         }
@@ -181,8 +181,8 @@ class Validate {
                         }
                         break;
                     case Validate::FLOAT_POSITIVE:
-                        if ((float) $data[$key] != $data[$key] || (float) $data[$key] < 1) {
-                            $return['validationFailures'][$key][] = "$key is not a positive float";
+                        if ((float) $data[$key] != $data[$key] || (float) $data[$key] < 0) {
+                            $return['validationFailures'][$key][] = "$key is not a positive float or 0";
                         } else {
                             $return['export'][$key] = (float) $data[$key];
                         }
