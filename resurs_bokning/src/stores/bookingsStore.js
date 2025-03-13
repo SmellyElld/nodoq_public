@@ -1,223 +1,178 @@
+import APIService from '@/services/APIService';
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
+import { useFunctionsStore } from './functionsStore';
 
 export const useBookingsStore = defineStore('bookings', () => {
-  const userBookings = ref([
-    {
-      id: 1,
-      facility: 'Conference Room',
-      facilityId: 1,
-      date_from: '2025-02-26T12:47',
-      date_to: '2025-02-26T14:22'
-    },
-    {
-      id: 2,
-      facility: 'Tennis Court',
-      facilityId: 2,
-      date_from: '2025-02-27T09:00',
-      date_to: '2025-02-27T10:30'
+    const funcs = useFunctionsStore();
+
+    function getBookings(id = '', dateFrom = '', dateTo = '', resourceId = '', userId = '') {
+        return new Promise((resolve, reject) => {
+            if (id !== '') {
+                APIService.get('bookings/' + id)
+                .then((data) => {
+                    resolve(data);
+                })
+                .catch((data) => {
+                    reject(data.msg);
+                });
+            } else if (dateFrom !== '' && dateTo !== '' && new Date(dateFrom) > new Date(dateTo)) {
+                reject('Datum från får inte vara större än datum till');
+            } else if (resourceId !== '' && parseInt(resourceId) != resourceId && resourceId < 1) {
+                reject('Resurs id kan inte vara negativt');
+            } else if (userId !== '' && parseInt(userId) != userId && userId < 1) {
+                reject('Användar id kan inte vara negativt');
+            } else {
+                APIService.get('bookings', {'dateFrom': dateFrom, 'dateTo': dateTo, 'resourceId': resourceId, 'userId': userId})
+                    .then((data) => {
+                        resolve(data);
+                    })
+                    .catch((data) => {
+                        reject(data.msg);
+                    })
+            }
+        });
     }
-  ]);
 
-  const facilities = ref([
-    {
-      id: 1,
-      name: 'Conference Room',
-      description: 'Large room for meetings.',
-      bookings: [
-        { date: '2025-02-26', from: '12:47', to: '14:22' },
-        { date: '2025-02-26', from: '16:00', to: '17:00' }
-      ]
-    },
-    {
-      id: 2,
-      name: 'Tennis Court',
-      description: 'Outdoor tennis court.',
-      bookings: [
-        { date: '2025-02-26', from: '09:00', to: '10:30' },
-        { date: '2025-02-26', from: '11:00', to: '12:00' }
-      ]
+    function newBooking(data, resource) {
+        return new Promise((resolve, reject) => {
+            let isValid = validateBooking(data, resource);
+            if (!isValid) {
+                reject(isValid);
+            } else {
+                APIService.post('bookings', data)
+                .then((data) => {
+                    resolve(data);
+                })
+                .catch((data) => {
+                    if ('errors' in data) {
+                        let minTimeArr = resource.BookingTimeMin.split(':');
+                        resolve(data.errors.reduce((errs, err) => {
+                                switch (err) {
+                                    case 'toLong':
+                                        errs.push('Bokningen är för lång');
+                                        break;
+                                    case 'toShort':
+                                        errs.push('Bokningen är för kort');
+                                        break;
+                                    case 'toMany':
+                                        errs.push('För många bokningar för: ' + resource.name);
+                                        break;
+                                    case 'booked':
+                                        errs.push('Denna tid är redan bokad');
+                                        break;
+                                    case 'interval':
+                                        errs.push('Bokningen följer inte boknings intervallen');
+                                        break;
+                                    case 'toClose':
+                                        errs.push('Bokningen är för nära en annna bokning, Den behöver vara direkt brevid eller ' 
+                                            + (parseInt(minTimeArr[0]) > 0 ? minTimeArr[0] == '01' ? minTimeArr[0] + ' timme' : minTimeArr[0] + ' timmar' : '')
+                                            + (parseInt(minTimeArr[1]) > 0 ? minTimeArr[1] == '01' ? minTimeArr[1] + ' minut' : minTimeArr[1] + ' minuter' : '')
+                                            +' efter/före');
+                                        break;
+                                    default:
+                                        errs.push('Okänt fel');
+                                }
+                                return errs
+                            }, []).join(', ')
+                        );
+                    } else {
+                        reject(data.msg);
+                    }
+                });
+            }
+        });
     }
-  ]);
 
-  const selectedDate = ref('');
-  const selectedDayBookings = ref([]);
-  const showBookingModal = ref(false);
-
-  const newBooking = ref({
-    facilityId: '',
-    from: '',
-    to: ''
-  });
-
-  const facilityBookingsForDate = ref([]);
-
-  const calendarDays = computed(() => {
-    const days = [];
-    const currentDate = new Date();
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    for (let day = 1; day <= lastDay; day++) {
-      const dayStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      days.push({ day, date: dayStr });
+    function updateBooking(id, data, resource) {
+        return new Promise((resolve, reject) => {
+            let isValid = validateBooking(data, resource, true);
+            if (parseInt(id) !== id && id < 0) {    
+                reject('Boknings id ska vara positivt');
+            } else if (!isValid) {
+                reject(isValid);
+            } else {
+                APIService.put('bookings/' + id, data)
+                .then((data) => {
+                    resolve(data);
+                })
+                .catch((data) => {
+                    if ('errors' in data) {
+                        let minTimeArr = resource.BookingTimeMin.split(':');
+                        resolve(data.errors.reduce((errs, err) => {
+                                switch (err) {
+                                    case 'toLong':
+                                        errs.push('Bokningen är för lång');
+                                        break;
+                                    case 'toShort':
+                                        errs.push('Bokningen är för kort');
+                                        break;
+                                    case 'toMany':
+                                        errs.push('För många bokningar för: ' + resource.name);
+                                        break;
+                                    case 'booked':
+                                        errs.push('Denna tid är redan bokad');
+                                        break;
+                                    case 'interval':
+                                        errs.push('Bokningen följer inte boknings intervallen');
+                                        break;
+                                    case 'toClose':
+                                        errs.push('Bokningen är för nära en annna bokning, Den behöver vara direkt brevid eller ' 
+                                            + (parseInt(minTimeArr[0]) > 0 ? minTimeArr[0] == '01' ? minTimeArr[0] + ' timme' : minTimeArr[0] + ' timmar' : '')
+                                            + (parseInt(minTimeArr[1]) > 0 ? minTimeArr[1] == '01' ? minTimeArr[1] + ' minut' : minTimeArr[1] + ' minuter' : '')
+                                            +' efter/före');
+                                        break;
+                                    default:
+                                        errs.push('Okänt fel');
+                                }
+                                return errs
+                            }, []).join(', ')
+                        );
+                    } else {
+                        reject(data.msg);
+                    }
+                });
+            }
+        });
     }
-    return days;
-  });
 
-  const hours = computed(() => Array.from({ length: 24 }, (_, i) => i));
-
-  const selectedFacility = computed(() =>
-    facilities.value.find(f => f.id === Number(newBooking.value.facilityId))
-  );
-
-  const displayScheduleDate = computed(() => {
-    return selectedDate.value || new Date().toISOString().split('T')[0];
-  });
-
-  const formatTime = (dt) => {
-    const d = new Date(dt);
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const isBookingMine = (booking) => {
-    if (!selectedFacility.value) return false;
-    return userBookings.value.some(u =>
-      u.facilityId === selectedFacility.value.id &&
-      u.date_from.startsWith(displayScheduleDate.value) &&
-      u.date_from.split("T")[1] === booking.from &&
-      u.date_to.split("T")[1] === booking.to
-    );
-  };
-
-  const hasBooking = (date) => {
-    return userBookings.value.some(b => b.date_from.startsWith(date));
-  };
-
-  const onDayClick = (date) => {
-    selectedDate.value = date;
-    selectedDayBookings.value = userBookings.value.filter(b => b.date_from.startsWith(date));
-  };
-
-  const openBookingModal = () => {
-    showBookingModal.value = true;
-    newBooking.value.facilityId = '';
-    newBooking.value.from = "09:00";
-    newBooking.value.to = "10:00";
-    facilityBookingsForDate.value = [];
-  };
-
-  const closeBookingModal = () => {
-    showBookingModal.value = false;
-    newBooking.value.facilityId = '';
-    newBooking.value.from = '';
-    newBooking.value.to = '';
-    facilityBookingsForDate.value = [];
-  };
-
-  const fetchFacilityBookings = () => {
-    if (!newBooking.value.facilityId) {
-      facilityBookingsForDate.value = [];
-      return;
+    function validateBooking(data, resource, isUpdate = false) {
+        if (isUpdate) {
+            if (!('resourceId' in data && 'dateFrom' in data && 'dateTo' in data)) {
+                return 'Resurs id, datum från och datum till behövs';
+            }
+        }
+        if ('dateFrom' in data && !funcs.isValidISO8601WithTimezone(data.dateFrom)) {
+            return 'Datum från är inte giltigt';
+        }
+        if ('dateFrom' in data && !funcs.isValidISO8601WithTimezone(data.dateTo)) {
+            return 'Datum till är inte giltigt';
+        }
+        if (!isUpdate) {
+            let dateFromMs = new Date(data.dateFrom).getTime();
+            let dateToMs = new Date(data.dateTo).getTime();
+            if (dateFromMs > dateToMs) {
+                return 'Datum från får inte vara efter datum till';
+            }
+            let bookingTimeMs = dateToMs - dateFromMs;
+            let minTimeMs = funcs.timeToSec(resource.BookingTimeMin) * 1000;
+            let maxTimeMs = funcs.timeToSec(resource.BookingTimeMax) * 1000;
+            let intervalMs = funcs.timeToSec(resource.bookingInterval) * 1000;
+            if (minTimeMs > bookingTimeMs) {
+                return 'Bookningen är för kort';
+            }
+            if (maxTimeMs < bookingTimeMs) {
+                return 'Bookningen är för lång';
+            }
+            if (bookingTimeMs % intervalMs) {
+                return 'Bookningen följer inte boknings intervallen';
+            }
+        }
+        return true;
     }
-    const facility = facilities.value.find(f => f.id === Number(newBooking.value.facilityId));
-    if (facility && facility.bookings) {
-      facilityBookingsForDate.value = facility.bookings.filter(
-        b => b.date === displayScheduleDate.value
-      );
-    } else {
-      facilityBookingsForDate.value = [];
-    }
-  };
 
-  const getVerticalBookingStyle = (booking) => {
-    const [startHour, startMinute] = booking.from.split(':').map(Number);
-    const [endHour, endMinute] = booking.to.split(':').map(Number);
-
-    const startTotal = startHour * 60 + startMinute;
-    const endTotal = endHour * 60 + endMinute;
-    const totalMinutes = 24 * 60;
-
-    const topPercent = (startTotal / totalMinutes) * 100;
-    const heightPercent = ((endTotal - startTotal) / totalMinutes) * 100;
-
-    const style = {
-      top: `${topPercent}%`,
-      height: `${heightPercent}%`,
-      left: "60px",
-      right: "10px",
-      position: "absolute",
-      border: "1px solid #007acc",
-      boxSizing: "border-box"
+    return {
+        getBookings,
+        newBooking,
+        updateBooking,
     };
-    if (isBookingMine(booking)) {
-      style.backgroundColor = "rgba(0,128,255,0.5)";
-    } else {
-      style.backgroundColor = "rgba(255,0,0,0.5)";
-    }
-    return style;
-  };
-
-  const createNewBooking = () => {
-    if (!newBooking.value.facilityId || !newBooking.value.from || !newBooking.value.to) {
-      alert('Please fill out all required fields.');
-      return;
-    }
-    const newId = userBookings.value.length + 1;
-    const facility = facilities.value.find(f => f.id === Number(newBooking.value.facilityId));
-    const fullFrom = `${displayScheduleDate.value}T${newBooking.value.from}`;
-    const fullTo = `${displayScheduleDate.value}T${newBooking.value.to}`;
-
-    const newBookingObj = {
-      id: newId,
-      facility: facility.name,
-      facilityId: facility.id,
-      date_from: fullFrom,
-      date_to: fullTo
-    };
-    userBookings.value.push(newBookingObj);
-
-    if (facility && facility.bookings) {
-      facility.bookings.push({
-        date: displayScheduleDate.value,
-        from: newBooking.value.from,
-        to: newBooking.value.to
-      });
-    }
-
-    alert('Booking created successfully!');
-    closeBookingModal();
-
-    if (selectedDate.value === displayScheduleDate.value) {
-      onDayClick(displayScheduleDate.value);
-    }
-  };
-
-  const isBooked = computed(() => (date) => {
-    return userBookings.value.some(b => b.date_from.startsWith(date));
-  });
-
-  return {
-    userBookings,
-    facilities,
-    selectedDate,
-    selectedDayBookings,
-    showBookingModal,
-    newBooking,
-    facilityBookingsForDate,
-    calendarDays,
-    hours,
-    selectedFacility,
-    displayScheduleDate,
-    formatTime,
-    isBookingMine,
-    hasBooking,
-    onDayClick,
-    openBookingModal,
-    closeBookingModal,
-    fetchFacilityBookings,
-    getVerticalBookingStyle,
-    createNewBooking,
-    isBooked 
-  };
 });

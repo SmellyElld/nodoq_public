@@ -1,8 +1,11 @@
 import APIService from "@/services/APIService";
 import { defineStore } from "pinia";
+import { useFunctionsStore } from "./functionsStore";
 
 
 export const useResourcesStore = defineStore('resourceStore', () => {
+    const funcs = useFunctionsStore();
+
     function getResources(id = '') {
         if (id != '') {
             id = '/' + id;
@@ -29,24 +32,24 @@ export const useResourcesStore = defineStore('resourceStore', () => {
                 reject('Pris är inte ett nummer');
                 isRejected = true;
             }
-            if (!isValidTime(data.bookingTimeMin)) {
+            if (!funcs.isValidTime(data.bookingTimeMin)) {
                 reject('Minsta bokningsbara tid är inte en tid');
                 isRejected = true;
 
             }
-            if (!isValidTime(data.bookingTimeMax)) {
+            if (!funcs.isValidTime(data.bookingTimeMax)) {
                 reject('Största bokningsbara tid är inte en tid');
                 isRejected = true;
 
             }
-            if (!isValidTime(data.bookingInterval)) {
+            if (!funcs.isValidTime(data.bookingInterval)) {
                 reject('Bokningsintervall är inte en tid');
                 isRejected = true;
 
             }
-            const max = timeToSec(data.bookingTimeMax);
-            const min = timeToSec(data.bookingTimeMin);
-            const interval = timeToSec(data.bookingInterval);
+            const max = funcs.timeToSec(data.bookingTimeMax);
+            const min = funcs.timeToSec(data.bookingTimeMin);
+            const interval = funcs.timeToSec(data.bookingInterval);
             if (max < min) {
                 reject('Minsta bokningsbara tid får inte vara störe än största bokningsbara tid');
                 isRejected = true;
@@ -81,23 +84,23 @@ export const useResourcesStore = defineStore('resourceStore', () => {
                 reject('Pris är inte ett nummer som inte skall vara negativt');
                 isRejected = true;
             }
-            if ('bookingTimeMin' in data && !isValidTime(data.bookingTimeMin)) {
+            if ('bookingTimeMin' in data && !funcs.isValidTime(data.bookingTimeMin)) {
                 reject('Minsta bokningsbara tid är inte en tid');
                 isRejected = true;
             }
-            if ('bookingTimeMax' in data && !isValidTime(data.bookingTimeMax)) {
+            if ('bookingTimeMax' in data && !funcs.isValidTime(data.bookingTimeMax)) {
                 reject('Största bokningsbara tid är inte en tid');
                 isRejected = true;
             }
-            if ('bookingInterval' in data && !isValidTime(data.bookingInterval)) {
+            if ('bookingInterval' in data && !funcs.isValidTime(data.bookingInterval)) {
                 reject('Bokningsintervall är inte en tid');
                 isRejected = true;
             }
             if ('bookingTimeMin' in data || 'bookingTimeMax' in data || 'bookingInterval' in data) {
                 if (('bookingTimeMin' in data && 'bookingTimeMax' in data && 'bookingInterval' in data)) {
-                    const max = timeToSec(data.bookingTimeMax);
-                    const min = timeToSec(data.bookingTimeMin);
-                    const interval = timeToSec(data.bookingInterval);
+                    const max = funcs.timeToSec(data.bookingTimeMax);
+                    const min = funcs.timeToSec(data.bookingTimeMin);
+                    const interval = funcs.timeToSec(data.bookingInterval);
                     if (max < min) {
                         reject('Minsta bokningsbara tid får inte vara störe än största bokningsbara tid');
                         isRejected = true;
@@ -140,17 +143,6 @@ export const useResourcesStore = defineStore('resourceStore', () => {
                 });
             }
         });
-    }
-
-    function isValidTime(time) {
-        const regex = /^\d+:(?:[0-5]\d):(?:[0-5]\d)$/;
-        return regex.test(time);
-    }
-
-    function timeToSec(time) {
-        let timeArr = time.split(':');
-        console.log(timeArr, timeArr[0]*3600 + timeArr[1]*60 + timeArr[2]);
-        return timeArr[0]*3600 + timeArr[1]*60 + timeArr[2];
     }
 
     return {
