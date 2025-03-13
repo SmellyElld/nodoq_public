@@ -38,10 +38,24 @@ export default new (class APIService {
     }
 
     // Make a GET request
-    get(endpoint, params = "") {
+    get(endpoint, params = {}) {
         let jwt = this.getToken();
+        let paramsStr = '';
+        let paramsMap = new Map(Object.entries(params));
+        paramsMap.forEach((value, param) => {
+            if (value !== '') {
+                if (paramsStr.length > 0) {
+                    paramsStr += '&'
+                }
+                paramsStr += encodeURIComponent(param) + '=' + encodeURIComponent(value);   
+            }
+        });
+        if (paramsStr.length > 0) {
+            paramsStr = '?' + paramsStr;
+        }
+
         return new Promise((resolve, reject) => {
-            fetch(this.apiBase + endpoint + params, {
+            fetch(this.apiBase + endpoint + paramsStr, {
                 method: "GET",
                 headers: {
                     Authorization: `Bearer ${jwt}`,
@@ -53,7 +67,7 @@ export default new (class APIService {
                         resolve(response.json());
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
-                            fetch(this.apiBase + endpoint + params, {
+                            fetch(this.apiBase + endpoint + paramsStr, {
                                 method: "GET",
                                 headers: {
                                     Authorization: `Bearer ${newJwt}`,
