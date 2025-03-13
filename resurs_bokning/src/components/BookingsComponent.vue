@@ -76,7 +76,7 @@ const nextDayLabel = computed(() => {
   return nextDay.toLocaleDateString('sv-SE', { weekday: 'short', month: 'short', day: 'numeric' });
 });
 
-const gridHeight = 40;
+const gridHeight = 80; // one hour in pixels
 const gridMinute = gridHeight / 60;
 const snapInterval = ref(15);
 const snapUnit = computed(() => gridMinute * snapInterval.value);
@@ -91,10 +91,18 @@ const bookingBlocks = ref([]);
 const bookingContainer = ref(null);
 const containerWidth = ref(0);
 
+// NEW: Persistent dummy bookings store
+const dummyBookings = ref([]);
+
 function updateContainerWidth() {
   if (bookingContainer.value) {
     containerWidth.value = bookingContainer.value.getBoundingClientRect().width;
   }
+}
+
+function parseTimeToMinutes(timeString) {
+  const [hours, minutes, seconds] = timeString.split(':').map(Number);
+  return hours * 60 + minutes + seconds / 60;
 }
 
 function isOverlapping(block1, block2) {
@@ -104,16 +112,53 @@ function isOverlapping(block1, block2) {
   );
 }
 
+function isBookingAllowed(newBlock) {
+  const minGap = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
+
+  for (const block of bookingBlocks.value) {
+    // Kontrollera om det nya blocket är för nära ett befintligt block
+    if (
+      (newBlock.top >= block.top - minGap && newBlock.top < block.top + block.height) ||
+      (newBlock.top + newBlock.height > block.top && newBlock.top + newBlock.height <= block.top + block.height + minGap)
+    ) {
+      return false; // Otillåtet mellanrum
+    }
+  }
+  return true; // Tillåtet
+}
+
+// NEW: Helper to compute snapped start based on min booking time
+function getSnappedTop(candidate) {
+  // Compute minimum booking time in pixels from resource setting
+  const minTimePx = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
+  // Find previous booking end (max end less than or equal candidate)
+  let prevEnd = 0;
+  bookingBlocks.value.forEach(block => {
+    const end = block.top + block.height;
+    if(end <= candidate && end > prevEnd){
+      prevEnd = end;
+    }
+  });
+  if(prevEnd > 0) {
+    return candidate === prevEnd ? candidate : prevEnd + minTimePx;
+  } else {
+    // No previous booking: snap upward to next multiple of minTimePx
+    return candidate === 0 ? 0 : Math.ceil(candidate / minTimePx) * minTimePx;
+  }
+}
+
+// Modify createNewBlock to apply snapping
 function createNewBlock(e) {
   const containerRect = bookingContainer.value.getBoundingClientRect();
-  const top = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
+  const candidateTop = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
+  const snappedTop = getSnappedTop(candidateTop);
   const width = containerRect.width;
-  const newBlock = { top, left: 0, width, height: gridHeight };
+  const newBlock = { top: snappedTop, left: 0, width, height: gridHeight };
 
-  if (!bookingBlocks.value.some(block => isOverlapping(newBlock, block))) {
+  if (isBookingAllowed(newBlock)) {
     bookingBlocks.value.push(newBlock);
   } else {
-    alert("Det finns en överlappning. Du kan inte lägga blocket här.");
+    alert("Otillåtet mellanrum. Du måste lämna minst " + selectedResource.value.BookingTimeMin + " mellan bokningar.");
   }
 }
 
@@ -178,16 +223,17 @@ function startResize(e, blockIndex) {
   let startY = initialEvent.clientY;
   let startHeight = bookingBlocks.value[blockIndex].height;
 
-  // Hämta min och max tid för den valda resursen
-  const minHeight = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
-  const maxHeight = parseTimeToMinutes(selectedResource.value.BookingTimeMax) * gridMinute;
+  // Hämta bookingInterval för den valda resursen
+  const intervalHeight = parseTimeToMinutes(selectedResource.value.bookingInterval) * gridMinute;
 
   function doDrag(e) {
     const event = e.type.startsWith('touch') ? e.touches[0] : e;
     const rawHeight = startHeight + (event.clientY - startY);
-    let newHeight = Math.round(rawHeight / snapUnit.value) * snapUnit.value;
+    let newHeight = Math.round(rawHeight / intervalHeight) * intervalHeight;
 
     // Begränsa höjden till min och max värden
+    const minHeight = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
+    const maxHeight = parseTimeToMinutes(selectedResource.value.BookingTimeMax) * gridMinute;
     newHeight = Math.max(newHeight, minHeight);
     newHeight = Math.min(newHeight, maxHeight);
 
@@ -214,14 +260,11 @@ function startResize(e, blockIndex) {
   }
 }
 
-function parseTimeToMinutes(timeString) {
-  const [hours, minutes, seconds] = timeString.split(':').map(Number);
-  return hours * 60 + minutes + seconds / 60;
-}
-
+// Modify snapDrag to re-snap block.top when dragging ends
 function snapDrag(blockIndex) {
   let block = bookingBlocks.value[blockIndex];
-  block.top = Math.floor(block.top / snapUnit.value) * snapUnit.value;
+  // Use the helper to resnap the top value
+  block.top = getSnappedTop(block.top);
 }
 
 function snapResize(blockIndex) {
@@ -244,10 +287,10 @@ function createBookingBlockDirect() {
   const width = containerRect.width;
   const newBlock = { top: 0, left: 0, width, height: gridHeight };
 
-  if (!bookingBlocks.value.some(block => isOverlapping(newBlock, block))) {
+  if (isBookingAllowed(newBlock)) {
     bookingBlocks.value.push(newBlock);
   } else {
-    alert("Det finns en överlappning. Du kan inte lägga blocket här.");
+    alert("Otillåtet mellanrum. Du måste lämna minst " + selectedResource.value.BookingTimeMin + " mellan bokningar.");
   }
 }
 
@@ -269,14 +312,18 @@ function createNewBlockFromPointer(e) {
   const width = containerRect.width;
   const newBlock = { top, left: 0, width, height: gridHeight };
 
-  if (!bookingBlocks.value.some(block => isOverlapping(newBlock, block))) {
+  if (isBookingAllowed(newBlock)) {
     bookingBlocks.value.push(newBlock);
   } else {
-    alert("Det finns en överlappning. Du kan inte lägga blocket här.");
+    alert("Otillåtet mellanrum. Du måste lämna minst " + selectedResource.value.BookingTimeMin + " mellan bokningar.");
   }
 }
 
 onMounted(() => {
+  const stored = localStorage.getItem("dummyBookingsData");
+  if (stored) {
+    dummyBookings.value = JSON.parse(stored);
+  }
   bookingContainer.value.addEventListener("dblclick", createNewBlock);
   bookingContainer.value.addEventListener("pointerdown", handlePointerDown);
   window.addEventListener('resize', updateContainerWidth);
@@ -288,9 +335,7 @@ function handleBooking() {
     console.log("Inga bokningar skapade");
     return;
   }
-  const resource = resources.value.find(
-    r => r.name.toLowerCase() === selectedResource.value.name.toLowerCase()
-  );
+  const resource = selectedResource.value;
   if (!resource) {
     console.log("Inget giltigt resurs valt");
     return;
@@ -303,8 +348,11 @@ function handleBooking() {
       startTime: new Date(`${props.selectedDate}T${startTimeStr}:00Z`).toISOString(),
       endTime: new Date(`${props.selectedDate}T${endTimeStr}:00Z`).toISOString()
     };
+    dummyBookings.value.push(dummyBooking);
     console.log("Dummy booking:", dummyBooking);
   });
+  // Save persistent dummy bookings to localStorage
+  localStorage.setItem("dummyBookingsData", JSON.stringify(dummyBookings.value));
 }
 
 watch(bookingBlocks, newVal => {
@@ -362,7 +410,7 @@ watch(bookingBlocks, newVal => {
 }
 .time-slot {
   position: relative;
-  height: 40px;
+  height: 80px; /* Varje tidslucka representerar 1 timme */
   display: flex;
   align-items: center;
   padding: 0 5px;
@@ -449,13 +497,33 @@ watch(bookingBlocks, newVal => {
   .booking-container {
     padding-left: 5px;
   }
-  .time-label {
-    width: 50px;
-    font-size: 0.8rem;
-  }
-  .time-line {
-    width: calc(100% - 50px);
-  }
+
+  .time-slot {
+  position: relative;
+  height: 80px; /* 1 timme */
+  display: flex;
+  align-items: flex-start; /* Ändrat från "center" */
+  padding: 0 5px;
+  box-sizing: border-box;
+}
+
+.time-label {
+  position: absolute;
+  left: 0;
+  width: 60px;
+  text-align: right;
+  font-weight: bold;
+  color: #0056b3;
+  top: -8px; /* Justera positionen så att texten hamnar OVANFÖR strecket */
+}
+
+.time-line {
+  width: calc(100% - 60px);
+  border-bottom: 2px solid #0056b3;
+  position: absolute;
+  bottom: 0; /* Strecket hamnar LÄNGST NER i tidsluckan */
+  opacity: 0.7;
+}
   .booking-block {
     width: calc(100% - 5px);
   }
