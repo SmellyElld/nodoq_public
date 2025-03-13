@@ -26,20 +26,11 @@ export default new (class APIService {
                     if (response.status === 200) {
                         return response.json();
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)});
                     }
                 })
                 .then((data) => {
                     localStorage.setItem('accessToken', data.accessToken);
-                    /*
-                    let accessTokenPayload = JSON.parse(atob(data.accessToken).split('.')[1]);
-                    let expiresIn = accessTokenPayload.exp - accessTokenPayload.iat;
-                    if (expiresIn < 1) {
-                        expiresIn = 10;
-                    }
-                    setTimeout(() => {
-                        this.refreshToken();
-                    }, expiresIn * 1000);*/
                     resolve(data.accessToken);
                 })
                 .catch((err) => reject(err));
@@ -69,11 +60,11 @@ export default new (class APIService {
                                     'Content-Type': 'application/json',
                                 },
                             })
-                                .then((response) => response.status === 200 ? resolve(response.json()) : reject(response))
+                                .then((response) => response.status === 200 ? resolve(response.json()) : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)});
                     }
                 })
                 .catch((err) => reject(err));
@@ -93,7 +84,7 @@ export default new (class APIService {
                 body: JSON.stringify(object),
             })
                 .then((response) => {
-                    if (response.status === 200) {
+                    if (response.ok) {
                         resolve(response.json());
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
@@ -105,11 +96,11 @@ export default new (class APIService {
                                 },
                                 body: JSON.stringify(object),
                             })
-                                .then((response) => response.status === 200 ? resolve(response.json()) : reject(response))
+                                .then((response) => response.ok ? resolve(response.json()) : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)});
                     }
                 })
                 .catch((err) => reject(err));
@@ -141,11 +132,11 @@ export default new (class APIService {
                                 },
                                 body: JSON.stringify(object),
                             })
-                                .then((response) => response.status === 200 ? resolve(response.json()) : reject(response))
+                                .then((response) => response.status === 200 ? resolve(response.json()) : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)});
                     }
                 })
                 .catch((err) => reject(err));
@@ -177,11 +168,11 @@ export default new (class APIService {
                                 },
                                 body: JSON.stringify(object),
                             })
-                                .then((response) => response.status === 204 ? resolve(response.json()) : reject(response))
+                                .then((response) => response.status === 204 ? resolve(response.json()) : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)})
                     }
                 })
                 .catch((err) => reject(err));
@@ -203,7 +194,7 @@ export default new (class APIService {
                     if (response.ok) {
                         return response.json();
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)})
                     }
                 })
                 .then((data) => {
