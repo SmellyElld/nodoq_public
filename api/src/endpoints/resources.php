@@ -241,7 +241,7 @@ function updateResource($args) {
             'bookingTimeMax' => Functions::timeToSec($validatedData['bookingTimeMax']),
             'bookingInterval' => Functions::timeToSec($validatedData['bookingInterval']),
         ];
-        if($time['bookingTimeMin'] > $time['bookingTimeMax']) ResponseError::badRequest('Min booking time cannot be larger than max booking time');
+        if($time['bookingTimeMin'] > $time['bookingTimeMax']) ResponseError::badRequest('min booking time cannot be larger than max booking time');
         if($time['bookingTimeMax'] % $time['bookingInterval'] !== 0) ResponseError::badRequest('booking time max must be divisible by booking interval');    
     }
 
