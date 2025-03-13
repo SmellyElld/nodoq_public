@@ -301,18 +301,19 @@ function validateBooking($args, $data, $db, $pattern) {
         $validatedData['resourceId'] = $db -> query(
             'SELECT resource_id
             FROM bookings
-            WHERE booking_id = :id
-            AND user_id = :userId',
+            WHERE booking_id = :id',
             function ($row) {
                 if(isset($row['resource_id'])) {
                     return [
                         'resourceId' => $row['resource_id'],
                     ];
                 } else {
-                    return null;
+                    return [
+                        'resourceId' => null,
+                    ];
                 }
             },
-            ['id' => $validatedData['bookingId'], 'userId' => $validatedData['userId']]
+            ['id' => $validatedData['bookingId']]
         )['resourceId'];
         if (!$validatedData['resourceId']) {
             ResponseError::badRequest('booking could not be found');
@@ -376,17 +377,17 @@ function validateBooking($args, $data, $db, $pattern) {
 
     //Booking is to short
     if (($dateTo -> getTimestamp() - $dateFrom -> getTimestamp()) < $resource['bookingTimeMin']) {
-        $bookingErrors[] = 'to short';
+        $bookingErrors[] = 'toShort';
     }
 
     //Booking is to long
     if (($dateTo -> getTimestamp() - $dateFrom -> getTimestamp()) > $resource['bookingTimeMax']) {
-        $bookingErrors[] = 'to long';
+        $bookingErrors[] = 'toLong';
     }
 
     //Booking intervall not followed
     if (($dateTo -> getTimestamp() - $dateFrom -> getTimestamp()) % $resource['bookingInterval'] !== 0) {
-        $bookingErrors[] = 'not following booking interval';
+        $bookingErrors[] = 'interval';
     }
 
     //Booking already exists on date
@@ -427,7 +428,7 @@ function validateBooking($args, $data, $db, $pattern) {
         );
     
         if (($resource['maxBookings'] !== null) && $bookingAmount+1 > $resource['maxBookings']) {
-            $bookingErrors[] = 'to many';  
+            $bookingErrors[] = 'toMany';  
         }
     }
 
@@ -452,7 +453,7 @@ function validateBooking($args, $data, $db, $pattern) {
             ...$bookingIdParam
         ]
     )) {
-        $bookingErrors[] = 'to close';
+        $bookingErrors[] = 'toClose';
     }
 
     //Send bad request if any errors
