@@ -384,13 +384,15 @@ Status: 200
 }
 Status: 400
 {
-    "types": [
+    "errors": [
         "toLong", 
         "toShort",
         "toMany",
         "booked",
+        "toClose",
+        "interval"
     ] 
-    "message": (str)
+    "msg": (str)
 }</pre>
             </td>
         </tr>
@@ -420,6 +422,8 @@ Status: 400
         "toLong", 
         "toShort",
         "booked",
+        "toClose",
+        "interval"
     ] 
     "message": (str)
 }</pre>
