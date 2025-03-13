@@ -426,7 +426,7 @@ function validateBooking($args, $data, $db, $pattern) {
             ]
         );
     
-        if ($bookingAmount+1 > $resource['maxBookings']) {
+        if (($resource['maxBookings'] !== null) && $bookingAmount+1 > $resource['maxBookings']) {
             $bookingErrors[] = 'to many';  
         }
     }
