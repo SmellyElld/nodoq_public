@@ -100,8 +100,8 @@
             <td>
                 <pre>
 {
-    "email": "user@mail.mail",
-    "password": "pass"
+    "email": (str, email),
+    "password": (str)
 }</pre>
             </td>
             <td>
@@ -114,6 +114,28 @@ Status: 200
 }</pre>
             </td>
         </tr>
+
+        <!--Login kiosk-->
+        <tr class="endpoint auth">
+            <td>/api/login/kiosk</td>
+            <td>POST</td>
+            <td>Login kiosk account and logout logged in account, <b>Note role must be administrator</b></td>
+            <td>
+<pre>
+{
+    "email": (str, email),
+}</pre>
+                    </td>
+                    <td>
+<pre>
+Status: 200
+{
+    "accessToken": (str),
+    "refreshTokenExp": (int)
+    "message": "Login successful"
+}</pre>
+                    </td>
+                </tr>
 
         <!--Logout-->
         <tr class="endpoint auth">
