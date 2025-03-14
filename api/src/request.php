@@ -4,6 +4,7 @@ class Request {
     private array $post;
     private array $put;
     private array $get;
+    private array $delete;
     private string $method;
 
     /**
@@ -31,6 +32,7 @@ class Request {
                     $this -> put = json_decode($requestData, true);
                     break;
                 case "DELETE":
+                    $this -> delete = $_GET;
                     break;
                 case "GET":
                     $this -> get = $_GET;
@@ -52,6 +54,10 @@ class Request {
 
     function getGetData() {
         return $this -> get;
+    }
+
+    function getDeleteData() {
+        return $this -> delete;
     }
 
     function getPostData() {
