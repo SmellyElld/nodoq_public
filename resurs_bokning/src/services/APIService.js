@@ -1,7 +1,6 @@
+import router from "@/router";
+
 export default new (class APIService {
-    /**
-     * 
-     */
     constructor() {
         this.apiBase = "http://localhost/api/";
     }
@@ -25,8 +24,12 @@ export default new (class APIService {
                 .then((response) => {
                     if (response.status === 200) {
                         return response.json();
+                    } else if (response.status === 401) {
+                        reject('not logged in');
+                        router.replace('/login');
                     } else {
                         response.json().then((data) => {reject(data)});
+
                     }
                 })
                 .then((data) => {
@@ -158,31 +161,42 @@ export default new (class APIService {
     }
 
     // Make a DELETE request
-    delete(endpoint, object = {}) {
+    delete(endpoint, params = {}) {
         let jwt = this.getToken();
+        let paramsStr = '';
+        let paramsMap = new Map(Object.entries(params));
+        paramsMap.forEach((value, param) => {
+            if (value !== '') {
+                if (paramsStr.length > 0) {
+                    paramsStr += '&'
+                }
+                paramsStr += encodeURIComponent(param) + '=' + encodeURIComponent(value);   
+            }
+        });
+        if (paramsStr.length > 0) {
+            paramsStr = '?' + paramsStr;
+        }
         return new Promise((resolve, reject) => {
-            fetch(this.apiBase + endpoint, {
+            fetch(this.apiBase + endpoint + paramsStr, {
                 method: "DELETE",
                 headers: {
                     Authorization: `Bearer ${jwt}`,
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(object),
             })
                 .then((response) => {
                     if (response.status === 204) {
-                        resolve(response.json());
+                        resolve('deleted');
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
-                            fetch(this.apiBase + endpoint, {
+                            fetch(this.apiBase + endpoint + paramsStr, {
                                 method: "DELETE",
                                 headers: {
                                     Authorization: `Bearer ${newJwt}`,
                                     'Content-Type': 'application/json',
                                 },
-                                body: JSON.stringify(object),
                             })
-                                .then((response) => response.status === 204 ? resolve(response.json()) : response.json().then((data) => {reject(data)}))
+                                .then((response) => response.status === 204 ? resolve('deleted') : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
