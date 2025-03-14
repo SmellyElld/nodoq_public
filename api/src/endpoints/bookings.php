@@ -48,7 +48,7 @@ function getBookings($args) {
         $sqlSelect = 
             'SELECT booking_id, resource_id, date_from, date_to, user_id, price
             FROM bookings';
-    } elseif(Validate::authorization(Constant::KIOSK, $args['user'], false)) {
+    } elseif (Validate::authorization(Constant::KIOSK, $args['user'], false)) {
         $sqlSelect = 
             'SELECT resource_id, date_from, date_to, 
                 CASE WHEN user_id = :userId THEN user_id ELSE NULL END AS user_id,
@@ -90,7 +90,7 @@ function getBookings($args) {
     }
     
     //Validate user id if provided
-    if ($validatedData['userId'] !== null) {
+    if ($validatedData['userId'] !== null && Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
         if ($validatedData['userId'] !== $args['user'] -> getId()) {
             $userIdExists = $db -> itemExists(
                 'SELECT user_id
