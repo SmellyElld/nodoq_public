@@ -42,14 +42,20 @@
 
 <script setup>
 import { computed, ref, watch, onMounted } from "vue";
-import dummyData from '@/assets/dummyData.json';
+import APIService from '@/services/APIService';
 
 const resources = ref([]);
 const bookings = ref([]);
 
-onMounted(() => {
-  resources.value = dummyData.resources;
-  bookings.value = dummyData.bookings;
+onMounted(async () => {
+  try {
+    const resourcesResponse = await APIService.get('resources');
+    const bookingsResponse = await APIService.get('bookings');
+    resources.value = resourcesResponse;
+    bookings.value = bookingsResponse;
+  } catch (error) {
+    console.error('Failed to fetch data:', error);
+  }
 });
 
 const props = defineProps({
@@ -346,7 +352,7 @@ onMounted(() => {
   updateContainerWidth();
 });
 
-function handleBooking() {
+async function handleBooking() {
   if (bookingBlocks.value.length === 0) {
     console.log("Inga bokningar skapade");
     return;
@@ -358,16 +364,23 @@ function handleBooking() {
     console.log("Inget giltigt resurs valt");
     return;
   }
-  bookingBlocks.value.forEach(block => {
+  for (const block of bookingBlocks.value) {
     const startTimeStr = formatTime(block.top / gridMinute);
     const endTimeStr = formatTime((block.top + block.height) / gridMinute);
-    const dummyBooking = {
+    // Instead of creating Date objects, directly build the string:
+    const newBooking = {
       resourceId: resource.id,
-      startTime: new Date(`${props.selectedDate}T${startTimeStr}:00Z`).toISOString(),
-      endTime: new Date(`${props.selectedDate}T${endTimeStr}:00Z`).toISOString()
+      dateFrom: `${props.selectedDate}T${startTimeStr}:00Z`,
+      dateTo: `${props.selectedDate}T${endTimeStr}:00Z`
     };
-    console.log("Dummy booking:", dummyBooking);
-  });
+    try {
+      await APIService.post('bookings', newBooking);
+      console.log("Booking created:", newBooking);
+    } catch (error) {
+      console.error("Failed to create booking:", error);
+    }
+  }
+  bookingBlocks.value = [];
 }
 
 watch(bookingBlocks, newVal => {

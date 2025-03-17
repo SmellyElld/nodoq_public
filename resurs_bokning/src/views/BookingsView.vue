@@ -1,14 +1,20 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import dummyData from '@/assets/dummyData.json';
+import APIService from '@/services/APIService';
 
 const dummyBookings = ref([]);
 const resources = ref([]);
 const selectedResource = ref(null);
 
-onMounted(() => {
-  dummyBookings.value = dummyData.bookings;
-  resources.value = dummyData.resources;
+onMounted(async () => {
+  try {
+    const bookingsResponse = await APIService.get('bookings');
+    const resourcesResponse = await APIService.get('resources');
+    dummyBookings.value = bookingsResponse;
+    resources.value = resourcesResponse;
+  } catch (error) {
+    console.error('Failed to fetch data:', error);
+  }
 });
 
 // Calculate the current week (assuming Monday–Sunday)
