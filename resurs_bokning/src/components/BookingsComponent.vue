@@ -91,9 +91,6 @@ const bookingBlocks = ref([]);
 const bookingContainer = ref(null);
 const containerWidth = ref(0);
 
-// NEW: Persistent dummy bookings store
-const dummyBookings = ref([]);
-
 function updateContainerWidth() {
   if (bookingContainer.value) {
     containerWidth.value = bookingContainer.value.getBoundingClientRect().width;
@@ -127,27 +124,36 @@ function isBookingAllowed(newBlock) {
   return true; // Tillåtet
 }
 
-// NEW: Helper to compute snapped start based on min booking time
-function getSnappedTop(candidate) {
-  // Compute minimum booking time in pixels from resource setting
+// UPDATED: getSnappedTop now only snaps when there is an extra gap (greater than 0 but less than minTimePx)
+// and does not modify candidate if it's directly adjacent to another booking.
+function getSnappedTop(candidate, blockHeight = gridHeight) {
   const minTimePx = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
-  // Find previous booking end (max end less than or equal candidate)
   let prevEnd = 0;
+  let nextStart = Infinity;
+  
   bookingBlocks.value.forEach(block => {
     const end = block.top + block.height;
-    if(end <= candidate && end > prevEnd){
+    if (end <= candidate && end > prevEnd) {
       prevEnd = end;
     }
+    if (block.top >= candidate + blockHeight && block.top < nextStart) {
+      nextStart = block.top;
+    }
   });
-  if(prevEnd > 0) {
-    return candidate === prevEnd ? candidate : prevEnd + minTimePx;
-  } else {
-    // No previous booking: snap upward to next multiple of minTimePx
-    return candidate === 0 ? 0 : Math.ceil(candidate / minTimePx) * minTimePx;
+  
+  // Snap upward if gap after previous block is > 0 but less than minTimePx.
+  if (prevEnd > 0 && (candidate - prevEnd) > 0 && (candidate - prevEnd) < minTimePx) {
+    candidate = prevEnd;
   }
+  // Snap downward if gap before next block is > 0 but less than minTimePx.
+  if (nextStart < Infinity && ((nextStart - (candidate + blockHeight)) > 0) && 
+      ((nextStart - (candidate + blockHeight)) < minTimePx)) {
+    candidate = nextStart - minTimePx - blockHeight;
+  }
+  return candidate;
 }
 
-// Modify createNewBlock to apply snapping
+// Use the updated getSnappedTop in createNewBlock and createNewBlockFromPointer
 function createNewBlock(e) {
   const containerRect = bookingContainer.value.getBoundingClientRect();
   const candidateTop = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
@@ -160,6 +166,26 @@ function createNewBlock(e) {
   } else {
     alert("Otillåtet mellanrum. Du måste lämna minst " + selectedResource.value.BookingTimeMin + " mellan bokningar.");
   }
+}
+
+function createNewBlockFromPointer(e) {
+  const containerRect = bookingContainer.value.getBoundingClientRect();
+  const candidateTop = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
+  const snappedTop = getSnappedTop(candidateTop);
+  const width = containerRect.width;
+  const newBlock = { top: snappedTop, left: 0, width, height: gridHeight };
+
+  if (isBookingAllowed(newBlock)) {
+    bookingBlocks.value.push(newBlock);
+  } else {
+    alert("Otillåtet mellanrum. Du måste lämna minst " + selectedResource.value.BookingTimeMin + " mellan bokningar.");
+  }
+}
+
+// When dragging, use the block's current height.
+function snapDrag(blockIndex) {
+  let block = bookingBlocks.value[blockIndex];
+  block.top = getSnappedTop(block.top, block.height);
 }
 
 function startDrag(e, blockIndex) {
@@ -260,13 +286,6 @@ function startResize(e, blockIndex) {
   }
 }
 
-// Modify snapDrag to re-snap block.top when dragging ends
-function snapDrag(blockIndex) {
-  let block = bookingBlocks.value[blockIndex];
-  // Use the helper to resnap the top value
-  block.top = getSnappedTop(block.top);
-}
-
 function snapResize(blockIndex) {
   let block = bookingBlocks.value[blockIndex];
   block.top = Math.floor(block.top / snapUnit.value) * snapUnit.value;
@@ -306,24 +325,7 @@ function handlePointerDown(e) {
   }
 }
 
-function createNewBlockFromPointer(e) {
-  const containerRect = bookingContainer.value.getBoundingClientRect();
-  const top = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
-  const width = containerRect.width;
-  const newBlock = { top, left: 0, width, height: gridHeight };
-
-  if (isBookingAllowed(newBlock)) {
-    bookingBlocks.value.push(newBlock);
-  } else {
-    alert("Otillåtet mellanrum. Du måste lämna minst " + selectedResource.value.BookingTimeMin + " mellan bokningar.");
-  }
-}
-
 onMounted(() => {
-  const stored = localStorage.getItem("dummyBookingsData");
-  if (stored) {
-    dummyBookings.value = JSON.parse(stored);
-  }
   bookingContainer.value.addEventListener("dblclick", createNewBlock);
   bookingContainer.value.addEventListener("pointerdown", handlePointerDown);
   window.addEventListener('resize', updateContainerWidth);
@@ -335,7 +337,9 @@ function handleBooking() {
     console.log("Inga bokningar skapade");
     return;
   }
-  const resource = selectedResource.value;
+  const resource = resources.value.find(
+    r => r.name.toLowerCase() === selectedResource.value.name.toLowerCase()
+  );
   if (!resource) {
     console.log("Inget giltigt resurs valt");
     return;
@@ -348,11 +352,8 @@ function handleBooking() {
       startTime: new Date(`${props.selectedDate}T${startTimeStr}:00Z`).toISOString(),
       endTime: new Date(`${props.selectedDate}T${endTimeStr}:00Z`).toISOString()
     };
-    dummyBookings.value.push(dummyBooking);
     console.log("Dummy booking:", dummyBooking);
   });
-  // Save persistent dummy bookings to localStorage
-  localStorage.setItem("dummyBookingsData", JSON.stringify(dummyBookings.value));
 }
 
 watch(bookingBlocks, newVal => {
@@ -410,7 +411,7 @@ watch(bookingBlocks, newVal => {
 }
 .time-slot {
   position: relative;
-  height: 80px; /* Varje tidslucka representerar 1 timme */
+  height: 40px; /* Varje tidslucka representerar 1 timme */
   display: flex;
   align-items: center;
   padding: 0 5px;
