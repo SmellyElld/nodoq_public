@@ -1,16 +1,24 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import CalendarComponent from '@/components/CalendarComponent.vue';
 
-const selectedDate = ref(new Date().toISOString().split('T')[0]); // Håll koll på det valda datumet
+const selectedDate = ref(new Date().toISOString().split('T')[0]);
 const savedBookings = ref([]);
+const router = useRouter();
 
-// När ett nytt datum är valt från kalendern
 const handleDateSelect = (date) => {
   selectedDate.value = date;
 };
 
-// Hämta sparade bokningar från localStorage
+const handleBookClick = () => {
+  router.push({ name: 'PickResource', query: { date: selectedDate.value } });
+};
+
+const bookingsForSelectedDate = computed(() => {
+  return savedBookings.value.filter(booking => booking.date === selectedDate.value);
+});
+
 onMounted(() => {
   const stored = localStorage.getItem("savedBookings");
   if (stored) {
@@ -23,23 +31,24 @@ onMounted(() => {
   <div class="kiosk-container">
     <h2 class="title">Bokningssystem</h2>
 
-    <!-- Kalender-komponent som skickar valt datum -->
     <CalendarComponent 
       :selectedDate="selectedDate" 
       @dateSelected="handleDateSelect"
     />
 
-    <div v-if="savedBookings.length > 0" class="bookings-list">
-      <h3>Sparade bokningar</h3>
-      <ul>
-        <li v-for="(booking, index) in savedBookings" :key="index">
+    <div class="bookings-list">
+      <h3>Bokningar för {{ selectedDate }}</h3>
+      <ul v-if="bookingsForSelectedDate.length > 0">
+        <li v-for="(booking, index) in bookingsForSelectedDate" :key="index">
           {{ booking.resourceName }} - {{ booking.time }}
         </li>
       </ul>
+      <p v-else>Inga bokningar för denna dag.</p>
     </div>
+
+    <button @click="handleBookClick" class="book-button">Boka</button>
   </div>
 </template>
-
 
 <style scoped>
 .kiosk-container {
@@ -93,6 +102,28 @@ li {
   font-size: 1rem;
 }
 
+.book-button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 30px;
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.3s ease;
+  text-align: center;
+  text-decoration: none;
+  display: block;
+}
+
+.book-button:hover {
+  background-color: #2563eb;
+  transform: translateY(-2px);
+}
+
 @media (max-width: 600px) {
   .kiosk-container {
     padding: 20px;
@@ -100,11 +131,20 @@ li {
   }
 
   .title {
-    font-size: 1.8rem;
+    font-size: 1.5rem;
   }
 
   .bookings-list h3 {
-    font-size: 1.3rem;
+    font-size: 1.2rem;
+  }
+
+  li {
+    font-size: 0.9rem;
+  }
+
+  .book-button {
+    font-size: 1rem;
+    padding: 12px;
   }
 }
 </style>
