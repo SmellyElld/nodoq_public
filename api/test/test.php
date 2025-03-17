@@ -27,7 +27,7 @@ class Test {
     function __destruct() {
     }
 
-    function addTest(callable $testFunc, $method, $data, $expStatus, $expBody = null) {
+    /*function addTest(callable $testFunc, $method, $data, $expStatus, $expBody = null) {
         $this -> db -> db -> beginTransaction();
         
 
@@ -36,7 +36,7 @@ class Test {
             $testFunc($args);
         }
         $this -> db -> db -> rollBack();
-    }
+    }*/
 }
 
 include_once './test_bookings.php';
