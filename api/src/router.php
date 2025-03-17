@@ -7,11 +7,16 @@ $route = new Route($routes);
 
 $routeObject = $route -> findRoute($uri -> getUrlArr(Settings::API_ROOT));
 
-//Include if user needs to be authorized
-if($routeObject -> route -> permissions) {
-    include_once 'src/user.php';
+//Handle preflight requests
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    Functions::handleCors();
+    new Response([], 204);
 }
 
+//Include if user needs to be authorized
+if(isset($routeObject -> route -> permissions) && $routeObject -> route -> permissions) {
+    include_once 'src/user.php';
+}
 
 if($routeObject -> route) {
     include_once 'request.php';
@@ -44,7 +49,7 @@ class Route {
 
         if (count($uri) === 0) {
             $this -> route = $this -> routesObj[0];
-            $return -> route = $this -> routesObj[0]; 
+            $return -> route = $this -> routesObj[0];
             return $return;
         }
         foreach ($this -> routes as $index => $route) {

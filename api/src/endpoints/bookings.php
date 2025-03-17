@@ -37,19 +37,18 @@ function bookingsId($args) {
 
 
 function getBookings($args) {
-    Validate::authorization(Constant::USER, $args['user']);
     $db = new DB();
     $request = new Request();
     $data = $request -> getGetData();
     
     //Select sql statement based on role
-    $sqlWhere = '';
+    $sqlWhere = [];
     $prepareParams = [];
     if (Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
         $sqlSelect = 
             'SELECT booking_id, resource_id, date_from, date_to, user_id, price
             FROM bookings';
-    } elseif(Validate::authorization(Constant::KIOSK, $args['user'], false)) {
+    } elseif (Validate::authorization(Constant::KIOSK, $args['user'], false)) {
         $sqlSelect = 
             'SELECT resource_id, date_from, date_to, 
                 CASE WHEN user_id = :userId THEN user_id ELSE NULL END AS user_id,
@@ -61,27 +60,71 @@ function getBookings($args) {
         ResponseError::forbidden();
     }
 
-    //Validate resource id if provided
-    $resourceId = Validate::input($data, 'resourceId', true);
+    //Validate input params
+    $pattern = [
+        'userId' => [Validate::INT_POSITIVE],
+        'resourceId' => [Validate::INT_POSITIVE],
+        'dateFrom' => [Validate::DATETIME],
+        'dateTo' => [Validate::DATETIME],
+    ];
+    $validatedData = Validate::inputArray($pattern, $data);
+    if (!$validatedData['ok']) {
+        ResponseError::badRequest('', $validatedData['validationFailures']);
+    }
+    $validatedData = $validatedData['export'];
 
-    if ($resourceId !== null) {
-        if ((int) $resourceId != $resourceId || (int) $resourceId < 0) {
-            ResponseError::badRequest('resource must be a positive int');
-        }
+    //Validate resource id if provided
+    if ($validatedData['resourceId'] !== null) {
         $resourceIdExists = $db -> itemExists(
             'SELECT resource_id
             FROM resources
             WHERE resource_id = :id',
-            ['id' => $resourceId]
+            ['id' => $validatedData['resourceId']]
         );
         if (!$resourceIdExists) {
             ResponseError::badRequest('resource does not exist');
         }
 
-        $sqlWhere = 'WHERE resource_id = :resourceId';
-        $prepareParams['resourceId'] = $resourceId;
+        $sqlWhere[] = 'resource_id = :resourceId';
+        $prepareParams['resourceId'] = $validatedData['resourceId'];
     }
     
+    //Validate user id if provided
+    if ($validatedData['userId'] !== null && Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
+        if ($validatedData['userId'] !== $args['user'] -> getId()) {
+            $userIdExists = $db -> itemExists(
+                'SELECT user_id
+                FROM users
+                WHERE user_id = :id',
+                ['id' => $validatedData['userId']]
+            );
+            if (!$userIdExists) {
+                ResponseError::badRequest('user does not exist');
+            }
+        }
+        $sqlWhere[] = 'user_id = :userId';
+        $prepareParams['userId'] = $validatedData['userId'];
+    }
+
+    //Set dateFrom
+    if ($validatedData['dateFrom']) {
+        $sqlWhere[] = 'date_from >= :dateFrom';
+        $prepareParams['dateFrom'] = $validatedData['dateFrom'];
+    }
+    
+    //set dateTo
+    if ($validatedData['dateTo']) {
+        $sqlWhere[] = 'date_to <= :dateTo';
+        $prepareParams['dateTo'] = $validatedData['dateTo'];
+    }
+    
+    //Build sql where
+    if (count($sqlWhere) > 0) {
+        $sqlWhere = 'WHERE ' . implode(' AND ', $sqlWhere);
+    } else {
+        $sqlWhere = '';
+    }
+
     $response = $db -> query($sqlSelect . ' ' . $sqlWhere, 
         function ($row) {
             return [
@@ -223,6 +266,7 @@ function validateBooking($args, $data, $db, $pattern) {
     if (!$validatedData['ok']) {
         ResponseError::badRequest('', $validatedData['validationFailures']);
     }
+
     $validatedData = $validatedData['export'];
 
 
@@ -240,32 +284,6 @@ function validateBooking($args, $data, $db, $pattern) {
         $validatedData['userId'] = $args['user'] -> getId();
     }
 
-    //Check if booking exists
-    if (isset($validatedData['bookingId'])) {
-        $validatedData['resourceId'] = $db -> query(
-            'SELECT resource_id
-            FROM bookings
-            WHERE booking_id = :id
-            AND user_id = :userId',
-            function ($row) {
-                if(isset($row['resource_id'])) {
-                    return $row['resource_id'];
-                } else {
-                    return null;
-                }
-            },
-            ['id' => $validatedData['bookingId'], 'userId' => $validatedData['userId']]
-        );
-        if (!isset($validatedData['resourceId'])) {
-            ResponseError::badRequest('booking could not be found');
-        }
-        $bookingIdSql = ' AND booking_id != :bookingId';
-        $bookingIdParam = ['bookingId' => $validatedData['bookingId']];
-    } else {
-        $bookingIdParam = [];
-        $bookingIdSql = '';
-    }
-
     //check if resource exists
     if (isset($validatedData['resourceId'])) {
         if (!$db -> itemExists(
@@ -276,6 +294,35 @@ function validateBooking($args, $data, $db, $pattern) {
         )) {
             ResponseError::badRequest('resource does not exist');
         }
+    }
+
+    //Check if booking exists
+    if (isset($validatedData['bookingId'])) {
+        $validatedData['resourceId'] = $db -> query(
+            'SELECT resource_id
+            FROM bookings
+            WHERE booking_id = :id',
+            function ($row) {
+                if(isset($row['resource_id'])) {
+                    return [
+                        'resourceId' => $row['resource_id'],
+                    ];
+                } else {
+                    return [
+                        'resourceId' => null,
+                    ];
+                }
+            },
+            ['id' => $validatedData['bookingId']]
+        )['resourceId'];
+        if (!$validatedData['resourceId']) {
+            ResponseError::badRequest('booking could not be found');
+        }
+        $bookingIdSql = ' AND booking_id != :bookingId';
+        $bookingIdParam = ['bookingId' => $validatedData['bookingId']];
+    } else {
+        $bookingIdParam = [];
+        $bookingIdSql = '';
     }
 
     //get resource
@@ -330,17 +377,17 @@ function validateBooking($args, $data, $db, $pattern) {
 
     //Booking is to short
     if (($dateTo -> getTimestamp() - $dateFrom -> getTimestamp()) < $resource['bookingTimeMin']) {
-        $bookingErrors[] = 'to short';
+        $bookingErrors[] = 'toShort';
     }
 
     //Booking is to long
     if (($dateTo -> getTimestamp() - $dateFrom -> getTimestamp()) > $resource['bookingTimeMax']) {
-        $bookingErrors[] = 'to long';
+        $bookingErrors[] = 'toLong';
     }
 
     //Booking intervall not followed
     if (($dateTo -> getTimestamp() - $dateFrom -> getTimestamp()) % $resource['bookingInterval'] !== 0) {
-        $bookingErrors[] = 'not following booking interval';
+        $bookingErrors[] = 'interval';
     }
 
     //Booking already exists on date
@@ -380,8 +427,8 @@ function validateBooking($args, $data, $db, $pattern) {
             ]
         );
     
-        if ($bookingAmount+1 > $resource['maxBookings']) {
-            $bookingErrors[] = 'to many';  
+        if (($resource['maxBookings'] !== null) && $bookingAmount+1 > $resource['maxBookings']) {
+            $bookingErrors[] = 'toMany';  
         }
     }
 
@@ -406,7 +453,7 @@ function validateBooking($args, $data, $db, $pattern) {
             ...$bookingIdParam
         ]
     )) {
-        $bookingErrors[] = 'to close';
+        $bookingErrors[] = 'toClose';
     }
 
     //Send bad request if any errors

@@ -1,12 +1,11 @@
+import router from "@/router";
+
 export default new (class APIService {
-    /**
-     * 
-     */
     constructor() {
-        this.apiBase = "http://127.0.0.1:8000/api/";
+        this.apiBase = "http://localhost/api/";
     }
 
-    // Helper function to get the JWT token
+    // Helper function to get the JWT access token
     getToken() {
         return localStorage.getItem("accessToken");
     }
@@ -16,6 +15,8 @@ export default new (class APIService {
         return new Promise((resolve, reject) => {
             fetch(this.apiBase + "refresh", {
                 method: "POST",
+                credentials: 'include',
+                mode: 'cors',
                 headers: {
                     "Content-Type": "application/json",
                 },
@@ -23,12 +24,16 @@ export default new (class APIService {
                 .then((response) => {
                     if (response.status === 200) {
                         return response.json();
+                    } else if (response.status === 401) {
+                        reject('not logged in');
+                        router.replace('/login');
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)});
+
                     }
                 })
                 .then((data) => {
-                    localStorage.setItem("accessToken", data.accessToken);
+                    localStorage.setItem('accessToken', data.accessToken);
                     resolve(data.accessToken);
                 })
                 .catch((err) => reject(err));
@@ -36,10 +41,24 @@ export default new (class APIService {
     }
 
     // Make a GET request
-    get(endpoint, params = "") {
+    get(endpoint, params = {}) {
         let jwt = this.getToken();
+        let paramsStr = '';
+        let paramsMap = new Map(Object.entries(params));
+        paramsMap.forEach((value, param) => {
+            if (value !== '') {
+                if (paramsStr.length > 0) {
+                    paramsStr += '&'
+                }
+                paramsStr += encodeURIComponent(param) + '=' + encodeURIComponent(value);   
+            }
+        });
+        if (paramsStr.length > 0) {
+            paramsStr = '?' + paramsStr;
+        }
+
         return new Promise((resolve, reject) => {
-            fetch(this.apiBase + endpoint + params, {
+            fetch(this.apiBase + endpoint + paramsStr, {
                 method: "GET",
                 headers: {
                     Authorization: `Bearer ${jwt}`,
@@ -51,18 +70,18 @@ export default new (class APIService {
                         resolve(response.json());
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
-                            fetch(this.apiBase + endpoint + params, {
+                            fetch(this.apiBase + endpoint + paramsStr, {
                                 method: "GET",
                                 headers: {
                                     Authorization: `Bearer ${newJwt}`,
                                     'Content-Type': 'application/json',
                                 },
                             })
-                                .then((response) => response.status === 200 ? resolve(response.json()) : reject(response))
+                                .then((response) => response.status === 200 ? resolve(response.json()) : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)});
                     }
                 })
                 .catch((err) => reject(err));
@@ -82,7 +101,7 @@ export default new (class APIService {
                 body: JSON.stringify(object),
             })
                 .then((response) => {
-                    if (response.status === 200) {
+                    if (response.ok) {
                         resolve(response.json());
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
@@ -94,11 +113,11 @@ export default new (class APIService {
                                 },
                                 body: JSON.stringify(object),
                             })
-                                .then((response) => response.status === 200 ? resolve(response.json()) : reject(response))
+                                .then((response) => response.ok ? resolve(response.json()) : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)});
                     }
                 })
                 .catch((err) => reject(err));
@@ -130,11 +149,11 @@ export default new (class APIService {
                                 },
                                 body: JSON.stringify(object),
                             })
-                                .then((response) => response.status === 200 ? resolve(response.json()) : reject(response))
+                                .then((response) => response.status === 200 ? resolve(response.json()) : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)});
                     }
                 })
                 .catch((err) => reject(err));
@@ -142,172 +161,73 @@ export default new (class APIService {
     }
 
     // Make a DELETE request
-    delete(endpoint, object = {}) {
+    delete(endpoint, params = {}) {
         let jwt = this.getToken();
+        let paramsStr = '';
+        let paramsMap = new Map(Object.entries(params));
+        paramsMap.forEach((value, param) => {
+            if (value !== '') {
+                if (paramsStr.length > 0) {
+                    paramsStr += '&'
+                }
+                paramsStr += encodeURIComponent(param) + '=' + encodeURIComponent(value);   
+            }
+        });
+        if (paramsStr.length > 0) {
+            paramsStr = '?' + paramsStr;
+        }
         return new Promise((resolve, reject) => {
-            fetch(this.apiBase + endpoint, {
+            fetch(this.apiBase + endpoint + paramsStr, {
                 method: "DELETE",
                 headers: {
                     Authorization: `Bearer ${jwt}`,
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(object),
             })
                 .then((response) => {
                     if (response.status === 204) {
-                        resolve(response.json());
+                        resolve('deleted');
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
-                            fetch(this.apiBase + endpoint, {
+                            fetch(this.apiBase + endpoint + paramsStr, {
                                 method: "DELETE",
                                 headers: {
                                     Authorization: `Bearer ${newJwt}`,
                                     'Content-Type': 'application/json',
                                 },
-                                body: JSON.stringify(object),
                             })
-                                .then((response) => response.status === 204 ? resolve(response.json()) : reject(response))
+                                .then((response) => response.status === 204 ? resolve('deleted') : response.json().then((data) => {reject(data)}))
                                 .catch((err) => reject(err));
                         });
                     } else {
-                        reject(response);
+                        response.json().then((data) => {reject(data)})
                     }
                 })
                 .catch((err) => reject(err));
         });
     }
 
-    /**
-     * Login user and return accessToken
-     * @param {object} credentials - {email, password}
-     */
-    login(credentials) {
-        return this.post("login", credentials);
-    }
 
-    /**
-     * Logout user and invalidate session
-     */
-    logout() {
-        return this.post("logout");
-    }
-
-    /**
-     * Get all users
-     */
-    getUsers() {
-        return this.get("users");
-    }
-
-    /**
-     * Get specific user by ID
-     */
-    getUserById(id) {
-        return this.get(`users/${id}`);
-    }
-
-    /**
-     * Create new user
-     * @param {object} user - {name, email, password, apartment}
-     */
-    createUser(user) {
-        return this.post("users", user);
-    }
-
-    /**
-     * Update an existing user
-     * @param {number} id
-     * @param {object} user - {name, email, password, apartment}
-     */
-    updateUser(id, user) {
-        return this.put(`users/${id}`, user);
-    }
-
-    /**
-     * Disable a user
-     * @param {number} id
-     */
-    disableUser(id) {
-        return this.post(`users/${id}/disable`);
-    }
-
-    /**
-     * Enable a user
-     * @param {number} id
-     */
-    enableUser(id) {
-        return this.post(`users/${id}/enable`);
-    }
-
-    /**
-     * Delete a user
-     * @param {number} id
-     */
-    deleteUser(id) {
-        return this.delete(`users/${id}`);
-    }
-
-    /**
-     * Get all bookings
-     */
-    getBookings() {
-        return this.get("bookings");
-    }
-
-    /**
-     * Create a new booking
-     * @param {object} booking - {resourceId, startTime, endTime}
-     */
-    createBooking(booking) {
-        return this.post("bookings", booking);
-    }
-
-    /**
-     * Update an existing booking
-     * @param {number} id
-     * @param {object} booking - {startTime, endTime}
-     */
-    updateBooking(id, booking) {
-        return this.put(`bookings/${id}`, booking);
-    }
-
-    /**
-     * Delete a booking
-     * @param {number} id
-     */
-    deleteBooking(id) {
-        return this.delete(`bookings/${id}`);
-    }
-
-    /**
-     * Get all resources
-     */
-    getResources() {
-        return this.get("resources");
-    }
-
-    /**
-     * Create a new resource
-     * @param {object} resource - {name, description, price, bookingTimeMin, maxBookings, color}
-     */
-    createResource(resource) {
-        return this.post("resources", resource);
-    }
-
-    /**
-     * Update a resource
-     * @param {number} id
-     * @param {object} resource - {name, description, price, bookingTimeMin, maxBookings, color}
-     */
-    updateResource(id, resource) {
-        return this.put(`resources/${id}`, resource);
-    }
-
-    /**
-     * Delete a resource
-     * @param {number} id
-     */
-    deleteResource(id) {
-        return this.delete(`resources/${id}`);
+    login(email, password) {
+        return new Promise((resolve, reject) => {
+            fetch(this.apiBase + "login", {
+                credentials: 'include',
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({email: email, password: password})
+            })
+                .then((response) => {
+                    if (response.ok) {
+                        resolve(response.json());
+                    } else {
+                        response.json().then((data) => {reject(data)})
+                    }
+                })
+                .catch((err) => {
+                    reject(err);
+                });
+        });
     }
 })();

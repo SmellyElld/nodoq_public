@@ -103,30 +103,22 @@ function newResource() {
     $db = new DB();
     $data = $request -> getPostData();
 
-    $validatedData['name'] = Validate::input($data, 'name');
-    $validatedData['description'] = Validate::input($data, 'description');
-    $validatedData['price'] = Validate::input($data, 'price');
-    $validatedData['bookingTimeMin'] = Validate::input($data, 'bookingTimeMin');
-    $validatedData['bookingTimeMax'] = Validate::input($data, 'bookingTimeMax');
-    $validatedData['bookingInterval'] = Validate::input($data, 'bookingInterval');
-    $validatedData['color'] = Validate::input($data, 'color');
-    $validatedData['maxBookings'] = Validate::input($data, 'maxBookings', true);
-        
-    //Validate inputs
-    $validationErrors = [];
-    foreach ($validatedData as $key => $data) {
-        if ($data === false) {
-            $validationErrors[] = $key;
-        }
+    //Validate data
+    $pattern = [
+        'name' => [Validate::STRING, Validate::REQUIRED],
+        'description' => [Validate::STRING],
+        'price' => [Validate::FLOAT_POSITIVE, Validate::REQUIRED],
+        'bookingTimeMin' => [Validate::TIME, Validate::REQUIRED],
+        'bookingTimeMax' => [Validate::TIME, Validate::REQUIRED],
+        'bookingInterval' => [Validate::TIME, Validate::REQUIRED],
+        'maxBookings' => [Validate::INT_POSITIVE],
+        'color' => [Validate::HEX_COLOR]
+    ];
+    $validatedData = Validate::inputArray($pattern, $data);
+    if (!$validatedData['ok']) {
+        ResponseError::badRequest('', $validatedData['validationFailures']);
     }
-    if (count($validationErrors) > 0) {
-        ResponseError::badRequest(implode(', ', $validationErrors) . ' not provided or has errors');
-    }
-
-    //validate time
-    if (!Validate::time($validatedData['bookingTimeMin'])) ResponseError::badRequest('bookingTimeMin is not the correct time format of HH:MM:SS');
-    if (!Validate::time($validatedData['bookingTimeMax'])) ResponseError::badRequest('bookingTimeMax is not the correct time format of HH:MM:SS');
-    if (!Validate::time($validatedData['bookingInterval'])) ResponseError::badRequest('bookingInterval is not the correct time format of HH:MM:SS');
+    $validatedData = $validatedData['export'];
 
     $time = [
         'bookingTimeMin' => Functions::timeToSec($validatedData['bookingTimeMin']),
@@ -136,13 +128,28 @@ function newResource() {
     if($time['bookingTimeMin'] > $time['bookingTimeMax']) ResponseError::badRequest('Min booking time cannot be larger than max booking time');
     if($time['bookingTimeMax'] % $time['bookingInterval'] !== 0) ResponseError::badRequest('booking time max must be divisible by booking interval');
 
-
-    //validate price
-    if($validatedData['price'] != (float) $validatedData['price']) {
-        ResponseError::badRequest('price is not of type float');
+    //Color
+    if (!$validatedData['color']) {
+        $colors = [
+            "#FF5733", // Red-Orange
+            "#33FF57", // Green
+            "#3357FF", // Blue
+            "#FF33A1", // Pink
+            "#FFD700", // Gold
+            "#8A2BE2", // BlueViolet
+            "#00FFFF", // Cyan
+            "#FF6347", // Tomato
+            "#40E0D0", // Turquoise
+            "#FF1493", // DeepPink
+            "#4B0082", // Indigo
+            "#FF4500", // OrangeRed
+            "#2E8B57", // SeaGreen
+            "#DA70D6", // Orchid
+            "#FFB6C1", // LightPink
+            "#20B2AA"  // LightSeaGreen
+        ];
+        $validatedData['color'] = $colors[random_int(0, count($colors) - 1)];
     }
-    $validatedData['price'] = (float) $validatedData['price'];
-
 
     //Validate max bookings
     if ($validatedData['maxBookings'] !== false && $validatedData['maxBookings'] != null) {
@@ -156,13 +163,6 @@ function newResource() {
     } else {
         $validatedData['maxBookings'] = null;
     }
-
-
-    //Validate color
-    if (!Validate::hexColor($validatedData['color'])) {
-        ResponseError::badRequest('Color must be hex color string');
-    }
-    $validatedData['color'] = strtolower($validatedData['color']);
 
     //Insert into db
     $err = $db -> try(
@@ -183,53 +183,38 @@ function newResource() {
 }
 
 function updateResource($args) {
-    $resourceId = $args['params']['id'];
     $request = New Request();
     $db = new DB();
     $data = $request -> getPutData();
 
-    $validatedData['name'] = Validate::input($data, 'name', true);
-    $validatedData['description'] = Validate::input($data, 'description', true);
-    $validatedData['price'] = Validate::input($data, 'price', true);
-    $validatedData['bookingTimeMin'] = Validate::input($data, 'bookingTimeMin', true);
-    $validatedData['bookingTimeMax'] = Validate::input($data, 'bookingTimeMax', true);
-    $validatedData['bookingInterval'] = Validate::input($data, 'bookingInterval', true);
-    $validatedData['color'] = Validate::input($data, 'color', true);
-    $validatedData['maxBookings'] = Validate::input($data, 'maxBookings', true);
-       
-    //Validate inputs
-    $validationErrors = [];
-    foreach ($validatedData as $key => $data) {
-        if ($data === false) {
-            $validationErrors[] = $key;
-        }
+    //Validate data
+    $pattern = [
+        'name' => [Validate::STRING],
+        'description' => [Validate::STRING],
+        'price' => [Validate::FLOAT_POSITIVE],
+        'bookingTimeMin' => [Validate::TIME],
+        'bookingTimeMax' => [Validate::TIME],
+        'bookingInterval' => [Validate::TIME],
+        'maxBookings' => [Validate::INT_POSITIVE],
+        'color' => [Validate::HEX_COLOR],
+        'resourceId' => [Validate::INT_POSITIVE, Validate::REQUIRED],
+    ];
+    $validatedData = Validate::inputArray($pattern, [...$data, "resourceId" => $args['params']['id']]);
+    if (!$validatedData['ok']) {
+        ResponseError::badRequest('', $validatedData['validationFailures']);
     }
-    if (count($validationErrors) > 0) {
-        ResponseError::badRequest(implode(', ', $validationErrors) . ' not provided or has errors');
-    }
-
-
+    $validatedData = $validatedData['export']; 
+    
     //Validate resource id
     $idExists = $db -> itemExists(
         'SELECT resource_id
         FROM resources
         WHERE resource_id = :id',
-        ['id' => $resourceId]
+        ['id' => $validatedData['resourceId']]
     );
     if (!$idExists) ResponseError::badRequest('resource does not exist');
 
 
-    //validate time
-    if ($validatedData['bookingTimeMin']){
-        if (!Validate::time($validatedData['bookingTimeMin'])) ResponseError::badRequest('bookingTimeMin is not the correct time format of HH:MM:SS');
-    } else $validatedData['bookingTimeMin'] = null;
-    if ($validatedData['bookingTimeMax']) {
-        if (!Validate::time($validatedData['bookingTimeMax'])) ResponseError::badRequest('bookingTimeMax is not the correct time format of HH:MM:SS');
-    } else $validatedData['bookingTimeMax'] = null;
-    if ($validatedData['bookingInterval']) {
-        if (!Validate::time($validatedData['bookingInterval'])) ResponseError::badRequest('bookingInterval is not the correct time format of HH:MM:SS'); 
-    } else $validatedData['bookingInterval'] = null;
-    
     if ($validatedData['bookingTimeMin'] || $validatedData['bookingTimeMax'] || $validatedData['bookingInterval']){
         if (!($validatedData['bookingTimeMin'] && $validatedData['bookingTimeMax'] && $validatedData['bookingInterval'])){
             $dbTime = $db -> query(
@@ -243,7 +228,7 @@ function updateResource($args) {
                         'bookingInterval' => $row['booking_interval'],
                     ];
                 },
-                ['id' => $resourceId]
+                ['id' => $validatedData['resourceId']]
             );
         }
 
@@ -256,48 +241,22 @@ function updateResource($args) {
             'bookingTimeMax' => Functions::timeToSec($validatedData['bookingTimeMax']),
             'bookingInterval' => Functions::timeToSec($validatedData['bookingInterval']),
         ];
-        if($time['bookingTimeMin'] > $time['bookingTimeMax']) ResponseError::badRequest('Min booking time cannot be larger than max booking time');
+        if($time['bookingTimeMin'] > $time['bookingTimeMax']) ResponseError::badRequest('min booking time cannot be larger than max booking time');
         if($time['bookingTimeMax'] % $time['bookingInterval'] !== 0) ResponseError::badRequest('booking time max must be divisible by booking interval');    
     }
 
-
-    //validate price
-    if ($validatedData['price']) {
-        if($validatedData['price'] != (float) $validatedData['price']) {
-            ResponseError::badRequest('price is not of type float');
-        }
-        $validatedData['price'] = (float) $validatedData['price'];
-    }
-
-
-    //Validate max bookings
-    if ($validatedData['maxBookings'] !== false && $validatedData['maxBookings'] != null) {
-        if ($validatedData['maxBookings'] <= 0) {
-            ResponseError::badRequest('maxBookings cannot be less than one, it must be positive int');
-        }
-        if ($validatedData['maxBookings'] != (int) $validatedData['maxBookings']) {
-            ResponseError::badRequest('maxBookings is not of type int');
-        }
-        $validatedData['maxBookings'] = (int) $validatedData['maxBookings'];
-    }
-
-    //Validate color
-    if ($validatedData['color']){
-        if (!Validate::hexColor($validatedData['color'])) {
-            ResponseError::badRequest('Color must be hex color string');
-        }
-        $validatedData['color'] = strtolower($validatedData['color']);
-    }
 
     //change key names
     $validatedData['min_booking_time'] = $validatedData['bookingTimeMin'];
     $validatedData['max_booking_time'] = $validatedData['bookingTimeMax'];
     $validatedData['booking_interval'] = $validatedData['bookingInterval'];
     $validatedData['booking_limit'] = $validatedData['maxBookings'];
+    $validatedData['resource_id'] = $validatedData['resourceId'];
     unset($validatedData['bookingTimeMin']);
     unset($validatedData['bookingTimeMax']);
     unset($validatedData['bookingInterval']);
     unset($validatedData['maxBookings']);
+    unset($validatedData['resourceId']);
 
     //Build sql statement with parameters
     $setParts = [];
@@ -317,8 +276,8 @@ function updateResource($args) {
     $err = $db -> try(
         "UPDATE resources
         SET $setParts
-        WHERE resource_id = :id",
-        [...$validatedData, 'id' => $resourceId]
+        WHERE resource_id = :resource_id",
+        [...$validatedData]
     );
     if($err !== true) {
         throw $err;

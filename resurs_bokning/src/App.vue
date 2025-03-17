@@ -1,6 +1,19 @@
 <script setup>
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import Menu from './components/MenuComponent.vue' // Importera menyn
+import { watch } from 'vue';
+
+const route = useRoute();
+const router = useRouter();
+
+watch(route, () => {
+  if (route.fullPath !== '/login') {
+    const user = localStorage.getItem('user');
+    if (user == null || JSON.parse(user).tokenExp.refresh*1000 < Date.now()) {
+      router.replace('/login');
+    }
+  }
+});
 </script>
 
 <template>
