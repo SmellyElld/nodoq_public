@@ -5,6 +5,8 @@ class Validate {
     public const STRING = 2;
     public const INT = 3;
     public const INT_POSITIVE = 4;
+    public const FLOAT = 100;
+    public const FLOAT_POSITIVE = 101;
     public const TIME = 5;
     public const DATETIME = 6;
     public const EMAIL = 7;
@@ -16,14 +18,18 @@ class Validate {
      * Check if authorization header is valid
      * @return string|bool returns authorization token if valid else false
      */
-    static function authorizationHeader(string|bool $authHeader): string|bool{
+    static function authorizationHeader(string|bool $authHeader, $tokenMinLength): string|bool{
         if (!$authHeader) {
             return false;
         }
         $type = explode(' ', $authHeader)[0];
         $token = explode(' ', $authHeader)[1];
-
+        
         if ($type !== 'Bearer'){
+            return false;
+        }
+
+        if (strlen($authHeader) < $tokenMinLength) {
             return false;
         }
         return $token;
@@ -140,6 +146,7 @@ class Validate {
                 }
                 continue;
             }
+            $return['export'][$key] = $data[$key];
 
             foreach ($patternArr as $pattern) {            
                 switch ($pattern) {
@@ -155,11 +162,29 @@ class Validate {
                     case Validate::INT:
                         if ((int) $data[$key] != $data[$key]) {
                             $return['validationFailures'][$key][] = "$key is not an integer";
+                        } else {
+                            $return['export'][$key] = (int) $data[$key];
                         }
                         break;
                     case Validate::INT_POSITIVE:
-                        if ((int) $data[$key] != $data[$key] || (int) $data[$key] < 1) {
-                            $return['validationFailures'][$key][] = "$key is not a positive integer";
+                        if ((int) $data[$key] != $data[$key] || (int) $data[$key] < 0) {
+                            $return['validationFailures'][$key][] = "$key is not a positive integer or 0";
+                        } else {
+                            $return['export'][$key] = (int) $data[$key];
+                        }
+                        break;
+                    case Validate::FLOAT:
+                        if ((float) $data[$key] != $data[$key]) {
+                            $return['validationFailures'][$key][] = "$key is not float";
+                        } else {
+                            $return['export'][$key] = (float) $data[$key];
+                        }
+                        break;
+                    case Validate::FLOAT_POSITIVE:
+                        if ((float) $data[$key] != $data[$key] || (float) $data[$key] < 0) {
+                            $return['validationFailures'][$key][] = "$key is not a positive float or 0";
+                        } else {
+                            $return['export'][$key] = (float) $data[$key];
                         }
                         break;
                     case Validate::TIME:
@@ -194,7 +219,6 @@ class Validate {
             if (isset($return['validationFailures'][$key])) {
                 $return['validationFailures'][$key] = implode(', ', $return['validationFailures'][$key]);
             }
-            $return['export'][$key] = $data[$key];
         }
 
         //set ok value

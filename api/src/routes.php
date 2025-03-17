@@ -21,6 +21,7 @@ function path(string $path, string $file, string $function, int|bool $permission
 $routes = [
     //Auth paths
     path('/login', 'users_auth.php', 'login'),
+    path('/login/kiosk', 'users_auth.php', 'loginKiosk', Constant::ADMINISTRATOR),
     path('/logout', 'users_auth.php', 'logout', Constant::KIOSK),
     path('/refresh', 'users_auth.php', 'refreshToken'),
 
@@ -35,7 +36,7 @@ $routes = [
     path('/resources/:id', 'resources.php', 'resourcesId', Constant::USER),
 
     //Bookings
-    path('/bookings', 'bookings.php', 'bookings', Constant::USER),
+    path('/bookings', 'bookings.php', 'bookings', Constant::KIOSK),
     path('/bookings/:id', 'bookings.php', 'bookingsId', Constant::KIOSK),
 ];
 ?>

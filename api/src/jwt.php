@@ -19,7 +19,10 @@ class JWT {
      * decodes jwt
      * @return array Array with 'header' and 'payload' witch contains arrays
      */
-    static function decode(string $token):array {
+    static function decode(string $token): array {
+        if (!$token || $token === 'null') {
+            return [];
+        }
         $decodedToken = explode('.',base64_decode($token));
         return [
             'header' => (array) json_decode($decodedToken[0]),

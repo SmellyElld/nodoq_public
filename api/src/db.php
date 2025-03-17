@@ -17,7 +17,10 @@ class DB {
         $stmt -> execute($params);
         $return = [];
         $res = $stmt -> fetchAll();
-        if (count($res) === 1) {
+        if (count($res) <= 1) {
+            if (!isset($res[0])) {
+                $res[0] = [];
+            }
             $return = $cb($res[0]);
         } else {
             foreach ($res as $col) {

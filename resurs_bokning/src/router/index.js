@@ -111,16 +111,21 @@ const router = createRouter({
       name: 'ConfirmationExample',
       component: ConfirmationExample,
     },
+    {
+      path: '/test',
+      name: 'test',
+      component: () => import('@/views/TestView.vue')
+    }
   ],
 })
 
+/*
 router.beforeEach((to, from, next) => {
-  const user = JSON.parse(localStorage.getItem('user'));
   if (to.matched.some(record => record.meta.requiresAuth)) {
-    if (!user) {
-      next({ name: 'Login' });
-    } else if (to.meta.roles && !to.meta.roles.includes(user.role)) {
-      next({ name: 'Login' });
+    if (!currentUser.value) {
+      next('/login');
+    } else if (to.meta.roles && !to.meta.roles.includes(currentUser.role)) {
+      next('/login');
     } else {
       next();
     }
@@ -128,5 +133,6 @@ router.beforeEach((to, from, next) => {
     next();
   }
 });
+*/
 
 export default router

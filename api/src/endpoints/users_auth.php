@@ -1,6 +1,7 @@
 <?php
 declare (strict_types = 1);
 
+
 function login(){
     include_once 'src/jwt.php';
 
@@ -30,12 +31,12 @@ function login(){
         ['email' => $email]
     );
 
-    if (!$user['passwordHash']) {
-        ResponseError::badRequest('User not found');
+    if (!isset($user['passwordHash'])) {
+        ResponseError::badRequest('user or password incorrect');
     }
 
     if (!Validate::password($data['password'], $user['passwordHash'])) {
-        ResponseError::badRequest('password incorect');
+        ResponseError::badRequest('user or password incorrect');
     }
 
     $payload = [
@@ -43,6 +44,7 @@ function login(){
     ];
     $response = new stdClass();
     $response -> accessToken = JWT::encode($payload, Settings::JWT_ACCESS_EXPERATION_TIME);
+    $response -> refreshTokenExp = time() + Settings::JWT_REFRESH_EXPERATION_TIME;
     $response -> message = 'Login successful';
     
     $refreshToken = JWT::encode($payload, SETTINGS::JWT_REFRESH_EXPERATION_TIME);
@@ -53,9 +55,70 @@ function login(){
         ',
         ['refreshToken' => $refreshToken, 'userId' => $user['id']]
     )){
-        setcookie('refreshToken', $refreshToken, date('U') + Settings::JWT_REFRESH_EXPERATION_TIME, '', '', true, true);
+        setcookie('refreshToken', $refreshToken, date('U') + Settings::JWT_REFRESH_EXPERATION_TIME, '/', '', true, true);
         new Response($response, 200);
     };
+}
+
+function loginKiosk($args) {
+    Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
+
+    $request = new Request();
+    $data = $request -> getPostData();
+    $db = new DB();
+
+    //Validate
+    $pattern = [
+        'email' => [Validate::EMAIL, Validate::REQUIRED]
+    ];
+    $validatedData = Validate::inputArray($pattern, $data);
+    if (!$validatedData['ok']) {
+        ResponseError::badRequest('', $validatedData['validationFailures']);
+    }
+    $validatedData = $validatedData['export'];
+
+    $kioskUser = $db -> query(
+        'SELECT user_id, role
+        FROM users
+        WHERE email=:email',
+        function($row) {
+            return ['role' => $row['role'], 'id' => $row['user_id']];
+        },
+        ['email' => $validatedData['email']]
+    );
+
+    if ($kioskUser['role'] !== 'kiosk') {
+        ResponseError::forbidden('Not allowed to login to acount other than kiosk');
+    }
+
+    //JWT
+    $payload = [
+        'userId' => $kioskUser['id']
+    ];
+    $response = new stdClass();
+    $response -> accessToken = JWT::encode($payload, Settings::JWT_ACCESS_EXPERATION_TIME);
+    $response -> refreshTokenExp = time() + Settings::JWT_REFRESH_EXPERATION_TIME;
+    $response -> message = 'Kiosk login successful';
+    
+    $refreshToken = JWT::encode($payload, SETTINGS::JWT_REFRESH_EXPERATION_TIME);
+
+    if ($db -> try(
+        'UPDATE users
+        SET refresh_token = :refreshToken
+        WHERE user_id = :userId
+        ',
+        ['refreshToken' => $refreshToken, 'userId' => $kioskUser['id']]
+    )){
+        setcookie('refreshToken', $refreshToken, date('U') + Settings::JWT_REFRESH_EXPERATION_TIME, '/', '', true, true);
+    };
+    $db -> try(
+        'UPDATE users
+        SET refresh_token = null
+        WHERE user_id = :id',
+        ['id' => $args['user'] -> getId()]
+    );
+    
+    new Response($response);
 }
 
 function logout($args) {
