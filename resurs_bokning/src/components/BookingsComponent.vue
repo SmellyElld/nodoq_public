@@ -241,6 +241,28 @@ function startDrag(e, blockIndex) {
   }
 }
 
+// NEW: Updated getSnappedHeight prevents the extended block from overlapping another booking.
+// It limits the new height so that block.top + newHeight <= nextBlock.top - minGap.
+function getSnappedHeight(candidateTop, candidateHeight) {
+  const minTimePx = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
+  let nextStart = Infinity;
+  
+  // Find next block starting after candidateTop
+  bookingBlocks.value.forEach(block => {
+    if (block.top > candidateTop && block.top < nextStart) {
+      nextStart = block.top;
+    }
+  });
+  
+  if (nextStart < Infinity) {
+    // Limit newHeight so that the bottom is not pushed into the next booking,
+    // leaving at least minTimePx gap.
+    return Math.min(candidateHeight, nextStart - minTimePx - candidateTop);
+  }
+  return candidateHeight;
+}
+
+// UPDATED: startResize now snaps the new height using getSnappedHeight to prevent overlap.
 function startResize(e, blockIndex) {
   e.preventDefault();
   e.stopPropagation();
@@ -249,7 +271,6 @@ function startResize(e, blockIndex) {
   let startY = initialEvent.clientY;
   let startHeight = bookingBlocks.value[blockIndex].height;
 
-  // Hämta bookingInterval för den valda resursen
   const intervalHeight = parseTimeToMinutes(selectedResource.value.bookingInterval) * gridMinute;
 
   function doDrag(e) {
@@ -257,15 +278,15 @@ function startResize(e, blockIndex) {
     const rawHeight = startHeight + (event.clientY - startY);
     let newHeight = Math.round(rawHeight / intervalHeight) * intervalHeight;
 
-    // Begränsa höjden till min och max värden
     const minHeight = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
     const maxHeight = parseTimeToMinutes(selectedResource.value.BookingTimeMax) * gridMinute;
     newHeight = Math.max(newHeight, minHeight);
     newHeight = Math.min(newHeight, maxHeight);
-
-    // Begränsa höjden så att blocket inte går utanför containern
+    
     newHeight = Math.min(newHeight, containerRect.height - bookingBlocks.value[blockIndex].top);
-
+    // Snap new height so block.bottom does not intrude into next booking.
+    newHeight = getSnappedHeight(bookingBlocks.value[blockIndex].top, newHeight);
+    
     bookingBlocks.value[blockIndex].height = newHeight;
   }
 
