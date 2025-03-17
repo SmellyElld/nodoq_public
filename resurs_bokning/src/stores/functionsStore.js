@@ -17,9 +17,15 @@ export const useFunctionsStore = defineStore('functions', () => {
         return timeArr[0]*3600 + timeArr[1]*60 + timeArr[2];
     }
 
+    function validateEmail(email) {
+        const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        return regex.test(email);
+    }
+
     return {
         isValidISO8601WithTimezone,
         isValidTime,
         timeToSec,
+        validateEmail,
     };
 });
