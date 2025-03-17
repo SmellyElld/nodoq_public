@@ -1,0 +1,239 @@
+<mxfile host="Electron" modified="2025-03-17T07:35:35.974Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.2.5 Chrome/120.0.6099.109 Electron/28.1.0 Safari/537.36" etag="NPMMAny95t5P9Gz0TJIo" version="24.2.5" type="device">
+  <diagram id="C5RBs43oDa-KdzZeNtuy" name="Bokningar">
+    <mxGraphModel dx="3000" dy="1797" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="WIyWlLk6GJQsqaUBKTNV-0" />
+        <mxCell id="WIyWlLk6GJQsqaUBKTNV-1" parent="WIyWlLk6GJQsqaUBKTNV-0" />
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-0" target="2iTfMLG0Zfx6wLC4PpDO-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-0" value="Ny boking" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="200" y="40" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-2" target="2iTfMLG0Zfx6wLC4PpDO-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-6" value="Nej" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-5">
+          <mxGeometry x="-0.4" relative="1" as="geometry">
+            <mxPoint x="14" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="280" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-10" value="Ja" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-9">
+          <mxGeometry x="-0.1647" y="-2" relative="1" as="geometry">
+            <mxPoint x="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-2" value="bokning längre än bookingTimeMin" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="200" y="160" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-4" value="Fel, För kort" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="440" y="160" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-15" target="2iTfMLG0Zfx6wLC4PpDO-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-12" value="Nej" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-11">
+          <mxGeometry x="-0.4" relative="1" as="geometry">
+            <mxPoint x="14" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-15">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-14" value="Ja" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-13">
+          <mxGeometry x="-0.1647" y="-2" relative="1" as="geometry">
+            <mxPoint x="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-15" value="bokning kortare än bookingTimeMax" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="200" y="280" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-16" value="Fel, För lång" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="440" y="280" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-21" target="2iTfMLG0Zfx6wLC4PpDO-22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-18" value="Nej" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-17">
+          <mxGeometry x="-0.4" relative="1" as="geometry">
+            <mxPoint x="14" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-21">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="520" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-20" value="Ja" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-19">
+          <mxGeometry x="-0.1647" y="-2" relative="1" as="geometry">
+            <mxPoint x="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-21" value="bokning på obokad tid" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="200" y="400" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-22" value="Fel, redan bokad" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="440" y="400" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-27" target="2iTfMLG0Zfx6wLC4PpDO-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-24" value="Nej" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-23">
+          <mxGeometry x="-0.4" relative="1" as="geometry">
+            <mxPoint x="14" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-27">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1390" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-26" value="Ja" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-25">
+          <mxGeometry x="-0.1647" y="-2" relative="1" as="geometry">
+            <mxPoint x="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-27" value="" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="1310" y="380" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-28" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="1550" y="380" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-33">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="440" y="559.9999999999998" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-30" value="Nej" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-29">
+          <mxGeometry x="-0.4" relative="1" as="geometry">
+            <mxPoint x="14" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-33" target="2iTfMLG0Zfx6wLC4PpDO-41">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="640" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-32" value="Ja" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-31">
+          <mxGeometry x="-0.1647" y="-2" relative="1" as="geometry">
+            <mxPoint x="-13" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-33" value="bokningen längre bort än bookingTimeMin till en&amp;nbsp;&lt;div&gt;annan boking&lt;/div&gt;" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="200" y="520" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-47" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-35" target="2iTfMLG0Zfx6wLC4PpDO-41">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="640" />
+              <mxPoint x="280" y="640" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-48" value="Ja" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-47">
+          <mxGeometry x="-0.1007" y="-2" relative="1" as="geometry">
+            <mxPoint x="90" y="-18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-35" value="bokningen är&amp;nbsp;&lt;div&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;direkt före eller efter en annan&lt;/span&gt;&lt;/div&gt;" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="440" y="520" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-41" target="2iTfMLG0Zfx6wLC4PpDO-42">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-38" value="Nej" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-37">
+          <mxGeometry x="-0.4" relative="1" as="geometry">
+            <mxPoint x="14" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-41">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="800" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-40" value="Ja" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-39">
+          <mxGeometry x="-0.1647" y="-2" relative="1" as="geometry">
+            <mxPoint x="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-53" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-41">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="158.99999999999977" y="720" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-41" value="bokningen går inte över gränsen för bokningar" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="200" y="680" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-42" value="Fel, För många bokningar" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="440" y="680" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-43" value="Fel, bokning är för nära en annan" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="680" y="520" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="559.55" as="sourcePoint" />
+            <mxPoint x="680" y="559.5499999999997" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-45" value="Nej" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-44">
+          <mxGeometry x="-0.4" relative="1" as="geometry">
+            <mxPoint x="14" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-55" value="Bokingsgränsen är den totala mängden bokningar för en resurs under en vecka tillbaka" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="30" y="680" width="130" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-56" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-60" target="2iTfMLG0Zfx6wLC4PpDO-61">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-57" value="Nej" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-56">
+          <mxGeometry x="-0.4" relative="1" as="geometry">
+            <mxPoint x="14" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-58" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-60">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="920" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-59" value="Ja" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="2iTfMLG0Zfx6wLC4PpDO-58">
+          <mxGeometry x="-0.1647" y="-2" relative="1" as="geometry">
+            <mxPoint x="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-63" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-60" target="2iTfMLG0Zfx6wLC4PpDO-62">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-60" value="bokningen följer bokningsintervallet" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;fixedSize=1;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="200" y="800" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-61" value="Fel, följer inte bokningsintervallet" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="440" y="800" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-62" value="Bokningens totala tid måste vara delbart med bokningsintervallet.&lt;div&gt;Ex. 30min % 5 min = 0&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="30" y="800" width="130" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-64" value="Bokning bokad" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="200" y="920" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-67" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="WIyWlLk6GJQsqaUBKTNV-1" source="2iTfMLG0Zfx6wLC4PpDO-65" target="2iTfMLG0Zfx6wLC4PpDO-66">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-65" value="Användare eller resurs raderas" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="920" y="40" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2iTfMLG0Zfx6wLC4PpDO-66" value="Bokning(ar) med bortagen användare/ resurs tas bort" style="rounded=1;whiteSpace=wrap;html=1;arcSize=29;" vertex="1" parent="WIyWlLk6GJQsqaUBKTNV-1">
+          <mxGeometry x="920" y="160" width="160" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
