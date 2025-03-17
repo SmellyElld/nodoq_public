@@ -32,11 +32,11 @@ function login(){
     );
 
     if (!isset($user['passwordHash'])) {
-        ResponseError::badRequest('user or password incorect');
+        ResponseError::badRequest('user or password incorrect');
     }
 
     if (!Validate::password($data['password'], $user['passwordHash'])) {
-        ResponseError::badRequest('user or password incorect');
+        ResponseError::badRequest('user or password incorrect');
     }
 
     $payload = [
