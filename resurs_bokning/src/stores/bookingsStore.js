@@ -170,9 +170,22 @@ export const useBookingsStore = defineStore('bookings', () => {
         return true;
     }
 
+    function removeBooking(id) {
+        return new Promise((resolve, reject) => {
+            APIService.delete('bookings/' + id)
+                .then(() => {
+                    resolve('Bokning avbokad');
+                })
+                .catch((err) => {
+                    reject(err.msg);
+                });
+        });
+    }
+
     return {
         getBookings,
         newBooking,
         updateBooking,
+        removeBooking,
     };
 });
