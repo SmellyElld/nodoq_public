@@ -220,13 +220,10 @@ export default new (class APIService {
             })
                 .then((response) => {
                     if (response.ok) {
-                        return response.json();
+                        resolve(response.json());
                     } else {
                         response.json().then((data) => {reject(data)})
                     }
-                })
-                .then((data) => {
-                    resolve(data);
                 })
                 .catch((err) => {
                     reject(err);

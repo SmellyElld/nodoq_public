@@ -12,19 +12,6 @@ export const useAuthStore = defineStore('authStore', () => {
     });
     const router = useRouter();
 
-    router.beforeEach((to, from, next) => {
-        if (!(from.fullPath === '/login' || to.fullPath === '/login')) {
-            if (tokenExp.value.refresh * 1000 < Date.now() || currentUser.value === null) {
-                next('/login');
-            } else {
-                next();
-            }
-        } else {
-            next();
-        }
-    });
-
-
     function login(email, password) {
         return new Promise((resolve, reject) => {
             APIService.login(email, password)
@@ -32,19 +19,16 @@ export const useAuthStore = defineStore('authStore', () => {
                     localStorage.setItem('accessToken', data.accessToken);
                     let accessTokenPayload = JSON.parse(atob(data.accessToken).split('.')[1]);
                     let userId = accessTokenPayload.userId;
-                    /*let expiresIn = accessTokenPayload.exp - accessTokenPayload.iat;
-                    setTimeout(() => {
-                        APIService.refreshToken();
-                    }, expiresIn * 1000);*/
                     setTimeout(() => {
                         router.push('/login');
                     }, (data.refreshTokenExp - accessTokenPayload.iat) * 1000);
                     tokenExp.value.refresh = data.refreshTokenExp;
                     tokenExp.value.access = accessTokenPayload.exp;
 
-                    useUserStore().getUserById(userId)
+                    useUserStore().getUsers(userId)
                         .then((user) => {
                             currentUser.value = user;
+                            localStorage.setItem('user', JSON.stringify({'id': userId, 'tokenExp': tokenExp.value}));
                             resolve(user);
                         })
                         .catch(() => {
@@ -52,8 +36,7 @@ export const useAuthStore = defineStore('authStore', () => {
                         });
                 })
                 .catch((err) => {
-                    console.log(err);
-                    if (err.status === 400) {
+                    if (err.msg.toLowerCase() === 'user or password incorrect') {
                         reject('Mejl eller lösenord är fel');
                     } else {
                         reject('Något gick fel');
@@ -68,7 +51,8 @@ export const useAuthStore = defineStore('authStore', () => {
                 .then(() => {
                     currentUser.value = null;
                     localStorage.removeItem('accessToken');
-                    router.push('/login');
+                    localStorage.removeItem('user');
+                    router.replace('/login');
                     resolve();
                 })
                 .catch(() => {
