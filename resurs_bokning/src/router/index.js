@@ -111,6 +111,11 @@ const router = createRouter({
       name: 'ConfirmationExample',
       component: ConfirmationExample,
     },
+    {
+      path: '/test',
+      name: 'test',
+      component: () => import('@/views/TestView.vue')
+    }
   ],
 })
 
