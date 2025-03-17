@@ -91,6 +91,9 @@ function onDayClick(date) {
   padding: 20px;
   font-family: 'Inter', sans-serif;
   color: #333;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .calendar-nav {
@@ -98,15 +101,24 @@ function onDayClick(date) {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
 }
 
 .nav-button {
   padding: 10px 20px;
-  background-color: #f8f9fa;
+  background-color: #3b82f6;
+  color: white;
   border: none;
   border-radius: 8px;
   font-size: 1rem;
   cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.nav-button:hover {
+  background-color: #2563eb;
 }
 
 .weekdays {
@@ -115,11 +127,11 @@ function onDayClick(date) {
   font-weight: bold;
   text-align: center;
   margin-bottom: 10px;
+  color: #4b5563;
 }
 
 .weekday {
-  padding: 5px;
-  color: #2c3e50;
+  padding: 10px;
 }
 
 .calendar-grid {
@@ -135,40 +147,18 @@ function onDayClick(date) {
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   cursor: pointer;
-  transition: background-color 0.3s ease;
+  transition: background-color 0.3s ease, transform 0.2s ease;
 }
 
 .day:hover {
   background-color: #f0f4f8;
+  transform: translateY(-2px);
 }
 
 .day.selected {
-  background-color: #d1d5db;
-  color: #000;
-  font-weight: bold;
-}
-
-.day-details {
-  padding: 20px;
-  background-color: #f8f9fa;
-  border-radius: 8px;
-}
-
-.book-btn {
-  padding: 10px 20px;
   background-color: #3b82f6;
   color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 1.2rem;
-  cursor: pointer;
-  display: block;
-  margin: 20px auto;
-}
-
-.book-btn:disabled {
-  background-color: #ccc;
-  cursor: not-allowed;
+  font-weight: bold;
 }
 
 .day.empty {

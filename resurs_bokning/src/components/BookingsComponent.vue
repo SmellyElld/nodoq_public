@@ -42,22 +42,15 @@
 
 <script setup>
 import { computed, ref, watch, onMounted } from "vue";
+import dummyData from '@/assets/dummyData.json';
 
-const resources = ref([
-  { id: 2, name: "bastu", description: "Ät veden!", price: 15.1, BookingTimeMin: "00:30:00", BookingTimeMax: "03:00:00", bookingInterval: "00:15:00", maxBookings: 1, color: "" },
-  { id: 3, name: "bastu", description: "Ät veden!", price: 15.1, BookingTimeMin: "00:30:00", BookingTimeMax: "03:00:00", bookingInterval: "00:15:00", maxBookings: 1, color: "" },
-  { id: 4, name: "yep", description: "sup", price: 15.1, BookingTimeMin: "01:00:00", BookingTimeMax: "03:00:00", bookingInterval: "00:15:00", maxBookings: 4, color: "" },
-  { id: 7, name: "Vedhus", description: "Ät veden!", price: 15.1, BookingTimeMin: "00:30:00", BookingTimeMax: "03:00:00", bookingInterval: "00:15:00", maxBookings: null, color: "" }
-]);
+const resources = ref([]);
+const bookings = ref([]);
 
-const bookings = ref([
-  {
-    id: 1,
-    resourceId: 2,
-    startTime: "2023-10-01T10:00:00Z",
-    endTime: "2023-10-01T12:00:00Z"
-  }
-]);
+onMounted(() => {
+  resources.value = dummyData.resources;
+  bookings.value = dummyData.bookings;
+});
 
 const props = defineProps({
   selectedDate: { type: String, required: true }
