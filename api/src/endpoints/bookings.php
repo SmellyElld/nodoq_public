@@ -127,6 +127,9 @@ function getBookings($args) {
 
     $response = $db -> query($sqlSelect . ' ' . $sqlWhere, 
         function ($row) {
+            if (count($row) < 1) {
+                return [];
+            }
             return [
                 'id' => $row['booking_id'],
                 'resourceId' => $row['resource_id'],
