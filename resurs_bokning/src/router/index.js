@@ -90,10 +90,11 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['administrator'] }
     },
     {
-      path: '/BookingsOversight/:id',
+      path: '/BookingsOversight',  // Removed the ":id" parameter
       name: 'BookingsOversight',
       component: BookingsOversightView,
-      props: true // Skickar parametern som prop till komponenten
+      // Remove props: true since no param is needed
+      meta: { requiresAuth: true, roles: ['administrator'] }
     },
     {
       path: '/NewResource',

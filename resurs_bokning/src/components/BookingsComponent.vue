@@ -64,7 +64,7 @@ const props = defineProps({
 
 const nextDayDate = ref(new Date(new Date(props.selectedDate).setDate(new Date(props.selectedDate).getDate() + 1)));
 const selectedSlots = ref([]);
-const selectedResource = ref(resources.value[0]);
+const selectedResource = ref(resources.value[0] || {});
 
 const timeSlots = Array.from({ length: 24 }, (_, i) => `${i.toString().padStart(2, '0')}:00`);
 
@@ -112,19 +112,16 @@ function isBookingAllowed(newBlock) {
   const minGap = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
 
   for (const block of bookingBlocks.value) {
-    // Kontrollera om det nya blocket är för nära ett befintligt block
     if (
       (newBlock.top >= block.top - minGap && newBlock.top < block.top + block.height) ||
       (newBlock.top + newBlock.height > block.top && newBlock.top + newBlock.height <= block.top + block.height + minGap)
     ) {
-      return false; // Otillåtet mellanrum
+      return false;
     }
   }
-  return true; // Tillåtet
+  return true;
 }
 
-// UPDATED: getSnappedTop now only snaps when there is an extra gap (greater than 0 but less than minTimePx)
-// and does not modify candidate if it's directly adjacent to another booking.
 function getSnappedTop(candidate, blockHeight = gridHeight) {
   const minTimePx = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
   let prevEnd = 0;
@@ -140,11 +137,9 @@ function getSnappedTop(candidate, blockHeight = gridHeight) {
     }
   });
   
-  // Snap upward if gap after previous block is > 0 but less than minTimePx.
   if (prevEnd > 0 && (candidate - prevEnd) > 0 && (candidate - prevEnd) < minTimePx) {
     candidate = prevEnd;
   }
-  // Snap downward if gap before next block is > 0 but less than minTimePx.
   if (nextStart < Infinity && ((nextStart - (candidate + blockHeight)) > 0) && 
       ((nextStart - (candidate + blockHeight)) < minTimePx)) {
     candidate = nextStart - minTimePx - blockHeight;
@@ -152,7 +147,6 @@ function getSnappedTop(candidate, blockHeight = gridHeight) {
   return candidate;
 }
 
-// Use the updated getSnappedTop in createNewBlock and createNewBlockFromPointer
 function createNewBlock(e) {
   const containerRect = bookingContainer.value.getBoundingClientRect();
   const candidateTop = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
@@ -181,7 +175,6 @@ function createNewBlockFromPointer(e) {
   }
 }
 
-// When dragging, use the block's current height.
 function snapDrag(blockIndex) {
   let block = bookingBlocks.value[blockIndex];
   block.top = getSnappedTop(block.top, block.height);
@@ -200,10 +193,8 @@ function startDrag(e, blockIndex) {
     newTop = Math.max(newTop, 0);
     newTop = Math.min(newTop, containerRect.height - block.height);
 
-    // Temporärt uppdatera blockets position för att kontrollera överlappning
     const tempBlock = { ...block, top: newTop };
 
-    // Kontrollera om det temporära blocket överlappar med andra block
     let isOverlap = false;
     for (let i = 0; i < bookingBlocks.value.length; i++) {
       if (i !== blockIndex && isOverlapping(tempBlock, bookingBlocks.value[i])) {
@@ -212,7 +203,6 @@ function startDrag(e, blockIndex) {
       }
     }
 
-    // Om det inte finns någon överlappning, uppdatera blockets position
     if (!isOverlap) {
       block.top = newTop;
     }
@@ -240,13 +230,10 @@ function startDrag(e, blockIndex) {
   }
 }
 
-// NEW: Updated getSnappedHeight prevents the extended block from overlapping another booking.
-// It limits the new height so that block.top + newHeight <= nextBlock.top - minGap.
 function getSnappedHeight(candidateTop, candidateHeight) {
   const minTimePx = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
   let nextStart = Infinity;
   
-  // Find next block starting after candidateTop
   bookingBlocks.value.forEach(block => {
     if (block.top > candidateTop && block.top < nextStart) {
       nextStart = block.top;
@@ -254,14 +241,11 @@ function getSnappedHeight(candidateTop, candidateHeight) {
   });
   
   if (nextStart < Infinity) {
-    // Limit newHeight so that the bottom is not pushed into the next booking,
-    // leaving at least minTimePx gap.
     return Math.min(candidateHeight, nextStart - minTimePx - candidateTop);
   }
   return candidateHeight;
 }
 
-// UPDATED: startResize now snaps the new height using getSnappedHeight to prevent overlap.
 function startResize(e, blockIndex) {
   e.preventDefault();
   e.stopPropagation();
@@ -283,7 +267,6 @@ function startResize(e, blockIndex) {
     newHeight = Math.min(newHeight, maxHeight);
     
     newHeight = Math.min(newHeight, containerRect.height - bookingBlocks.value[blockIndex].top);
-    // Snap new height so block.bottom does not intrude into next booking.
     newHeight = getSnappedHeight(bookingBlocks.value[blockIndex].top, newHeight);
     
     bookingBlocks.value[blockIndex].height = newHeight;
@@ -352,6 +335,24 @@ onMounted(() => {
   updateContainerWidth();
 });
 
+// Replace the old helper with formatISOWithTimezone to output "yyyy-mm-ddThh:mm:ss+hh:mm"
+function formatISOWithTimezone(date) {
+  const pad = (num) => String(num).padStart(2, '0');
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1);
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
+  // getTimezoneOffset returns the offset in minutes relative to UTC.
+  const offset = -date.getTimezoneOffset(); 
+  const sign = offset >= 0 ? '+' : '-';
+  const offsetHours = pad(Math.floor(Math.abs(offset) / 60));
+  const offsetMinutes = pad(Math.abs(offset) % 60);
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${offsetHours}:${offsetMinutes}`;
+}
+
+// Update handleBooking to use the new helper:
 async function handleBooking() {
   if (bookingBlocks.value.length === 0) {
     console.log("Inga bokningar skapade");
@@ -367,11 +368,13 @@ async function handleBooking() {
   for (const block of bookingBlocks.value) {
     const startTimeStr = formatTime(block.top / gridMinute);
     const endTimeStr = formatTime((block.top + block.height) / gridMinute);
-    // Instead of creating Date objects, directly build the string:
+    // Create Date objects using the selected date and time strings
+    const startDate = new Date(`${props.selectedDate}T${startTimeStr}:00`);
+    const endDate = new Date(`${props.selectedDate}T${endTimeStr}:00`);
     const newBooking = {
       resourceId: resource.id,
-      dateFrom: `${props.selectedDate}T${startTimeStr}:00Z`,
-      dateTo: `${props.selectedDate}T${endTimeStr}:00Z`
+      dateFrom: formatISOWithTimezone(startDate),
+      dateTo: formatISOWithTimezone(endDate)
     };
     try {
       await APIService.post('bookings', newBooking);
@@ -480,7 +483,7 @@ watch(bookingBlocks, newVal => {
   text-align: center;
   font-weight: bold;
   color: white;
-  pointer-events: none;
+  pointer-events: none; /* Added missing value */
   user-select: none;
 }
 .resize-handle {
