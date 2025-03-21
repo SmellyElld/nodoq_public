@@ -23,6 +23,15 @@
         </span>
         <div class="time-line"></div>
       </div>
+      <!-- Render others' bookings -->
+      <div v-for="(booking, index) in othersBookings" 
+           :key="'others-block-' + index" class="booking-block others-booking"
+           :style="{ top: calculateTopPosition(booking) + 'px', height: calculateHeight(booking) + 'px', width: containerWidth + 'px' }">
+        <div class="block-label">
+          {{ formatTime(calculateTopPosition(booking) / gridMinute) + " - " + formatTime((calculateTopPosition(booking) + calculateHeight(booking)) / gridMinute) }}
+        </div>
+      </div>
+      <!-- Render user's bookings -->
       <div v-for="(block, index) in bookingBlocks" 
            :key="'block-' + index" class="booking-block"
            :style="{ top: block.top + 'px', left: block.left + 'px', height: block.height + 'px', width: containerWidth + 'px' }"
@@ -46,6 +55,7 @@ import APIService from '@/services/APIService';
 
 const resources = ref([]);
 const bookings = ref([]);
+const currentUserId = ref(1); // Assume current user id is 1
 
 onMounted(async () => {
   try {
@@ -152,7 +162,7 @@ function createNewBlock(e) {
   const candidateTop = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
   const snappedTop = getSnappedTop(candidateTop);
   const width = containerRect.width;
-  const newBlock = { top: snappedTop, left: 0, width, height: gridHeight };
+  const newBlock = { top: snappedTop, left: 0, width, height: gridMinute * 30 };
 
   if (isBookingAllowed(newBlock)) {
     bookingBlocks.value.push(newBlock);
@@ -166,7 +176,7 @@ function createNewBlockFromPointer(e) {
   const candidateTop = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
   const snappedTop = getSnappedTop(candidateTop);
   const width = containerRect.width;
-  const newBlock = { top: snappedTop, left: 0, width, height: gridHeight };
+  const newBlock = { top: snappedTop, left: 0, width, height: gridMinute * 30 };
 
   if (isBookingAllowed(newBlock)) {
     bookingBlocks.value.push(newBlock);
@@ -240,10 +250,11 @@ function getSnappedHeight(candidateTop, candidateHeight) {
     }
   });
   
+  let availableHeight = candidateHeight;
   if (nextStart < Infinity) {
-    return Math.min(candidateHeight, nextStart - minTimePx - candidateTop);
+    availableHeight = Math.min(candidateHeight, nextStart - minTimePx - candidateTop);
   }
-  return candidateHeight;
+  return Math.max(availableHeight, minTimePx);
 }
 
 function startResize(e, blockIndex) {
@@ -374,7 +385,8 @@ async function handleBooking() {
     const newBooking = {
       resourceId: resource.id,
       dateFrom: formatISOWithTimezone(startDate),
-      dateTo: formatISOWithTimezone(endDate)
+      dateTo: formatISOWithTimezone(endDate),
+      price: resource.price  // <-- Added missing property
     };
     try {
       await APIService.post('bookings', newBooking);
@@ -384,6 +396,33 @@ async function handleBooking() {
     }
   }
   bookingBlocks.value = [];
+}
+
+// Create computed for others' bookings from the API-loaded bookings
+const othersBookings = computed(() => {
+  const selectedDate = new Date(props.selectedDate);
+  return bookings.value.filter(booking => {
+    const bookingDate = new Date(booking.dateFrom);
+    return (
+      bookingDate.getFullYear() === selectedDate.getFullYear() &&
+      bookingDate.getMonth() === selectedDate.getMonth() &&
+      bookingDate.getDate() === selectedDate.getDate() &&
+      booking.userId !== currentUserId.value &&
+      booking.resourceId === selectedResource.value.id
+    );
+  });
+});
+
+// Functions to compute position and height for bookings from API
+function calculateTopPosition(booking) {
+  const timePart = booking.dateFrom.split(' ')[1];
+  const [hour, minute] = timePart.split(':').map(Number);
+  return (hour * 60 + minute) / 60 * gridHeight;
+}
+
+function calculateHeight(booking) {
+  const diffMinutes = (new Date(booking.dateTo) - new Date(booking.dateFrom)) / 60000;
+  return diffMinutes / 60 * gridHeight;
 }
 
 watch(bookingBlocks, newVal => {
@@ -403,12 +442,14 @@ watch(bookingBlocks, newVal => {
   margin: 0;
   box-sizing: border-box;
 }
+
 .toggle-container {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
   margin-bottom: 5px;
 }
+
 .snap-toggle {
   padding: 5px 10px;
   background-color: #e0f7fa;
@@ -419,6 +460,7 @@ watch(bookingBlocks, newVal => {
   color: #006064;
   font-weight: bold;
 }
+
 .booking-create {
   padding: 5px 10px;
   background-color: #ffe0b2;
@@ -429,6 +471,7 @@ watch(bookingBlocks, newVal => {
   color: #6d4c41;
   font-weight: bold;
 }
+
 .booking-container {
   position: relative;
   border: 2px solid #ccc;
@@ -439,6 +482,7 @@ watch(bookingBlocks, newVal => {
   box-sizing: border-box;
   touch-action: manipulation;
 }
+
 .time-slot {
   position: relative;
   height: 40px; /* Varje tidslucka representerar 1 timme */
@@ -447,6 +491,7 @@ watch(bookingBlocks, newVal => {
   padding: 0 5px;
   box-sizing: border-box;
 }
+
 .time-label {
   position: absolute;
   left: 0;
@@ -456,12 +501,14 @@ watch(bookingBlocks, newVal => {
   color: #0056b3;
   box-sizing: border-box;
 }
+
 .time-line {
   width: calc(100% - 60px);
   border-bottom: 2px solid #0056b3;
   opacity: 0.7;
   box-sizing: border-box;
 }
+
 .booking-block {
   position: absolute;
   background: rgba(0, 123, 255, 0.8);
@@ -474,6 +521,17 @@ watch(bookingBlocks, newVal => {
   box-sizing: border-box;
   touch-action: manipulation;
 }
+
+.booking-block.others-booking {
+  background: rgba(128, 128, 128, 0.5) !important; /* Gråmarkerad bakgrund */
+  border: 2px solid #666 !important; /* Grå kant */
+  cursor: not-allowed !important; /* Förhindra att användaren kan interagera */
+}
+
+.booking-block.others-booking .block-label {
+  color: #333 !important; /* Mörkare text för bättre läsbarhet */
+}
+
 .block-label {
   position: absolute;
   top: 50%;
@@ -486,6 +544,7 @@ watch(bookingBlocks, newVal => {
   pointer-events: none; /* Added missing value */
   user-select: none;
 }
+
 .resize-handle {
   width: 100%;
   height: 10px;
@@ -495,11 +554,13 @@ watch(bookingBlocks, newVal => {
   bottom: 0;
   touch-action: manipulation;
 }
+
 .resource-selector {
   margin-top: 10px;
   display: flex;
   justify-content: center;
 }
+
 .resource-dropdown {
   background: #fff;
   border: 2px solid #ff7b00;
@@ -508,6 +569,7 @@ watch(bookingBlocks, newVal => {
   font-weight: bold;
   font-size: 14px;
 }
+
 .booking-button {
   background: #28a745;
   color: white;
@@ -518,43 +580,47 @@ watch(bookingBlocks, newVal => {
   margin-top: 20px;
   cursor: pointer;
 }
+
 .booking-button:hover {
   background: #218838;
 }
+
 @media (max-width: 600px) {
   .booking-grid {
     padding: 5px;
   }
+
   .booking-container {
     padding-left: 5px;
   }
 
   .time-slot {
-  position: relative;
-  height: 80px; /* 1 timme */
-  display: flex;
-  align-items: flex-start; /* Ändrat från "center" */
-  padding: 0 5px;
-  box-sizing: border-box;
-}
+    position: relative;
+    height: 80px; /* 1 timme */
+    display: flex;
+    align-items: flex-start; /* Ändrat från "center" */
+    padding: 0 5px;
+    box-sizing: border-box;
+  }
 
-.time-label {
-  position: absolute;
-  left: 0;
-  width: 60px;
-  text-align: right;
-  font-weight: bold;
-  color: #0056b3;
-  top: -8px; /* Justera positionen så att texten hamnar OVANFÖR strecket */
-}
+  .time-label {
+    position: absolute;
+    left: 0;
+    width: 60px;
+    text-align: right;
+    font-weight: bold;
+    color: #0056b3;
+    top: -8px; /* Justera positionen så att texten hamnar OVANFÖR strecket */
+  }
 
-.time-line {
-  width: calc(100% - 60px);
-  border-bottom: 2px solid #0056b3;
-  position: absolute;
-  bottom: 0; /* Strecket hamnar LÄNGST NER i tidsluckan */
-  opacity: 0.7;
-}
+  .time-line {
+    width: calc(100% - 60px);
+    border-bottom: 2px solid #0056b3;
+    position: absolute;
+    bottom: 0; /* Strecket hamnar LÄNGST NER i tidsluckan */
+    opacity: 0.7;
+  }
+
   .booking-block {
     width: calc(100% - 5px);
   }
