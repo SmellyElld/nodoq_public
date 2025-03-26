@@ -1,9 +1,11 @@
 import APIService from '@/services/APIService';
 import { defineStore } from 'pinia';
 import { useFunctionsStore } from './functionsStore';
+import { ref } from 'vue';
 
 export const useBookingsStore = defineStore('bookings', () => {
     const funcs = useFunctionsStore();
+    const loadedBookings = ref([]);
 
     function getBookings(id = '', dateFrom = '', dateTo = '', resourceId = '', userId = '') {
         return new Promise((resolve, reject) => {
@@ -25,6 +27,7 @@ export const useBookingsStore = defineStore('bookings', () => {
                 APIService.get('bookings', {'dateFrom': dateFrom, 'dateTo': dateTo, 'resourceId': resourceId, 'userId': userId})
                     .then((data) => {
                         resolve(data);
+                        loadedBookings.value = data;
                     })
                     .catch((data) => {
                         reject(data.msg);
@@ -187,5 +190,6 @@ export const useBookingsStore = defineStore('bookings', () => {
         newBooking,
         updateBooking,
         removeBooking,
+        loadedBookings
     };
 });
