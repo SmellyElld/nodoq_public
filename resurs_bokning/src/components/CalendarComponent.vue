@@ -1,192 +1,341 @@
 <script setup>
-import { ref, computed, defineProps, defineEmits } from 'vue';
-
-const currentMonth = ref(new Date().getMonth());
-const currentYear = ref(new Date().getFullYear());
+import { useBookingsStore } from '@/stores/bookingsStore';
+import { useFunctionsStore } from '@/stores/functionsStore';
+import { useResourcesStore } from '@/stores/resourcesStore';
+import { ref, computed, defineProps, defineEmits, watch } from 'vue';
 
 const props = defineProps({
-  selectedDate: {
-    type: String,
-    required: true
-  }
+    selectedDate: {
+        type: String,
+        required: true
+    }
 });
-const emit = defineEmits(['dateSelected']);
+
+const currentMonth = ref(new Date(props.selectedDate).getMonth());
+const currentYear = ref(new Date(props.selectedDate).getFullYear());
+const bookingsStore = useBookingsStore();
+const funcs = useFunctionsStore();
+const user = computed(() => {
+    return JSON.parse(localStorage.getItem('user'));
+});
+const calenderFromDate = ref();
+const calenderToDate = ref();
+
+const emit = defineEmits(['dateSelected', 'bookingIds']);
+const bookings = ref([]);
+const resourceColors = ref([]);
 
 const calendarDays = computed(() => {
-  const days = [];
-  const firstDay = new Date(currentYear.value, currentMonth.value, 1);
-  const lastDay = new Date(currentYear.value, currentMonth.value + 1, 0).getDate();
-  const startWeekDay = firstDay.getDay();
-  const adjustedStart = startWeekDay === 0 ? 6 : startWeekDay - 1;
+    const calenderLength = 6*7;
+    const days = [];
+    const firstDay = new Date(currentYear.value, currentMonth.value, 1);
+    const lastDay = new Date(currentYear.value, currentMonth.value + 1, 0);
+    const lastDayPrevMonth = new Date(currentYear.value, currentMonth.value, 0);
 
-  for (let i = 0; i < adjustedStart; i++) {
-    days.push(null);
-  }
+    const startWeekDay = firstDay.getDay();
+    const adjustedStart = startWeekDay === 0 ? 6 : startWeekDay - 1;
+    console.log(firstDay, adjustedStart);
 
-  for (let day = 1; day <= lastDay; day++) {
-    const dayStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    days.push({ day, date: dayStr });
-  }
+    
+    for (let i = adjustedStart - 1; i >= 0; i--) {
+        const day = lastDayPrevMonth.getDate() - i;
+        const prevDate = new Date(currentYear.value, currentMonth.value - 1, day);
+        const dayStr = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}-${String(prevDate.getDate()).padStart(2, '0')}`;
+        days.push({day, date: dayStr, type: 'prev'});
+    }
 
-  return days;
+    for (let day = 1; day <= lastDay.getDate(); day++) {
+        const dayStr = `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        days.push({ day, date: dayStr, type: 'current'});
+    }
+
+    const prevDaysLength = days.length;
+    for (let i = prevDaysLength; i < calenderLength; i++) {
+        const day = i - prevDaysLength + 1;
+        const nextDate = new Date(currentYear.value, currentMonth.value + 1, day);
+        const dayStr = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`;
+        days.push({ day, date: dayStr, type: 'next'});
+    }
+    return days;
 });
 
 const weekDays = computed(() => ['Mån', 'Tis', 'Ons', 'Tors', 'Fre', 'Lör', 'Sön']);
 
+watch([calendarDays], () => {
+    calenderFromDate.value = new Date(calendarDays.value[0].date);
+    calenderToDate.value = new Date(calendarDays.value[calendarDays.value.length - 1].date);        
+    getBookings()
+}, {immediate: true});
+
+watch([props, bookings], () => {
+    console.log('Selected date: ', props.selectedDate);
+    console.log('Bookings on selected date:', bookings.value[props.selectedDate]);
+    let ids = bookings.value[props.selectedDate]?.reduce((ids, booking) => {
+        if ('id' in booking) {
+            ids.push(booking.id);
+        }
+        return ids
+    }, []);
+    ids = ids == undefined ? [] : ids
+    console.log(ids);
+    emit('bookingIds', ids);
+});
+
+function getBookings() {
+    bookingsStore.getBookings('', funcs.getIso8601(calenderFromDate.value), funcs.getIso8601(calenderToDate.value), '', user.value.id)
+        .then((data) => {
+            bookings.value = data.reduce((bookingsArr, booking) => {
+                const dateFrom = new Date(booking.dateFrom);
+                const dateTo = new Date(booking.dateTo);
+                dateFrom.setHours(0,0,0);
+                dateTo.setHours(0,0,0);
+                const length = Math.floor((dateTo.getTime() - dateFrom.getTime()) / 86400000) + 1;
+
+                let date = new Date(dateFrom);
+                const position = date.toLocaleDateString() in bookingsArr ? bookingsArr[date.toLocaleDateString()].length : 0;
+                for (let i=1; i <= length; i++) {
+                    let type
+                    if (length <= 1) {
+                        type = 'alone';
+                    } else if (i === 1) {
+                        type = 'first';
+                    } else if (i > 1 && i < length){
+                        type = 'middle';
+                    } else {
+                        type = 'last';
+                    }
+
+                    if (!(date.toLocaleDateString() in bookingsArr)) {
+                        bookingsArr[date.toLocaleDateString()] = [];
+                        for (let it = 0; it < position; it++) {
+                            bookingsArr[date.toLocaleDateString()].push({})
+                        }
+                    }
+                    bookingsArr[date.toLocaleDateString()].push({...booking, date: date, type: type});
+                    date.setDate(date.getDate() + 1);
+                }
+                return bookingsArr;
+            }, {});
+        });
+        useResourcesStore().getResources()
+            .then((data) => {
+                resourceColors.value = data.reduce((resources, resource) => {
+                    resources[resource.id] = resource.color;
+                    return resources;
+                }, {});
+            });
+}
+
+
 function changeMonth(direction) {
-  if (direction === 'prev') {
-    if (currentMonth.value === 0) {
-      currentMonth.value = 11;
-      currentYear.value -= 1;
+    if (direction === 'prev') {
+            if (currentMonth.value === 0) {
+                currentMonth.value = 11;
+                currentYear.value -= 1;
+            } else {
+                currentMonth.value -= 1;
+            }
     } else {
-      currentMonth.value -= 1;
+        if (currentMonth.value === 11) {
+            currentMonth.value = 0;
+            currentYear.value += 1;
+        } else {
+            currentMonth.value += 1;
+        }
     }
-  } else {
-    if (currentMonth.value === 11) {
-      currentMonth.value = 0;
-      currentYear.value += 1;
-    } else {
-      currentMonth.value += 1;
-    }
-  }
 }
 
 function onDayClick(date) {
-  emit('dateSelected', date);
+    emit('dateSelected', date);
 }
 </script>
 
 <template>
-  <div class="user-bookings-page">
-    <div class="calendar-nav">
-      <button class="nav-button" @click="changeMonth('prev')">&lt;</button>
-      <h2>{{ new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' }) }}</h2>
-      <button class="nav-button" @click="changeMonth('next')">&gt;</button>
-    </div>
+    <div class="user-bookings-page">
+        <div class="calendar-nav">
+            <button class="nav-button" @click="changeMonth('prev')">&lt;</button>
+            <h2>{{ new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' }) }}</h2>
+            <button class="nav-button" @click="changeMonth('next')">&gt;</button>
+        </div>
 
     <div class="weekdays">
-      <div v-for="day in weekDays" :key="day" class="weekday">
-        {{ day }}
-      </div>
+        <div v-for="day in weekDays" :key="day" class="weekday">
+            {{ day }}
+        </div>
     </div>
 
-    <div class="calendar-grid">
-      <div 
-        v-for="(day, index) in calendarDays" 
-        :key="day ? day.date : `empty-${index}`"
-        class="day" 
-        :class="{ selected: props.selectedDate === day?.date, empty: !day }"
-        @click="day && onDayClick(day.date)"
-      >
-        {{ day?.day || '' }}
-      </div>
+        <div class="calendar-grid">
+            <div 
+                v-for="(day, index) in calendarDays" 
+                :key="day ? day.date : `empty-${index}`"
+                class="day" 
+                :class="{ selected: props.selectedDate === day?.date, currentMonth: day.type === 'current' }"
+                @click="() => {
+                    if (day.type !== 'current') {
+                        changeMonth(day.type);
+                    }
+                    onDayClick(day.date);
+                }"
+            >
+                {{ day?.day || '' }}
+                <div 
+                    v-for="booking in bookings[day.date]"
+                    :key="booking"
+                    :class = "[
+                        'booking',
+                        'resourceId' in booking ? 'placeholder' : '',
+                        booking.type
+                    ]"
+                    :style="{
+                        backgroundColor: resourceColors[booking.resourceId],
+                    }"
+                ></div>
+            </div>
+        </div>
     </div>
-  </div>
 </template>
 
 <style scoped>
 .user-bookings-page {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 20px;
-  font-family: 'Inter', sans-serif;
-  color: #333;
-  background-color: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    padding: 20px;
+    font-family: 'Inter', sans-serif;
+    color: #333;
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    box-sizing: content-box;
 }
 
 .calendar-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding: 10px;
-  background-color: #f8f9fa;
-  border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 10px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
 }
 
 .nav-button {
-  padding: 10px 20px;
-  background-color: #3b82f6;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
+    padding: 10px 20px;
+    background-color: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
 }
 
 .nav-button:hover {
-  background-color: #2563eb;
+    background-color: #2563eb;
 }
 
 .weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  font-weight: bold;
-  text-align: center;
-  margin-bottom: 10px;
-  color: #4b5563;
+    display: grid;
+    box-sizing: border-box;
+    grid-template-columns: repeat(7, calc(100%/7 - 5px));
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 10px;
+    color: #4b5563;
 }
 
 .weekday {
-  padding: 10px;
+    padding: 10px;
 }
 
 .calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 10px;
-  margin-bottom: 30px;
+    display: grid;
+    box-sizing: border-box;
+    grid-template-columns: repeat(7, calc(100%/7 - 5px));
+    grid-template-rows: repeat(6, 4rem);
+    gap: 10px;
+    margin-bottom: 30px;
 }
 
 .day {
-  padding: 15px;
-  text-align: center;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
+    padding: 8px;
+    text-align: center;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
 }
 
 .day:hover {
-  background-color: #f0f4f8;
-  transform: translateY(-2px);
+    background-color: #f0f4f8;
+}
+
+.day:not(.currentMonth) {
+    background-color: #dbdddf;
 }
 
 .day.selected {
-  background-color: #3b82f6;
-  color: white;
-  font-weight: bold;
+    background-color: #3b82f6;
+    color: white;
+    font-weight: bold;
 }
 
-.day.empty {
-  background: transparent;
-  border: none;
-  cursor: default;
+.booking{
+    width: 100%;
+    height: 5px;
+    border-radius: 7px;
+    margin-bottom: 2px;
 }
+
+.booking.first {
+    width: 200%;
+}
+.booking.last {
+    width: 200%;
+    margin-left: -100%;
+}
+.booking.middle {
+    width: 300%;
+    margin-left: -100%;
+}
+
+/*Ignore bookings on edge of new week*/
+.day:nth-child(7n) .booking.middle {
+    width: 200%;
+    margin-left: -100%;
+}
+.day:nth-child(7n) .booking.first {
+    width: 100%;
+}
+.day:nth-child(7n-6) .booking.last {
+    width: 100%;
+    margin-left: 0;
+}
+.day:nth-child(7n-6) .booking.middle {
+    width: 200%;
+    margin-right: -100%;
+    margin-left: 0;
+}
+
+
 
 @media (max-width: 600px) {
-  .user-bookings-page {
-    padding: 10px;
-  }
-  .calendar-nav h2 {
-    font-size: 1.2rem;
-    text-align: center;
-    margin: 0 10px;
-  }
-  .nav-button {
-    padding: 5px 10px;
-    font-size: 0.9rem;
-  }
-  .weekdays, .calendar-grid {
-    gap: 5px;
-    font-size: 0.9rem;
-  }
-  .day {
-    padding: 10px;
-    font-size: 0.9rem;
-  }
+    .user-bookings-page {
+        padding: 10px;
+    }
+    .calendar-nav h2 {
+        font-size: 1.2rem;
+        text-align: center;
+        margin: 0 10px;
+    }
+    .nav-button {
+        padding: 5px 10px;
+        font-size: 0.9rem;
+    }
+    .weekdays, .calendar-grid {
+        gap: 5px;
+        font-size: 0.9rem;
+    }
+    .day {
+        padding: 10px;
+        font-size: 0.9rem;
+    }
 }
 </style>
