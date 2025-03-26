@@ -25,16 +25,28 @@
       </div>
       <!-- Render others' bookings -->
       <div v-for="(booking, index) in othersBookings" 
-           :key="'others-block-' + index" class="booking-block others-booking"
-           :style="{ top: calculateTopPosition(booking) + 'px', height: calculateHeight(booking) + 'px', width: containerWidth + 'px' }">
+           :key="'others-block-' + index" 
+           class="booking-block others-booking"
+           :style="{ 
+             top: calculateTopPosition(booking) + 'px', 
+             height: calculateHeight(booking) + 'px'
+           }">
         <div class="block-label">
           {{ formatTime(calculateTopPosition(booking) / gridMinute) + " - " + formatTime((calculateTopPosition(booking) + calculateHeight(booking)) / gridMinute) }}
         </div>
       </div>
       <!-- Render user's bookings -->
       <div v-for="(block, index) in bookingBlocks" 
-           :key="'block-' + index" class="booking-block"
-           :style="{ top: block.top + 'px', left: block.left + 'px', height: block.height + 'px', width: containerWidth + 'px' }"
+           :key="'block-' + index" 
+           class="booking-block user-booking"
+           :style="{ 
+             top: block.top + 'px', 
+             height: block.height + 'px',
+             left: '50%',
+             transform: 'translateX(-50%)',
+             width: 'calc(100% - 60px)',
+             backgroundColor: '#28a745'
+           }"
            @mousedown="(e) => startDrag(e, index)"
            @touchstart="(e) => startDrag(e, index)">
         <div class="block-label">
@@ -55,7 +67,7 @@ import APIService from '@/services/APIService';
 
 const resources = ref([]);
 const bookings = ref([]);
-const currentUserId = ref(1); // Assume current user id is 1
+const currentUserId = ref(1);
 
 onMounted(async () => {
   try {
@@ -85,7 +97,7 @@ const nextDayLabel = computed(() => {
   return nextDay.toLocaleDateString('sv-SE', { weekday: 'short', month: 'short', day: 'numeric' });
 });
 
-const gridHeight = 80; // one hour in pixels
+const gridHeight = 80;
 const gridMinute = gridHeight / 60;
 const snapInterval = ref(15);
 const snapUnit = computed(() => gridMinute * snapInterval.value);
@@ -120,8 +132,13 @@ function isOverlapping(block1, block2) {
 
 function isBookingAllowed(newBlock) {
   const minGap = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
-
-  for (const block of bookingBlocks.value) {
+  const othersBlocks = othersBookings.value.map(b => ({
+    top: calculateTopPosition(b),
+    height: calculateHeight(b)
+  }));
+  const allBlocks = [...bookingBlocks.value, ...othersBlocks];
+  
+  for (const block of allBlocks) {
     if (
       (newBlock.top >= block.top - minGap && newBlock.top < block.top + block.height) ||
       (newBlock.top + newBlock.height > block.top && newBlock.top + newBlock.height <= block.top + block.height + minGap)
@@ -137,7 +154,13 @@ function getSnappedTop(candidate, blockHeight = gridHeight) {
   let prevEnd = 0;
   let nextStart = Infinity;
   
-  bookingBlocks.value.forEach(block => {
+  const othersBlocks = othersBookings.value.map(b => ({
+    top: calculateTopPosition(b),
+    height: calculateHeight(b)
+  }));
+  const allBlocks = [...bookingBlocks.value, ...othersBlocks];
+  
+  allBlocks.forEach(block => {
     const end = block.top + block.height;
     if (end <= candidate && end > prevEnd) {
       prevEnd = end;
@@ -147,12 +170,11 @@ function getSnappedTop(candidate, blockHeight = gridHeight) {
     }
   });
   
-  if (prevEnd > 0 && (candidate - prevEnd) > 0 && (candidate - prevEnd) < minTimePx) {
+  if (prevEnd > 0 && candidate - prevEnd < minTimePx && candidate - prevEnd > 0) {
     candidate = prevEnd;
   }
-  if (nextStart < Infinity && ((nextStart - (candidate + blockHeight)) > 0) && 
-      ((nextStart - (candidate + blockHeight)) < minTimePx)) {
-    candidate = nextStart - minTimePx - blockHeight;
+  if (nextStart < Infinity && (nextStart - (candidate + blockHeight)) < minTimePx && (nextStart - (candidate + blockHeight)) > 0) {
+    candidate = nextStart - blockHeight;
   }
   return candidate;
 }
@@ -161,8 +183,7 @@ function createNewBlock(e) {
   const containerRect = bookingContainer.value.getBoundingClientRect();
   const candidateTop = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
   const snappedTop = getSnappedTop(candidateTop);
-  const width = containerRect.width;
-  const newBlock = { top: snappedTop, left: 0, width, height: gridMinute * 30 };
+  const newBlock = { top: snappedTop, height: gridMinute * 30 };
 
   if (isBookingAllowed(newBlock)) {
     bookingBlocks.value.push(newBlock);
@@ -175,8 +196,7 @@ function createNewBlockFromPointer(e) {
   const containerRect = bookingContainer.value.getBoundingClientRect();
   const candidateTop = Math.round((e.clientY - containerRect.top) / snapUnit.value) * snapUnit.value;
   const snappedTop = getSnappedTop(candidateTop);
-  const width = containerRect.width;
-  const newBlock = { top: snappedTop, left: 0, width, height: gridMinute * 30 };
+  const newBlock = { top: snappedTop, height: gridMinute * 30 };
 
   if (isBookingAllowed(newBlock)) {
     bookingBlocks.value.push(newBlock);
@@ -206,8 +226,13 @@ function startDrag(e, blockIndex) {
     const tempBlock = { ...block, top: newTop };
 
     let isOverlap = false;
-    for (let i = 0; i < bookingBlocks.value.length; i++) {
-      if (i !== blockIndex && isOverlapping(tempBlock, bookingBlocks.value[i])) {
+    const othersBlocks = othersBookings.value.map(b => ({
+      top: calculateTopPosition(b),
+      height: calculateHeight(b)
+    }));
+    const allBlocks = [...bookingBlocks.value, ...othersBlocks];
+    for (let i = 0; i < allBlocks.length; i++) {
+      if (i !== blockIndex && isOverlapping(tempBlock, allBlocks[i])) {
         isOverlap = true;
         break;
       }
@@ -244,7 +269,13 @@ function getSnappedHeight(candidateTop, candidateHeight) {
   const minTimePx = parseTimeToMinutes(selectedResource.value.BookingTimeMin) * gridMinute;
   let nextStart = Infinity;
   
-  bookingBlocks.value.forEach(block => {
+  const othersBlocks = othersBookings.value.map(b => ({
+    top: calculateTopPosition(b),
+    height: calculateHeight(b)
+  }));
+  const allBlocks = [...bookingBlocks.value, ...othersBlocks];
+
+  allBlocks.forEach(block => {
     if (block.top > candidateTop && block.top < nextStart) {
       nextStart = block.top;
     }
@@ -252,7 +283,7 @@ function getSnappedHeight(candidateTop, candidateHeight) {
   
   let availableHeight = candidateHeight;
   if (nextStart < Infinity) {
-    availableHeight = Math.min(candidateHeight, nextStart - minTimePx - candidateTop);
+    availableHeight = Math.min(candidateHeight, nextStart - candidateTop);
   }
   return Math.max(availableHeight, minTimePx);
 }
@@ -316,9 +347,7 @@ function createBookingBlockDirect() {
   canCreateBlock = false;
   setTimeout(() => { canCreateBlock = true; }, 500);
 
-  const containerRect = bookingContainer.value.getBoundingClientRect();
-  const width = containerRect.width;
-  const newBlock = { top: 0, left: 0, width, height: gridHeight };
+  const newBlock = { top: 0, height: gridHeight };
 
   if (isBookingAllowed(newBlock)) {
     bookingBlocks.value.push(newBlock);
@@ -346,7 +375,6 @@ onMounted(() => {
   updateContainerWidth();
 });
 
-// Replace the old helper with formatISOWithTimezone to output "yyyy-mm-ddThh:mm:ss+hh:mm"
 function formatISOWithTimezone(date) {
   const pad = (num) => String(num).padStart(2, '0');
   const year = date.getFullYear();
@@ -355,7 +383,6 @@ function formatISOWithTimezone(date) {
   const hours = pad(date.getHours());
   const minutes = pad(date.getMinutes());
   const seconds = pad(date.getSeconds());
-  // getTimezoneOffset returns the offset in minutes relative to UTC.
   const offset = -date.getTimezoneOffset(); 
   const sign = offset >= 0 ? '+' : '-';
   const offsetHours = pad(Math.floor(Math.abs(offset) / 60));
@@ -363,7 +390,6 @@ function formatISOWithTimezone(date) {
   return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${offsetHours}:${offsetMinutes}`;
 }
 
-// Update handleBooking to use the new helper:
 async function handleBooking() {
   if (bookingBlocks.value.length === 0) {
     console.log("Inga bokningar skapade");
@@ -379,14 +405,14 @@ async function handleBooking() {
   for (const block of bookingBlocks.value) {
     const startTimeStr = formatTime(block.top / gridMinute);
     const endTimeStr = formatTime((block.top + block.height) / gridMinute);
-    // Create Date objects using the selected date and time strings
     const startDate = new Date(`${props.selectedDate}T${startTimeStr}:00`);
     const endDate = new Date(`${props.selectedDate}T${endTimeStr}:00`);
     const newBooking = {
       resourceId: resource.id,
       dateFrom: formatISOWithTimezone(startDate),
       dateTo: formatISOWithTimezone(endDate),
-      price: resource.price  // <-- Added missing property
+      price: resource.price,
+      userId: currentUserId.value
     };
     try {
       await APIService.post('bookings', newBooking);
@@ -398,7 +424,6 @@ async function handleBooking() {
   bookingBlocks.value = [];
 }
 
-// Create computed for others' bookings from the API-loaded bookings
 const othersBookings = computed(() => {
   const selectedDate = new Date(props.selectedDate);
   return bookings.value.filter(booking => {
@@ -407,22 +432,25 @@ const othersBookings = computed(() => {
       bookingDate.getFullYear() === selectedDate.getFullYear() &&
       bookingDate.getMonth() === selectedDate.getMonth() &&
       bookingDate.getDate() === selectedDate.getDate() &&
-      booking.userId !== currentUserId.value &&
       booking.resourceId === selectedResource.value.id
     );
   });
 });
 
-// Functions to compute position and height for bookings from API
 function calculateTopPosition(booking) {
   const timePart = booking.dateFrom.split(' ')[1];
   const [hour, minute] = timePart.split(':').map(Number);
-  return (hour * 60 + minute) / 60 * gridHeight;
+  return (hour * 60 + minute) * gridMinute;
 }
 
 function calculateHeight(booking) {
   const diffMinutes = (new Date(booking.dateTo) - new Date(booking.dateFrom)) / 60000;
-  return diffMinutes / 60 * gridHeight;
+  return diffMinutes * gridMinute;
+}
+
+function getBookingColor(userId) {
+  const colors = ['#FFCC99', '#CCFF99', '#99CCFF', '#FF99CC', '#CC99FF'];
+  return colors[userId % colors.length];
 }
 
 watch(bookingBlocks, newVal => {
@@ -511,25 +539,25 @@ watch(bookingBlocks, newVal => {
 
 .booking-block {
   position: absolute;
-  background: rgba(0, 123, 255, 0.8);
   border: 2px solid #0056b3;
   cursor: move;
   overflow: hidden;
   user-select: none;
   border-radius: 4px;
-  width: calc(100% - 10px);
   box-sizing: border-box;
   touch-action: manipulation;
 }
 
-.booking-block.others-booking {
-  background: rgba(128, 128, 128, 0.5) !important; /* Gråmarkerad bakgrund */
-  border: 2px solid #666 !important; /* Grå kant */
-  cursor: not-allowed !important; /* Förhindra att användaren kan interagera */
+.booking-block.user-booking {
+  background: #28a745;
+  border: 2px solid #218838;
 }
 
-.booking-block.others-booking .block-label {
-  color: #333 !important; /* Mörkare text för bättre läsbarhet */
+.booking-block.others-booking {
+  background: rgba(128, 128, 128, 0.5);
+  border: 2px solid #666;
+  cursor: not-allowed;
+  left: 0px; /* Justera positionen för att matcha tidslinjen */
 }
 
 .block-label {

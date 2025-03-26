@@ -4,6 +4,9 @@ import APIService from '@/services/APIService';
 
 // Fetch bookings from API
 const bookings = ref([]);
+const resources = ref([]);
+const selectedResource = ref('all');
+
 onMounted(() => {
   APIService.get('bookings')
     .then(data => {
@@ -11,6 +14,13 @@ onMounted(() => {
       bookings.value = data;
     })
     .catch(err => { console.error("Failed to fetch bookings", err); });
+
+  APIService.get('resources')
+    .then(data => {
+      console.log("Resources Data:", data);
+      resources.value = data;
+    })
+    .catch(err => { console.error("Failed to fetch resources", err); });
 });
 
 // Ordered weekday labels (Monday first)
@@ -18,19 +28,14 @@ const orderedDays = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 
 // Transform API bookings and compute weekday based on dateFrom
 const transformedBookings = computed(() => {
-  const transformed = bookings.value
+  return bookings.value
     .map(booking => {
-      console.log("Processing booking:", booking);
-      if (!booking.dateFrom || !booking.dateTo) {
-        console.warn("Skipping booking due to missing dateFrom or dateTo:", booking);
-        return null;
-      }
+      if (!booking.dateFrom || !booking.dateTo) return null;
       const [datePart, timePart] = booking.dateFrom.split(' ');
       const [, endTimePart] = booking.dateTo.split(' ');
       const bookingDate = new Date(datePart);
       // Adjust getDay() so that Monday is first
       const day = orderedDays[(bookingDate.getDay() + 6) % 7];
-      console.log(`Transformed Booking ID: ${booking.id}, Day: ${day}, Date: ${datePart}`);
       return {
         id: booking.id,
         userId: booking.userId,
@@ -38,11 +43,10 @@ const transformedBookings = computed(() => {
         date: datePart,
         time: timePart.substring(0, 5),
         endTime: endTimePart.substring(0, 5),
-        day
+        day,
+        resourceId: booking.resourceId
       };
     }).filter(b => b !== null);
-  console.log("Transformed Bookings:", transformed);
-  return transformed;
 });
 
 // Compute current week boundaries (Monday to Sunday)
@@ -60,8 +64,11 @@ const weekBookings = computed(() => {
     console.log(`Booking Date: ${bookingDate}, Booking ID: ${booking.id}`);
     return bookingDate >= startOfWeek && bookingDate <= endOfWeek;
   });
-  console.log("Week Bookings:", weekFiltered);
-  return weekFiltered;
+  if (selectedResource.value === 'all') {
+    return weekFiltered;
+  } else {
+    return weekFiltered.filter(booking => booking.resourceId === parseInt(selectedResource.value));
+  }
 });
 
 // Utility functions can be defined in a separate block:
@@ -87,7 +94,14 @@ const closePopup = () => { selectedBooking.value = null; };
   <div class="admin-booking-overview">
     <div class="header">
       <h1>Bokningsöversikt</h1>
-      <button class="resource-button">Resurser</button>
+    </div>
+    <div class="dropdown-container">
+      <select v-model="selectedResource" class="resource-dropdown">
+        <option value="all">Alla bokningar</option>
+        <option v-for="resource in resources" :key="resource.id" :value="resource.id">
+          {{ resource.name }}
+        </option>
+      </select>
     </div>
     <div class="calendar">
       <div class="time-slots">
@@ -138,20 +152,20 @@ const closePopup = () => { selectedBooking.value = null; };
 }
 .header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.dropdown-container {
+  display: flex;
+  justify-content: center;
   margin-bottom: 20px;
 }
-.resource-button {
-  padding: 10px;
-  background-color: #3b82f6;
-  color: white;
-  border: none;
+.resource-dropdown {
+  padding: 5px; /* Adjusted padding to make the dropdown smaller */
+  font-size: 14px; /* Adjusted font size */
+  border: 1px solid #ccc;
   border-radius: 4px;
-  cursor: pointer;
-}
-.resource-button:hover {
-  background-color: #2563eb;
+  width: 50%; /* Adjusted width to make it half the length */
 }
 .calendar {
   display: flex;
@@ -240,7 +254,7 @@ const closePopup = () => { selectedBooking.value = null; };
     height: 600px;
   }
   .day-column {
-    width: 30px; /* Further adjusted for mobile */
+    width: 30px;
   }
   .day-name {
     padding: 5px 0;
