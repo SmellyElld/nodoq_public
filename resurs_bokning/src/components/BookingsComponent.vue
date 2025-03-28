@@ -58,6 +58,8 @@
       </div>
     </div>
     <button @click="handleBooking" class="booking-button">Boka</button>
+    <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <p v-if="successMessage" class="success">{{ successMessage }}</p>
   </div>
 </template>
 
@@ -417,12 +419,23 @@ async function handleBooking() {
     try {
       await APIService.post('bookings', newBooking);
       console.log("Booking created:", newBooking);
+      successMessage.value = "Bokningen lyckades!";
+      errorMessage.value = "";
     } catch (error) {
+      if (error.includes("toMany")) {
+        errorMessage.value = "Det finns redan för många bokningar för denna resurs vid den valda tiden.";
+      } else {
+        errorMessage.value = "Ett fel uppstod: " + error;
+      }
+      successMessage.value = "";
       console.error("Failed to create booking:", error);
     }
   }
   bookingBlocks.value = [];
 }
+
+const errorMessage = ref("");
+const successMessage = ref("");
 
 const othersBookings = computed(() => {
   const selectedDate = new Date(props.selectedDate);
@@ -549,8 +562,8 @@ watch(bookingBlocks, newVal => {
 }
 
 .booking-block.user-booking {
-  background: #28a745;
-  border: 2px solid #218838;
+  background: #286ea7; /* Blå färg */
+  border: 2px solid #286ea7; /* Matchande blå kant */
 }
 
 .booking-block.others-booking {
@@ -599,7 +612,7 @@ watch(bookingBlocks, newVal => {
 }
 
 .booking-button {
-  background: #28a745;
+  background: #286ea7;
   color: white;
   padding: 10px 20px;
   border: none;
@@ -610,7 +623,17 @@ watch(bookingBlocks, newVal => {
 }
 
 .booking-button:hover {
-  background: #218838;
+  background: #215688;
+}
+
+.error {
+  color: red;
+  margin-top: 10px;
+}
+
+.success {
+  color: #286ea7;
+  margin-top: 10px;
 }
 
 @media (max-width: 600px) {

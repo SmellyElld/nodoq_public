@@ -226,20 +226,31 @@ const goToManageUser = (userId) => {
 };
 
 // Redigera resurs
-const editResource = (resource) => {
-  selectedResourceId.value = resource.id;
-  newResource.value = { ...resource };
-  currentForm.value = 'resource'; // Visa resursformuläret
+const editResource = async (resource) => {
+  try {
+    selectedResourceId.value = resource.id;
+    const fetchedResource = await resourcesStore.getResources(resource.id); // Hämta uppdaterad data från API
+    newResource.value = { ...fetchedResource }; // Uppdatera `newResource` med den hämtade datan
+    currentForm.value = 'resource'; // Visa resursformuläret
+  } catch (error) {
+    console.error('Error fetching resource:', error);
+  }
 };
 
 // Spara resurs
-const saveResource = async () => {
+const saveResource = async (updatedResource) => {
   try {
     if (selectedResourceId.value !== null) {
-      await resourcesStore.updateResource(selectedResourceId.value, newResource.value);
+      // Uppdatera resurs
+      await resourcesStore.updateResource(selectedResourceId.value, updatedResource);
+      const index = resources.value.findIndex(resource => resource.id === selectedResourceId.value);
+      if (index !== -1) {
+        resources.value[index] = { ...updatedResource, id: selectedResourceId.value };
+      }
     } else {
-      await resourcesStore.newResource(newResource.value);
-      resources.value = await resourcesStore.getResources(); // Uppdatera resurslistan
+      // Skapa ny resurs
+      const createdResource = await resourcesStore.newResource(updatedResource);
+      resources.value.push(createdResource);
     }
     selectedResourceId.value = null;
     resetForm();
@@ -284,11 +295,12 @@ const addResource = () => {
 const resetForm = () => {
   newResource.value = {
     name: '',
-    price: '',
+    price: 0,
     description: '',
-    interval: '15',
-    limit: '',
-    color: '#ffaa00'
+    bookingTimeMin: '00:30:00',
+    bookingTimeMax: '03:00:00',
+    bookingInterval: '00:15:00',
+    color: '#ffaa00',
   };
 };
 

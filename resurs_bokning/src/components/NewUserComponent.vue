@@ -30,6 +30,7 @@
       <button @click="goToInvoice">Fakturera</button>
       <button @click="showResetPasswordModal">Återställ lösenord</button>
       <button @click="deactivateUser">Avaktivera/aktivera</button>
+      <button @click="navigateToPickResource">Boka</button> <!-- Uppdaterad knapp -->
     </div>
 
     <!-- Modal för ResetPasswordComponent -->
@@ -40,6 +41,15 @@
         <button @click="closeResetPasswordModal">Stäng</button>
       </div>
     </div>
+
+    <!-- Modal för BookingsComponent -->
+    <div v-if="showBookingComponent" class="modal">
+      <div class="modal-content">
+        <!-- Skicka userId som prop -->
+        <BookingsComponent :userId="user.id" />
+        <button @click="closeBookingComponent">Stäng</button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -47,6 +57,7 @@
 import { ref, watch, defineProps, defineEmits } from 'vue';
 import { useRouter } from 'vue-router';
 import ResetPasswordComponent from "@/components/ResetPasswordComponent.vue";
+import BookingsComponent from "@/components/BookingsComponent.vue";
 
 const props = defineProps({
   selectedUser: Object
@@ -67,6 +78,7 @@ const user = ref({
 const originalEmail = ref('');
 
 const showResetPassword = ref(false);
+const showBookingComponent = ref(false); // Ny modal för bokningar
 
 watch(
   () => props.selectedUser,
@@ -118,6 +130,19 @@ const showResetPasswordModal = () => {
 
 const closeResetPasswordModal = () => {
   showResetPassword.value = false;
+};
+
+const openBookingComponent = () => {
+  showBookingComponent.value = true; // Öppna bokningsmodulen
+};
+
+const closeBookingComponent = () => {
+  showBookingComponent.value = false; // Stäng bokningsmodulen
+};
+
+const navigateToPickResource = () => {
+  // Navigera till PickResource och skicka med userId som query-param
+  router.push({ name: 'PickResource', query: { userId: user.value.id, returnTo: 'Admin' } });
 };
 
 const deactivateUser = () => {
