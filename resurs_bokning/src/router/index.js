@@ -4,15 +4,12 @@ import LoginView from '@/views/LoginView.vue'
 import ChangePassView from '@/views/ChangePassView.vue'
 import KioskView from '@/views/KioskView.vue'
 import InvoiceView from '@/views/InvoiceView.vue'
-import ManageUserView from '@/views/ManageUserView.vue'
-import NewUserView from '@/views/NewUserView.vue'
 import BookingsView from '@/views/BookingsView.vue'
 import PickResourceView from '@/views/PickResourceView.vue'
-import ResourceManagerView from '@/views/ResourceManagerView.vue'
+import AdminView from '@/views/AdminView.vue' // Uppdaterad import
 import BookResourceView from '@/views/BookResourceView.vue'
 import AdminFakturaView from '@/views/AdminFakturaView.vue'
 import BookingsOversightView from '@/views/BookingsOversightView.vue'
-import NewResourceView from '@/views/NewResourceView.vue'
 import AdminDashBoard from '@/components/AdminDashBoard.vue'
 import ConfirmationExample from '@/views/ConfirmationExample.vue'
 
@@ -48,17 +45,7 @@ const router = createRouter({
       component: InvoiceView,
       meta: { requiresAuth: true, roles: ['user', 'administrator', 'kiosk'] }
     },
-    {
-      path: '/ManageUser',
-      name: 'ManageUser',
-      component: ManageUserView,
-      meta: { requiresAuth: true, roles: ['administrator'] }
-    },
-    {
-      path: '/NewUser',
-      name: 'NewUser',
-      component: NewUserView,
-    },
+   
     {
       path: '/Bookings',
       name: 'Bookings',
@@ -72,9 +59,9 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['user', 'administrator'] }
     },
     {
-      path: '/ResourceManager',
-      name: 'ResourceManager',
-      component: ResourceManagerView,
+      path: '/Admin',
+      name: 'Admin',
+      component: AdminView, // Uppdaterad komponent
       meta: { requiresAuth: true, roles: ['administrator'] }
     },
     {
@@ -90,16 +77,13 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['administrator'] }
     },
     {
-      path: '/BookingsOversight/:id',
+      path: '/BookingsOversight',  // Removed the ":id" parameter
       name: 'BookingsOversight',
       component: BookingsOversightView,
-      props: true // Skickar parametern som prop till komponenten
+      // Remove props: true since no param is needed
+      meta: { requiresAuth: true, roles: ['administrator'] }
     },
-    {
-      path: '/NewResource',
-      name: 'NewResource',
-      component: NewResourceView,
-    },
+
     {
       path: '/AdminDashboard',
       name: 'AdminDashboard',
