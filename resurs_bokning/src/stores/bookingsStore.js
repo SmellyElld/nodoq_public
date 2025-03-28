@@ -7,6 +7,27 @@ export const useBookingsStore = defineStore('bookings', () => {
     const funcs = useFunctionsStore();
     const loadedBookings = ref([]);
 
+    /**
+     * 
+     * @param {string} mode 
+     * @param {{bookings?: [...Object], id?: Number}} data 
+     */
+    function updateLoadedBookings(mode, data) {
+        if (mode === 'add') {
+            const newBookingIds = data.bookings.reduce((ids, booking) => {
+                ids.push(booking.id);
+                return ids;
+            }, []);
+            loadedBookings.value = loadedBookings.value.filter((booking) => {
+                return !newBookingIds.includes(booking.id);
+            });
+            loadedBookings.value.push(...data.bookings);
+        } else if (mode === 'delete') {
+            confirm('')
+        }
+    }
+
+
     function getBookings(id = '', dateFrom = '', dateTo = '', resourceId = '', userId = '') {
         return new Promise((resolve, reject) => {
             if (id !== '') {
@@ -27,7 +48,7 @@ export const useBookingsStore = defineStore('bookings', () => {
                 APIService.get('bookings', {'dateFrom': dateFrom, 'dateTo': dateTo, 'resourceId': resourceId, 'userId': userId})
                     .then((data) => {
                         resolve(data);
-                        loadedBookings.value = data;
+                        updateLoadedBookings('add', {bookings: data});
                     })
                     .catch((data) => {
                         reject(data.msg);
@@ -47,9 +68,9 @@ export const useBookingsStore = defineStore('bookings', () => {
                     resolve(data);
                 })
                 .catch((data) => {
-                    if ('errors' in data) {
+                    if ('errors' in data && Array.isArray(data.errors)) {
                         let minTimeArr = resource.BookingTimeMin.split(':');
-                        resolve(data.errors.reduce((errs, err) => {
+                        reject(data.errors.reduce((errs, err) => {
                                 switch (err) {
                                     case 'toLong':
                                         errs.push('Bokningen är för lång');
@@ -79,7 +100,7 @@ export const useBookingsStore = defineStore('bookings', () => {
                             }, []).join(', ')
                         );
                     } else {
-                        reject(data.msg);
+                        reject(data.msg ?? JSON.stringify(data.errors));
                     }
                 });
             }
