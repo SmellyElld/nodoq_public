@@ -34,9 +34,7 @@ const calendarDays = computed(() => {
 
     const startWeekDay = firstDay.getDay();
     const adjustedStart = startWeekDay === 0 ? 6 : startWeekDay - 1;
-    console.log(firstDay, adjustedStart);
 
-    
     for (let i = adjustedStart - 1; i >= 0; i--) {
         const day = lastDayPrevMonth.getDate() - i;
         const prevDate = new Date(currentYear.value, currentMonth.value - 1, day);
@@ -68,8 +66,6 @@ watch([calendarDays], () => {
 }, {immediate: true});
 
 watch([props, bookings], () => {
-    console.log('Selected date: ', props.selectedDate);
-    console.log('Bookings on selected date:', bookings.value[props.selectedDate]);
     let ids = bookings.value[props.selectedDate]?.reduce((ids, booking) => {
         if ('id' in booking) {
             ids.push(booking.id);
@@ -77,7 +73,6 @@ watch([props, bookings], () => {
         return ids
     }, []);
     ids = ids == undefined ? [] : ids
-    console.log(ids);
     emit('bookingIds', ids);
 });
 
@@ -154,7 +149,7 @@ function onDayClick(date) {
     <div class="user-bookings-page">
         <div class="calendar-nav">
             <button class="nav-button" @click="changeMonth('prev')">&lt;</button>
-            <h2>{{ new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' }) }}</h2>
+            <h2>{{ new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' }).toString()[0].toUpperCase() + new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' }).toString().slice(1) }}</h2>
             <button class="nav-button" @click="changeMonth('next')">&gt;</button>
         </div>
 
@@ -240,6 +235,7 @@ function onDayClick(date) {
     text-align: center;
     margin-bottom: 10px;
     color: #4b5563;
+    gap: 5px;
 }
 
 .weekday {
@@ -251,16 +247,17 @@ function onDayClick(date) {
     box-sizing: border-box;
     grid-template-columns: repeat(7, calc(100%/7 - 5px));
     grid-template-rows: repeat(6, 4rem);
-    gap: 10px;
+    gap: 5px;
     margin-bottom: 30px;
 }
 
 .day {
-    padding: 8px;
     text-align: center;
     border-radius: 8px;
     cursor: pointer;
     user-select: none;
+    padding: 10px;
+    font-size: 0.9rem;
 }
 
 .day:hover {
@@ -312,30 +309,5 @@ function onDayClick(date) {
     width: 200%;
     margin-right: -100%;
     margin-left: 0;
-}
-
-
-
-@media (max-width: 600px) {
-    .user-bookings-page {
-        padding: 10px;
-    }
-    .calendar-nav h2 {
-        font-size: 1.2rem;
-        text-align: center;
-        margin: 0 10px;
-    }
-    .nav-button {
-        padding: 5px 10px;
-        font-size: 0.9rem;
-    }
-    .weekdays, .calendar-grid {
-        gap: 5px;
-        font-size: 0.9rem;
-    }
-    .day {
-        padding: 10px;
-        font-size: 0.9rem;
-    }
 }
 </style>
