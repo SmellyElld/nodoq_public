@@ -1,16 +1,16 @@
 <script setup>
-import { ref } from 'vue';
+import { ref } from 'vue'
 
-const email = ref('');
-const oldPassword = ref('');
-const newPassword = ref('');
+const email = ref('')
+const oldPassword = ref('')
+const newPassword = ref('')
 
 const handleChangePassword = () => {
   // This is where you would handle the password change functionality
-  console.log('Email:', email.value);
-  console.log('Old Password:', oldPassword.value);
-  console.log('New Password:', newPassword.value);
-};
+  console.log('Email:', email.value)
+  console.log('Old Password:', oldPassword.value)
+  console.log('New Password:', newPassword.value)
+}
 </script>
 
 <template>
@@ -19,13 +19,7 @@ const handleChangePassword = () => {
     <form @submit.prevent="handleChangePassword" class="change-password-form">
       <div class="form-group">
         <label for="email">Email:</label>
-        <input
-          type="email"
-          id="email"
-          v-model="email"
-          placeholder="Enter your email"
-          required
-        />
+        <input type="email" id="email" v-model="email" placeholder="Enter your email" required />
       </div>
       <div class="form-group">
         <label for="oldPassword">Current Password:</label>

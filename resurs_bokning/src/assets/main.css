@@ -20,4 +20,27 @@ a,
     background-color: hsla(160, 100%, 37%, 0.2);
   }
 }
+:root {
+  --background-color: #ffffff;
+  --text-color: #000000;
+  --primary-color: #facc15;
+}
 
+[data-theme="dark"] {
+  --background-color: #1e1e1e;
+  --text-color: #ffffff;
+  --primary-color: #f97316; 
+}
+
+body {
+  background-color: var(--background-color);
+  color: var(--text-color);
+  transition: background-color 0.3s, color 0.3s;
+}
+
+@media screen and (max-width: 600px) {
+  #app {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}

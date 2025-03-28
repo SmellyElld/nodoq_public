@@ -1,4 +1,34 @@
 <?php
+declare(strict_types = 1);
+
+
+$uri = new Uri;
+$route = new Route($routes);
+
+$routeObject = $route -> findRoute($uri -> getUrlArr(Settings::API_ROOT));
+
+//Handle preflight requests
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    Functions::handleCors();
+    new Response([], 204);
+}
+
+//Include if user needs to be authorized
+if(isset($routeObject -> route -> permissions) && $routeObject -> route -> permissions) {
+    include_once 'src/user.php';
+}
+
+if($routeObject -> route) {
+    include_once 'request.php';
+    //include routed file
+    include_once 'src/endpoints/' . $routeObject -> route -> file;
+    //Call routed function
+    call_user_func_array($routeObject -> route -> function, [['params' => $routeObject -> params, 'user' => $user ?? null]]);
+} else {
+    ResponseError::badRequest('Could not find valid route');
+}
+
+
 class Route {
 
     private array $routes = [];
@@ -12,14 +42,14 @@ class Route {
         }
     }
     
-    function findRoute(array $uri) {
+    public function findRoute(array $uri) {
         $return = new stdClass();
         $return -> route = false;
         $return -> params = [];
 
         if (count($uri) === 0) {
             $this -> route = $this -> routesObj[0];
-            $return -> route = $this -> routesObj[0]; 
+            $return -> route = $this -> routesObj[0];
             return $return;
         }
         foreach ($this -> routes as $index => $route) {
@@ -54,6 +84,7 @@ class Route {
 }
 
 class Uri {
+
     public $uri;
 
     function __construct() {
@@ -88,21 +119,5 @@ class Uri {
         }
         return $uriArr;
     }
-}
-
-$uri = new Uri;
-$route = new Route($routes);
-
-$routeObject = $route -> findRoute($uri -> getUrlArr(Settings::API_ROOT));
-
-if($routeObject -> route) {
-    $db = new DB();
-    include_once 'request.php';
-    //include routed file
-    include_once 'src/endpoints/' . $routeObject -> route -> file;
-    //Call routed function
-    call_user_func_array($routeObject -> route -> function, [$routeObject -> params, $db]);
-} else {
-    (new ResponseError) -> badRequest('Could not find valid route');
 }
 ?>

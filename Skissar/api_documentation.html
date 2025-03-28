@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Dokumentation</title>
+</head>
+
+<script>
+    window.onload = () => {
+        let endpointHeaders = document.getElementsByClassName('endpointHeader');
+        let endpoints = document.getElementsByClassName('endpoint');
+        let toc = document.getElementById('toc');
+        
+        //load current config
+        let config = JSON.parse(localStorage.getItem('api_documentation_config')) ?? {};
+        for (const endpointHeader of endpointHeaders) {
+            //add to table of contents
+            let li = document.createElement('li');
+            let a = document.createElement('a');
+            a.href = '#' + endpointHeader.id;
+            a.innerText = endpointHeader.id[0].toUpperCase() + endpointHeader.id.slice(1);
+            li.appendChild(a);
+            toc.appendChild(li);
+
+            let open = false;
+            if (endpointHeader.id in config) {
+                if (config[endpointHeader.id]) {
+                    open = true;
+                }
+            }
+
+            if (open) {
+                endpointHeader.querySelector('.state').innerHTML = '&dArr;';
+                endpointHeader.classList.add('open');
+            } else {
+                endpointHeader.querySelector('.state').innerHTML = '&lArr;';
+                endpointHeader.classList.add('closed');
+            }
+
+            for (const endpoint of endpoints) {
+                    if (endpoint.classList.contains(endpointHeader.id)) {
+                        endpoint.hidden = !open;
+                    }
+            }
+        }
+
+        //Handle clicks
+        for (const endpointHeader of endpointHeaders) {
+            endpointHeader.addEventListener('click', () => {
+                let isOpen;
+                if (endpointHeader.classList.contains('open')) {
+                    endpointHeader.classList.remove('open');
+                    endpointHeader.classList.add('closed');
+
+                    isOpen = false;
+                    endpointHeader.querySelector('.state').innerHTML = '&lArr;';
+                } else {
+                    endpointHeader.classList.remove('closed');
+                    endpointHeader.classList.add('open');
+
+                    isOpen = true;
+                    endpointHeader.querySelector('.state').innerHTML = '&dArr;';
+                }
+                for (const endpoint of endpoints) {
+                    if (endpoint.classList.contains(endpointHeader.id)) {
+                        endpoint.hidden = !isOpen;
+                    }
+                }
+                currentConfig = JSON.parse(localStorage.getItem('api_documentation_config')) ?? {};
+                currentConfig[endpointHeader.id] = endpointHeader.classList.contains('open');
+                console.log(currentConfig);
+                localStorage.setItem('api_documentation_config', JSON.stringify(currentConfig)) ;  
+            });
+        }
+        document.getElementById('table').hidden = false;
+    }
+</script>
+
+<body>
+    <h1>API Dokumentation</h1>
+    <ul id="toc">
+
+    </ul>
+    <table hidden id="table">
+        <tr>
+            <th>Endpoint</th>
+            <th>Method</th>
+            <th>Description</th>
+            <th>Request</th>
+            <th>Response</th>
+        </tr>
+
+        <tr><th class="endpointHeader" id="auth" colspan="5"><span class="state"></span><span class="content">Auth</span></th></tr>
+        <!--Login-->
+        <tr class="endpoint auth">
+            <td>/api/login</td>
+            <td>POST</td>
+            <td>Login user</td>
+            <td>
+                <pre>
+{
+    "email": (str, email),
+    "password": (str)
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{
+    "accessToken": (str),
+    "refreshTokenExp": (int)
+    "message": "Login successful"
+}</pre>
+            </td>
+        </tr>
+
+        <!--Login kiosk-->
+        <tr class="endpoint auth">
+            <td>/api/login/kiosk</td>
+            <td>POST</td>
+            <td>Login kiosk account and logout logged in account, <b>Note role must be administrator</b></td>
+            <td>
+<pre>
+{
+    "email": (str, email),
+}</pre>
+                    </td>
+                    <td>
+<pre>
+Status: 200
+{
+    "accessToken": (str),
+    "refreshTokenExp": (int)
+    "message": "Login successful"
+}</pre>
+                    </td>
+                </tr>
+
+        <!--Logout-->
+        <tr class="endpoint auth">
+            <td>/api/logout</td>
+            <td>POST</td>
+            <td>Logout user</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "Logged out successfully"
+}</pre>
+            </td>
+        </tr>
+        
+        <!--Refresh-->
+        <tr class="endpoint auth">
+            <td>/api/refresh</td>
+            <td>POST</td>
+            <td>Refresh access token</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+{
+    "accessToken": (str)
+}</pre>
+            </td>
+        </tr>
+
+        <tr><th class="endpointHeader" id="users" colspan="5"><span class="state"></span><span class="content">Users</span></th></tr>
+        <!--Get users-->
+        <tr class="endpoint users">
+            <td>/api/users</td>
+            <td>GET</td>
+            <td>Get all users</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+[
+    {
+        "id": (int),
+        "firstname": (string),
+        "lastname": (string),
+        "email": (string, email),
+        "apartment": (string),
+        "role": (string, 'administrator', 'user', 'kiosk'),
+        "temporaryPassword": (bool)
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <!--Get user by id-->
+        <tr class="endpoint users">
+            <td>/api/users/{id}</td>
+            <td>GET</td>
+            <td>Get specific user</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+{
+    "id": (int),
+    "firstname": (string),
+    "lastname": (string),
+    "email": (string, email),
+    "apartment": (string),
+    "role": (string, 'administrator', 'user', 'kiosk'),
+    "temporaryPassword": (bool)
+}</pre>
+            </td>
+        </tr>
+        
+        <!--Create user-->
+        <tr class="endpoint users">
+            <td>/api/users</td>
+            <td>POST</td>
+            <td>Create new user</td>
+            <td>
+                <pre>
+{
+    "firstname"?: (string),
+    "lastname"?: (string),
+    "email": (string, email),
+    "password": (string)
+    "apartment"?: (string),
+    "role": (string, 'administrator', 'user', 'kiosk'),
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 201
+{
+    "message": "User added successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <!--Update current user password-->
+        <tr class="endpoint users">
+            <td>/api/users</td>
+            <td>PUT</td>
+            <td>Update current user password</td>
+            <td>
+                <pre>
+{
+    "password": (string)
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "password changed successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <!--Update user-->
+        <tr class="endpoint users">
+            <td>/api/users/{id}</td>
+            <td>PUT</td>
+            <td>Update user</td>
+            <td>
+                <pre>
+{
+    "firstname"?: (string),
+    "lastname"?: (string),
+    "email"?: (string, email),
+    "password"?: (string)
+    "apartment"?: (string),
+    "role"?: (string, 'administrator', 'user', 'kiosk'),
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "User updated successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <!--Disable user-->
+        <tr class="endpoint users disabled">
+            <td>/api/users/{id}/disable</td>
+            <td>POST</td>
+            <td>Disable user</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "User successfully disabled"
+}</pre>
+            </td>
+        </tr>
+
+        <!--Enable user-->
+        <tr class="endpoint users disabled">
+            <td>/api/users/{id}/enable</td>
+            <td>POST</td>
+            <td>Enable user</td>
+            <td>-</td>
+            <td>
+            <pre>
+Status: 200
+{
+    "message": "User successfully enabled"
+}</pre>
+        </td>
+        </tr>
+
+        <!--Delete user-->
+        <tr class="endpoint users">
+            <td>/api/users/{id}</td>
+            <td>DELETE</td>
+            <td>Delete user</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 204</pre>
+            </td>
+        </tr>
+
+        <tr><th class="endpointHeader" id="bookings" colspan="5"><span class="state"></span><span class="content">Bookings</span></th></tr>
+        <!--Get bookings-->
+        <tr class="endpoint bookings">
+            <td>/api/bookings</td>
+            <td>GET</td>
+            <td>Get bookings using get parameters</td>
+            <td>
+                <pre>
+{
+    "resourceId?": (int),
+    "dateFrom?": (ISO8601),
+    "dateTo?": (ISO8601),
+    "userId?": (int),
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+[
+    {
+        "id": (int),
+        "resourceId": (int),
+        "dateFrom": "(ISO8601)",
+        "dateTo": "(ISO8601)",
+        "userId": (int),
+        "price" (float)
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <!--Get booking by id-->
+        <tr class="endpoint bookings">
+            <td>/api/bookings/{id}</td>
+            <td>GET</td>
+            <td>Get booking with id</td>
+            <td>
+                <pre>
+{
+    "resourceId": (int),
+    "dateFrom": (ISO8601),
+    "dateTo": (ISO8601),
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+[
+    {
+        "id": (int),
+        "resourceId": (int),
+        "dateFrom": "(ISO8601)",
+        "dateTo": "(ISO8601)",
+        "userId": (int),
+        "price" (float)
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <!--New booking-->
+        <tr class="endpoint bookings">
+            <td>/api/bookings</td>
+            <td>POST</td>
+            <td>Create a new booking</td>
+            <td>
+                <pre>
+{
+    "userId"?: (int) 
+    "resourceId": (int),
+    "dateFrom": "(ISO8601)",
+    "dateTo": "(ISO8601)",
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{   
+    "message": "Booking created successfully"
+}
+Status: 400
+{
+    "errors": [
+        "toLong", 
+        "toShort",
+        "toMany",
+        "booked",
+        "toClose",
+        "interval"
+    ] 
+    "msg": (str)
+}</pre>
+            </td>
+        </tr>
+
+        <!--Update booking-->
+        <tr class="endpoint bookings">
+            <td>/api/bookings/{id}</td>
+            <td>PUT</td>
+            <td>Update a booking</td>
+            <td>
+                <pre>
+{   
+    "userId"?: (int),
+    "dateFrom"?: (ISO8601),
+    "dateTo"?: (ISO8601)
+}</pre>
+            </td>
+            <td>
+                <pre>
+Status: 200
+{
+    "message": "Booking updated successfully"
+}
+Status: 400
+{
+    "types": [
+        "toLong", 
+        "toShort",
+        "booked",
+        "toClose",
+        "interval"
+    ] 
+    "message": (str)
+}</pre>
+            </td>
+        </tr>
+
+        <!--Delete booking-->
+        <tr class="endpoint bookings">
+            <td>/api/bookings/{id}</td>
+            <td>DELETE</td>
+            <td>Delete a booking</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 204</pre>
+            </td>
+        </tr>
+
+        <tr><th class="endpointHeader" id="resources" colspan="5"><span class="state"></span><span class="content">Resources</span></th></tr>
+        <!--Get all resources-->
+        <tr class="endpoint resources">
+            <td>/api/resources</td>
+            <td>GET</td>
+            <td>List all resources</td>
+            <td>-</td>
+            <td>
+                <pre>
+[
+    {
+        "id": (int),
+        "name": (string),
+        "description": (string),
+        "price": (float),
+        "BookingTimeMin": (HH:MM:SS),
+        "BookingTimeMax": (HH:MM:SS),
+        "bookingInterval": (HH:MM:SS),
+        "maxBookings": (int | null),
+        "color": (string)
+    }
+]</pre>
+            </td>
+        </tr>
+
+        <!--Get resource by id-->
+        <tr class="endpoint resources">
+            <td>/api/resources/{id}</td>
+            <td>GET</td>
+            <td>Get resource with id</td>
+            <td>-</td>
+            <td>
+                <pre>
+{
+    "id": (int),
+    "name": (string),
+    "description": (string),
+    "price": (float),
+    "BookingTimeMin": (HH:MM:SS),
+    "BookingTimeMax": (HH:MM:SS),
+    "bookingInterval": (HH:MM:SS),
+    "maxBookings": (int | null),
+    "color": (string)
+}</pre>
+            </td>
+        </tr>
+
+        <!--New resource-->
+        <tr class="endpoint resources">
+            <td>/api/resources</td>
+            <td>POST</td>
+            <td>Add a new resource</td>
+            <td>
+                <pre>
+{
+    "name": (string),
+    "description"?: (string),
+    "price": (float),
+    "BookingTimeMin": (HH:MM:SS),
+    "BookingTimeMax": (HH:MM:SS),
+    "bookingInterval": (HH:MM:SS),
+    "maxBookings"?: (int | null),
+    "color"?: (string, hexcolor)
+}</pre>
+            </td>
+            <td>
+                <pre>
+{
+    "id": (int),
+    "message": "Resource added successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <!--Update resource-->
+        <tr class="endpoint resources">
+            <td>/api/resources/{id}</td>
+            <td>PUT</td>
+            <td>Update a resource</td>
+            <td>
+                <pre>
+{
+    "name"?: (string),
+    "description"?: (string),
+    "price"?: (float),
+    "BookingTimeMin"?: (HH:MM:SS),
+    "BookingTimeMax"?: (HH:MM:SS),
+    "bookingInterval"?: (HH:MM:SS),
+    "maxBookings"?: (int | null),
+    "color"?: (string, hexcolor)
+}</pre>
+            </td>
+            <td>
+                <pre>
+{
+    "message": "Resource added successfully"
+}</pre>
+            </td>
+        </tr>
+
+        <tr class="endpoint resources">
+            <td>/api/resources/{id}</td>
+            <td>DELETE</td>
+            <td>Delete a resource</td>
+            <td>-</td>
+            <td>
+                <pre>
+Status: 204</pre>
+            </td>
+        </tr>
+
+    </table>
+
+</body>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: #f4f4f4;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    th, td {
+        border: 1px solid #ddd;
+        padding: 10px;
+        text-align: left;
+    }
+    .endpoint.disabled {
+        background-color: lightgrey;
+    }
+    .endpoint.disabled pre {
+        background-color: rgb(156, 156, 156);
+    }
+    th {
+        background-color: rgb(107, 12, 0);
+        color: white;
+    }
+    .endpointHeader {
+        background-color: rgb(127, 66, 58);
+        color: white;
+        cursor: pointer;
+        user-select: none;
+    }
+    .endpointHeader .content {
+        margin-left: 2rem;
+    }
+    .endpointHeader.open{
+        background-color: brown;
+    }
+    pre {
+        background: #f4f4f4;
+        padding: 10px;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+
+
+    #toc {
+        background: #5a1f1f; /* Dark red background to match table */
+        padding: 4px 8px 4px 8px;
+        border-radius: 4px;
+        max-width: 300px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* Subtle shadow for depth */
+    }
+
+    #toc li {
+        display: flex;
+        align-items: center;
+        list-style: none;
+        margin: 4px 0;
+        padding: 5px;
+        background: #762d2d; /* Slightly lighter red */
+        border-radius: 5px;
+        transition: background 0.3s, transform 0.2s;
+    }
+
+    #toc a {
+        text-decoration: none;
+        color: #ffffff; /* White text */
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        gap: 8px; /* Space between arrow and text */
+        padding: 8px;
+        transition: color 0.3s ease-in-out;
+    }
+
+    #toc li:hover {
+        background: #8f3b3b; /* Slightly lighter on hover */
+        transform: translateX(5px); /* Smooth sliding effect */
+    }
+
+    #toc li::before {
+        content: "⇨"; /* Clean arrow icon */
+        color: white;
+        font-weight: bold;
+    }
+
+</style>
+</html>

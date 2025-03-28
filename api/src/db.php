@@ -7,17 +7,26 @@ class DB {
     const DSN = Settings::DSN;
     const USER = Settings::DB_USER;
     const PWD = Settings::DB_PWD;
+    const ALWAYS_ARRAY = 1;
 
     function __construct() {
         $this -> db = new PDO($this::DSN, $this::USER, $this::PWD);
     }
 
-    function query(string $sql, callable $cb, array $params = []) {
+    function query(string $sql, callable $cb, array $params = [], array $options = []) {
         $stmt = $this -> db -> prepare($sql);
         $stmt -> execute($params);
         $return = [];
-        foreach ($stmt -> fetchAll() as $col) {
-            $return[] = $cb($col);
+        $res = $stmt -> fetchAll();
+        if (count($res) <= 1 && !in_array($this::ALWAYS_ARRAY, $options)) {
+            if (!isset($res[0])) {
+                $res[0] = [];
+            }
+            $return = $cb($res[0]);
+        } else {
+            foreach ($res as $col) {
+                $return[] = $cb($col);
+            }
         }
         return $return;
     }

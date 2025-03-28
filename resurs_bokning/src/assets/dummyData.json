@@ -1,0 +1,16 @@
+{
+  "users": [
+    { "id": 1, "firstname": "Eric", "lastname": "Häggblom", "email": "eric@example.com", "apartment": "A1", "role": "user", "temporaryPassword": false },
+    { "id": 2, "firstname": "Johan", "lastname": "Andersson", "email": "johan@example.com", "apartment": "A2", "role": "user", "temporaryPassword": false }
+  ],
+  "resources": [
+    { "id": 2, "name": "bastu", "description": "Ät veden!", "price": 15.1, "BookingTimeMin": "00:30:00", "BookingTimeMax": "03:00:00", "bookingInterval": "00:15:00", "maxBookings": 1, "color": "" },
+    { "id": 3, "name": "bastu", "description": "Ät veden!", "price": 15.1, "BookingTimeMin": "00:30:00", "BookingTimeMax": "03:00:00", "bookingInterval": "00:15:00", "maxBookings": 1, "color": "" },
+    { "id": 4, "name": "yep", "description": "sup", "price": 15.1, "BookingTimeMin": "01:00:00", "BookingTimeMax": "03:00:00", "bookingInterval": "00:15:00", "maxBookings": 4, "color": "" },
+    { "id": 7, "name": "Vedhus", "description": "Ät veden!", "price": 15.1, "BookingTimeMin": "00:30:00", "BookingTimeMax": "03:00:00", "bookingInterval": "00:15:00", "maxBookings": null, "color": "" }
+  ],
+  "bookings": [
+    { "id": 1, "resourceId": 2, "dateFrom": "2023-10-02T10:00:00Z", "dateTo": "2023-10-02T11:00:00Z", "userId": 1, "price": 15.1 },
+    { "id": 2, "resourceId": 3, "dateFrom": "2023-10-03T13:00:00Z", "dateTo": "2023-10-03T14:30:00Z", "userId": 2, "price": 15.1 }
+  ]
+}
