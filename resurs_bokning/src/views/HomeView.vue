@@ -12,17 +12,24 @@ const bookingIds = ref([]);
 const router = useRouter();
 const { loadedBookings } = storeToRefs(useBookingsStore());
 const { loadedResources } = storeToRefs(useResourcesStore());
-const resourceNames = computed(() => {
+const resources = computed(() => {
     return loadedResources.value?.reduce((resources, resource) => {
-        resources[resource.id] = resource.name
+        resources[resource.id] = resource
         return resources;
     },{});
 });
 
 watch([loadedBookings, bookingIds], () => {
-    console.log([...bookingIds.value])
     bookings.value = loadedBookings.value.filter((booking) => {
         return bookingIds.value.includes(booking.id);
+    });
+    bookings.value.forEach((booking, i) => {
+        const dateFrom = new Date(booking.dateFrom);
+        const dateTo = new Date(booking.dateTo);
+        dateFrom.setHours(0,0,0);
+        dateTo.setHours(0,0,0);
+        const length = Math.floor((dateTo.getTime() - dateFrom.getTime()) / 86400000) + 1;
+        bookings.value[i] = {...bookings.value[i], length: length}
     });
 });
 
@@ -34,16 +41,34 @@ const handleDateSelect = (date) => {
     selectedDate.value = date;
 };
 
-const handleBookClick = () => {
+const handleBookButtonClick = () => {
     router.push({ name: 'PickResource', query: { date: selectedDate.value } });
 };
 
+const handleBookButtonClickTemp = () => {
+    let resourcesString = loadedResources.value.reduce((str, booking) => {
+        return str += booking.name + ':' + booking.id + ', '
+    }, '');
+    let resourceId = prompt('Vilket resursId?\nAlternativen är (resurs:id): ' + resourcesString);
+    let userId = JSON.parse(localStorage.getItem('user')).id
+    useBookingsStore().newBooking({
+        dateFrom: prompt('Datum från (YYYY-MM-DDTHH:MM:SS+HH:MM)'),
+        dateTo: prompt('Datum från (YYYY-MM-DDTHH:MM:SS+HH:MM)'),
+        userId: userId,
+        resourceId: resourceId
+    }, loadedResources.value.find((resource) => resource.id == resourceId))
+        .then(() => confirm('Bookning lyckades!'))
+        .catch((err) => confirm('Kunde inte booka\nFelmeddelande: ' + err));
+    window.location.reload();
+};
+
+const handleBookClick = (id) => {
+    router.push({ name: 'PickResource', query: { date: selectedDate.value, id: id } });
+}
 </script>
 
 <template>
     <div class="kiosk-container">
-        <h2 class="title">Bokningssystem</h2>
-
         <CalendarComponent 
             :selectedDate="selectedDate"
             @bookingIds = "handleDateSelectBookingIds"
@@ -53,18 +78,22 @@ const handleBookClick = () => {
         <div class="bookings-list">
             <h3>Bokningar för {{ selectedDate }}</h3>
             <ul v-if="bookings.length > 0">
-                    <li v-for="(booking, index) in bookings" :key="index">
-                    {{ resourceNames[booking.resourceId] }}
+                    <li v-for="(booking, index) in bookings" :key="index" 
+                        :style="{borderColor: resources[booking.resourceId]?.color}" 
+                        class="booking"
+                        @click="handleBookClick(booking.id)">
+                    {{ resources[booking.resourceId]?.name }}
                     <div>
-                        {{ new Date(booking.dateFrom).getHours().toString().padStart(2, '0') }}:{{ new Date(booking.dateFrom).getMinutes().toString().padStart(2, '0') }} - 
-                        {{ new Date(booking.dateTo).getHours().toString().padStart(2, '0') }}:{{ new Date(booking.dateTo).getMinutes().toString().padStart(2, '0') }}
+                        <span v-if="booking.length > 1 && !(new Date(booking.dateFrom).setHours(0,0,0) === new Date(selectedDate).setHours(0,0,0))">{{ new Date(booking.dateFrom).getMonth() + 1 }}/{{ new Date(booking.dateFrom).getDate() }}</span> {{ new Date(booking.dateFrom).getHours().toString().padStart(2, '0') }}:{{ new Date(booking.dateFrom).getMinutes().toString().padStart(2, '0') }} - 
+                        <span v-if="booking.length > 1 && !(new Date(booking.dateTo).setHours(0,0,0) === new Date(selectedDate).setHours(0,0,0))">{{ new Date(booking.dateTo).getMonth() + 1 }}/{{ new Date(booking.dateTo).getDate() }}</span> {{ new Date(booking.dateTo).getHours().toString().padStart(2, '0') }}:{{ new Date(booking.dateTo).getMinutes().toString().padStart(2, '0') }}
                     </div>
                     </li>
             </ul>
             <p v-else>Inga bokningar för denna dag.</p>
         </div>
 
-        <button @click="handleBookClick" class="book-button">Boka</button>
+        <button @click="handleBookButtonClick" class="book-button">Boka (Endast demo)</button>
+        <button @click="handleBookButtonClickTemp" class="book-button">Boka (Temporär lösning)</button>
     </div>
 </template>
 
@@ -111,13 +140,21 @@ ul {
     padding: 0;
 }
 
-li {
-    padding: 10px;
+.booking {
+    padding: 8px;
     background: #ffffff;
-    margin: 5px 0;
+    margin: 10px 0;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     font-size: 1rem;
+    border: 0.25rem solid black;
+    transition: transform 0.2s cubic-bezier(0.075, 0.82, 0.165, 1), box-shadow 0.2s cubic-bezier(0.075, 0.82, 0.165, 1);
+    cursor: pointer;
+}
+
+.booking:hover {
+    transform: translateY(-2px);
+    box-shadow: 0px 2px 5px rgba(128, 128, 128, 0.651);
 }
 
 .book-button {
@@ -143,26 +180,9 @@ li {
 }
 
 @media (max-width: 600px) {
-    .kiosk-container {
-        padding: 20px;
-        max-width: 90%;
-    }
-
-    .title {
-        font-size: 1.5rem;
-    }
-
-    .bookings-list h3 {
-        font-size: 1.2rem;
-    }
-
-    li {
-        font-size: 0.9rem;
-    }
-
-    .book-button {
-        font-size: 1rem;
-        padding: 12px;
+    .booking:hover {
+        transform: none;
+        box-shadow: none;
     }
 }
 </style>
