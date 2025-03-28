@@ -127,16 +127,20 @@ function getBookings($args) {
 
     $response = $db -> query($sqlSelect . ' ' . $sqlWhere, 
         function ($row) {
+            if (count($row) < 1) {
+                return [];
+            }
             return [
                 'id' => $row['booking_id'],
                 'resourceId' => $row['resource_id'],
-                'dateFrom' => $row['date_from'],
-                'dateTo' => $row['date_to'],
+                'dateFrom' => (new DateTime($row['date_from'])) -> format(DateTime::ATOM),
+                'dateTo' => (new DateTime($row['date_to'])) -> format(DateTime::ATOM),
                 'userId' => $row['user_id'],
                 'price' => $row['price']
             ];
         },
-        $prepareParams
+        $prepareParams,
+        [DB::ALWAYS_ARRAY]
     );
 
     new Response($response);
@@ -179,8 +183,8 @@ function getBooking($args) {
         return [
             'id' => $row['booking_id'],
             'resourceId' => $row['resource_id'],
-            'dateFrom' => $row['date_from'],
-            'dateTo' => $row['date_to'],
+            'dateFrom' => (new DateTime($row['date_from'])) -> format(DateTime::ATOM),
+            'dateTo' => (new DateTime($row['date_to'])) -> format(DateTime::ATOM),
             'userId' => $row['user_id'],
             'price' => $row['price']
         ];

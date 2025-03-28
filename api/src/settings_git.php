@@ -1,16 +1,17 @@
 <?php
-// Change filename to settings.php in prod
 class Settings {
     const DB_USER = '';
     const DB_PWD = '';
     const DSN = "mysql:dbname=;host=";
 
     //The api's parent directory
-    //if the api is in root set empty string
-    CONST API_ROOT = '';
+    //if the api is in root set to empty string
+    CONST API_ROOT = 'api';
 
     //cors
-    CONST CORS_ALLOWED_ORIGINS = [];
+    CONST CORS_ALLOWED_ORIGINS = [
+        '',
+    ];
     CONST CORS_ALLOW_CREDENTIALS = true;
     CONST CORS_ALLOWED_METHODS = [
         'GET',
@@ -32,7 +33,6 @@ class Settings {
     //Password
     CONST ALGORITHM = PASSWORD_DEFAULT;
 
-    //Roles
     CONST ROLES = [
         1 =>
         'kiosk',

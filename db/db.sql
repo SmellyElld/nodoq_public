@@ -28,7 +28,7 @@ CREATE TABLE `bookings` (
   KEY `resource_id` (`resource_id`),
   CONSTRAINT `bookings_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `bookings_ibfk_2` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=82 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=87 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
 
 /*Data for the table `bookings` */
 
@@ -72,29 +72,7 @@ insert  into `bookings`(`booking_id`,`user_id`,`resource_id`,`date_from`,`date_t
 (53,3,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
 (54,3,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
 (55,3,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(56,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(57,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(58,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(59,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(60,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(61,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(62,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(63,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(64,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(65,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(66,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(67,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(68,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(69,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(70,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(71,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(72,5,2,'2024-02-17 23:00:00','2024-02-17 23:59:00',15.1),
-(73,5,2,'2024-03-02 00:00:00','2024-03-03 14:00:00',15.1),
-(74,5,2,'2025-03-02 00:00:00','2025-03-03 14:00:00',15.1),
-(75,5,4,'2025-03-02 00:00:00','2025-03-03 14:00:00',15.1),
-(76,1,4,'2025-03-01 22:01:00','2025-03-01 23:01:00',15.1),
-(79,1,4,'2025-03-04 00:30:00','2025-03-04 01:00:00',15.1),
-(80,1,4,'2025-03-04 02:30:00','2025-03-04 03:00:00',15.1);
+(83,1,2,'2025-03-13 10:32:00','2025-03-13 11:32:00',15.1);
 
 /*Table structure for table `resources` */
 
@@ -111,14 +89,13 @@ CREATE TABLE `resources` (
   `booking_limit` int DEFAULT NULL,
   `color` char(7) COLLATE utf8mb3_swedish_ci NOT NULL,
   PRIMARY KEY (`resource_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
 
 /*Data for the table `resources` */
 
 insert  into `resources`(`resource_id`,`name`,`description`,`price`,`min_booking_time`,`max_booking_time`,`booking_interval`,`booking_limit`,`color`) values 
 (2,'bastu','Ät veden!',15.1,'00:30:00','03:00:00','00:15:00',1,''),
 (3,'bastu','Ät veden!',15.1,'00:30:00','03:00:00','00:15:00',1,''),
-(4,'Vedhus','Ät veden!',15.1,'00:30:00','03:00:00','00:15:00',4,''),
 (7,'Vedhus','Ät veden!',15.1,'00:30:00','03:00:00','00:15:00',NULL,''),
 (9,'Vedhus','Ät veden!',15.1,'00:30:00','99:59:00','00:15:00',NULL,''),
 (10,'Vedhus','Ät veden!',15,'00:30:00','99:59:00','00:15:00',NULL,''),
@@ -137,7 +114,38 @@ insert  into `resources`(`resource_id`,`name`,`description`,`price`,`min_booking
 (23,'Vedhus','Ät veden!',30,'00:30:00','00:30:00','00:15:00',5,''),
 (24,'Vedhus','Ät veden!',30,'00:30:00','00:30:00','00:15:00',5,''),
 (25,'Vedhus','Ät veden!',30,'00:30:00','00:30:00','00:15:00',5,''),
-(26,'Tvätsstuga','Tvätta efter du är färdig!',30,'00:30:00','02:00:00','00:15:00',6,'#FF44FF');
+(26,'Tvätsstuga','Tvätta efter du är färdig!',30,'00:30:00','02:00:00','00:15:00',6,'#FF44FF'),
+(27,'Tvätsstuga',NULL,30,'00:30:00','02:00:00','00:15:00',6,'#FF44FF'),
+(28,'Tvätsstuga','Tvätta efter du är färdig!',30,'00:30:00','02:00:00','00:15:00',6,'#FF44FF'),
+(29,'Tvätsstuga','Tvätta efter du är färdig!',30,'00:30:00','02:00:00','00:15:00',NULL,'#FF44FF'),
+(31,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(32,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(33,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(34,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(35,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(36,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(37,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(38,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(39,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(40,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(41,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(42,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(43,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(44,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(45,'Bastu 25',NULL,0,'00:15:00','00:15:00','00:05:00',NULL,'#FF1133'),
+(46,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:10:00',NULL,'#FF1133'),
+(47,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:10:00',NULL,'#FF1133'),
+(48,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',1,'#FF1133'),
+(49,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',1,'#8A2BE2'),
+(50,'Bastu 26',NULL,1.05,'02:00:00','03:00:00','00:05:00',1,'#3357FF'),
+(51,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',1,'#FFB6C1'),
+(52,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',1,'#FF1493'),
+(53,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',1,'#2E8B57'),
+(54,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',NULL,'#33FF57'),
+(55,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',NULL,'#8A2BE2'),
+(56,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',NULL,'#33FF57'),
+(57,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',NULL,'#FF33A1'),
+(58,'Bastu 25',NULL,0,'00:30:00','01:00:00','00:05:00',NULL,'#00FFFF');
 
 /*Table structure for table `users` */
 
@@ -155,18 +163,19 @@ CREATE TABLE `users` (
   `refresh_token` varchar(255) COLLATE utf8mb3_swedish_ci NOT NULL,
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
 
 /*Data for the table `users` */
 
 insert  into `users`(`user_id`,`firstname`,`lastname`,`email`,`role`,`apartment`,`password_hash`,`is_password_temporary`,`refresh_token`) values 
-(1,'Eric','Häggblom','eric.haggblom@gmail.com','administrator',NULL,'$2y$10$tNjQNnjPcRaOj/y00MmysONLRTbks2ae/8FmGXaAr10dcJPLhvzL.',0,'eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0ueyJ1c2VySWQiOjEsImlzcyI6ImxvY2FsaG9zdCIsImlhdCI6MTc0MDYzNzYxNiwiZXhwIjoxNzQzMjI5NjE2fQ=='),
+(1,'Eric','Häggblom','eric.haggblom@gmail.com','administrator',NULL,'$2y$10$faqBBgYEu9aCRV1ezZRE8.Qno1KvZ.AVEQOpTjBbjExjj6DKo/wLO',0,'eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0ueyJ1c2VySWQiOjEsImlzcyI6ImxvY2FsaG9zdCIsImlhdCI6MTc0MjIxMTM0MywiZXhwIjoxNzQ0ODAzMzQzfQ=='),
 (3,'Test','User','test.user@mail.com','user','west 33','12345',0,'12345'),
 (4,'Walle','Nilsson','walle.nillson@mail.com','user','Werb 33','$2y$10$dXpcV/1qYHqXejdLYqmvLOHoBlMIfa5d5uwVEqtOHu.kRoe36hLJq',1,''),
-(5,'Eric','Häggblom','eric@eric.eric','user','','$2y$10$T3IOkyHk6hV4hu5o3aN3rOYwQ8uo6Z63BRtTyLy.b9FZ/tErPgr1e',1,''),
 (6,'Eric','Häggblom','eric.eric@gmail.com','kiosk','','$2y$10$dfrjtAvrDvCq5balhR6KSOlF90/oRQMCLfgWpYTa6opPxmQvMO7c.',1,''),
-(7,'Eric','Häggblom','eric@gmail.com','user','Werb 33','$2y$10$6IkfhPrjgurD9yqkNp0.puRYTG1ETWG2hodpnx34p1u7fIEHHUnoW',1,''),
-(9,'Eric','Häggblom','eric@mal.com','user','Werb 33','$2y$10$tNjQNnjPcRaOj/y00MmysONLRTbks2ae/8FmGXaAr10dcJPLhvzL.',1,'');
+(7,'Eric','Häggblom','eric@gmail.com','user','Werb 33','$2y$10$6lLzMZZBjYbs49njUCRAkeUoRxXOeI0rRL7rmPZrDKyspIQfdL8zG',0,''),
+(9,'Eric','Häggblom','eric@mal.com','user','Werb 33','$2y$10$tNjQNnjPcRaOj/y00MmysONLRTbks2ae/8FmGXaAr10dcJPLhvzL.',1,''),
+(11,'Eric','Häggblom','eric@ml.com','user','Werb 33','$2y$10$eNpfLuja2yv8zbY2.uIa9OJCZm4e1l36xDcK/qCELtn2x4KhJdssq',1,''),
+(12,NULL,NULL,'kiosk@kiosk.kiosk','kiosk',NULL,'$2y$10$p0YqWHR5hMADq7rQlnUE7epFje17ToK1yELK5RLYaiqb0Q9LXPmR6',1,'eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0ueyJ1c2VySWQiOjEyLCJpc3MiOiJsb2NhbGhvc3QiLCJpYXQiOjE3NDE4OTUwNzIsImV4cCI6MTc0NDQ4NzA3Mn0=');
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;

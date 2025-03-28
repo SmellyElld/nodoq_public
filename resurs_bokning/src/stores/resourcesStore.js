@@ -1,10 +1,12 @@
 import APIService from "@/services/APIService";
 import { defineStore } from "pinia";
 import { useFunctionsStore } from "./functionsStore";
+import { ref } from "vue";
 
 
 export const useResourcesStore = defineStore('resourceStore', () => {
     const funcs = useFunctionsStore();
+    const loadedResources = ref([]);
 
     function getResources(id = '') {
         if (id != '') {
@@ -14,6 +16,7 @@ export const useResourcesStore = defineStore('resourceStore', () => {
             APIService.get('resources' + id)
                 .then((data) => {
                     resolve(data);
+                    loadedResources.value = data;
                 })
                 .catch((err) => {
                     reject(err);
@@ -149,6 +152,7 @@ export const useResourcesStore = defineStore('resourceStore', () => {
         getResources,
         newResource,
         updateResource,
-        deleteResource
+        deleteResource,
+        loadedResources
     }
 });
