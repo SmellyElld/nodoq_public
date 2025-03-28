@@ -2,17 +2,17 @@
   <div class="user-form">
     <h2>{{ selectedUser ? "Redigera Användare" : "Skapa Användare" }}</h2>
     
-    <label>Namn</label>
-    <input v-model="user.name" type="text" />
+    <label>Förnamn</label>
+    <input v-model="user.firstname" type="text" placeholder="Ange förnamn" />
+    
+    <label>Efternamn</label>
+    <input v-model="user.lastname" type="text" placeholder="Ange efternamn" />
     
     <label>E-post</label>
-    <input v-model="user.email" type="email" />
-    
-    <label>Lösenord</label>
-    <input v-model="user.password" type="password" />
+    <input v-model="user.email" type="email" placeholder="Ange e-post" />
     
     <label>Lägenhet</label>
-    <input v-model="user.apartment" type="text" />
+    <input v-model="user.apartment" type="text" placeholder="Ange lägenhet" />
     
     <label>Roll</label>
     <select v-model="user.role">
@@ -35,7 +35,8 @@
     <!-- Modal för ResetPasswordComponent -->
     <div v-if="showResetPassword" class="modal">
       <div class="modal-content">
-        <ResetPasswordComponent />
+        <!-- Skicka userId som prop -->
+        <ResetPasswordComponent :userId="user.id" />
         <button @click="closeResetPasswordModal">Stäng</button>
       </div>
     </div>
@@ -56,12 +57,14 @@ const emit = defineEmits(['save-user', 'delete-user', 'show-reset-password']);
 const router = useRouter();
 
 const user = ref({
-  name: '',
+  firstname: '',
+  lastname: '',
   email: '',
-  password: '',
   apartment: '',
   role: 'user'
 });
+
+const originalEmail = ref('');
 
 const showResetPassword = ref(false);
 
@@ -70,21 +73,39 @@ watch(
   (newVal) => {
     if (newVal) {
       user.value = { ...newVal };
+      originalEmail.value = newVal.email; // Spara original e-post
     } else {
       user.value = {
-        name: '',
+        firstname: '',
+        lastname: '',
         email: '',
-        password: '',
         apartment: '',
         role: 'user'
       };
+      originalEmail.value = ''; // Återställ original e-post
     }
   },
   { immediate: true }
 );
 
 const saveUser = () => {
-  emit('save-user', user.value);
+  if (!user.value.firstname.trim() || !user.value.lastname.trim()) {
+    alert("Förnamn och efternamn är obligatoriska.");
+    return;
+  }
+  if (!user.value.email.trim()) {
+    alert("E-post är obligatoriskt.");
+    return;
+  }
+
+  const userData = { ...user.value };
+
+  // Skicka endast e-post om den har ändrats
+  if (user.value.email === originalEmail.value) {
+    delete userData.email;
+  }
+
+  emit('save-user', userData);
 };
 
 const goToInvoice = () => {

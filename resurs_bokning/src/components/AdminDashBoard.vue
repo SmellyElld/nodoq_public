@@ -15,7 +15,7 @@
   
   const goToAdminPanel = () => {
     // Logik för att navigera till adminpanelen
-    router.push('/ManageUser') // Uppdatera vägen efter behov
+    router.push('/Admin') // Uppdatera vägen efter behov
   }
   
   const goToKioskView = () => {

@@ -13,7 +13,7 @@
 
         <input type="text" v-model="searchUserQuery" placeholder="Sök användare" />
         <button v-for="user in filteredUsers" :key="user.id" class="name-button" @click="editUser(user)">
-          {{ user.firstname }} {{ user.lastname }}
+          {{ user.firstname || user.lastname ? `${user.firstname} ${user.lastname}` : user.email }}
         </button>
       </div>
 
@@ -151,11 +151,12 @@ const toggleSortOrderResources = () => {
 const filteredUsers = computed(() => {
   if (!users.value || users.value.length === 0) return []; // Kontrollera att users.value inte är tomt
   const filtered = users.value.filter(user =>
-    `${user.firstname} ${user.lastname}`.toLowerCase().includes(searchUserQuery.value.toLowerCase())
+    `${user.firstname} ${user.lastname}`.toLowerCase().includes(searchUserQuery.value.toLowerCase()) ||
+    user.email.toLowerCase().includes(searchUserQuery.value.toLowerCase())
   );
   return filtered.sort((a, b) => {
-    const nameA = `${a.firstname} ${a.lastname}`;
-    const nameB = `${b.firstname} ${b.lastname}`;
+    const nameA = `${a.firstname || ''} ${a.lastname || ''}`.trim() || a.email;
+    const nameB = `${b.firstname || ''} ${b.lastname || ''}`.trim() || b.email;
     if (sortAscendingUsers.value) {
       return nameA.localeCompare(nameB);
     } else {
@@ -195,11 +196,13 @@ const editUser = (user) => {
 const saveUser = async (user) => {
   try {
     if (user.id) {
+      // Uppdatera användare
       await userStore.updateUser(user, user.id);
     } else {
+      // Skapa ny användare
       await userStore.newUser(user);
-      users.value = await userStore.getUsers(); // Uppdatera användarlistan
     }
+    users.value = await userStore.getUsers(); // Uppdatera användarlistan
     currentForm.value = null; // Dölj formuläret
   } catch (error) {
     console.error('Error saving user:', error);

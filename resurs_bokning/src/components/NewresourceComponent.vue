@@ -1,51 +1,28 @@
 <template>
   <div class="resource-form">
     <h2>{{ selectedResourceId ? "Redigera Resurs" : "Ny Resurs" }}</h2>
+    
     <label>Namn</label>
-    <input v-model="newResource.name" type="text" />
+    <input v-model="resource.name" type="text" placeholder="Ange namn" />
     
     <label>Pris</label>
-    <input v-model="newResource.price" type="number" />
+    <input v-model="resource.price" type="number" placeholder="Ange pris" />
     
     <label>Beskrivning</label>
-    <input v-model="newResource.description" type="text" />
+    <input v-model="resource.description" type="text" placeholder="Ange beskrivning" />
     
     <label>Minsta bokningstid (HH:MM:SS)</label>
-    <input 
-      v-model="newResource.bookingTimeMin" 
-      type="text" 
-      placeholder="HH:MM:SS" 
-      @blur="validateBookingTimeMin" 
-      @keydown="preventInvalidInput" 
-    />
-    <span v-if="bookingTimeMinError" class="error">{{ bookingTimeMinError }}</span>
+    <input v-model="resource.BookingTimeMin" type="text" placeholder="HH:MM:SS" />
     
     <label>Max bokningstid (HH:MM:SS)</label>
-    <input 
-      v-model="newResource.bookingTimeMax" 
-      type="text" 
-      placeholder="HH:MM:SS" 
-      @blur="validateBookingTimeMax" 
-      @keydown="preventInvalidInput" 
-    />
-    <span v-if="bookingTimeMaxError" class="error">{{ bookingTimeMaxError }}</span>
+    <input v-model="resource.BookingTimeMax" type="text" placeholder="HH:MM:SS" />
     
     <label>Bokningsintervall (HH:MM:SS)</label>
-    <input 
-      v-model="newResource.bookingInterval" 
-      type="text" 
-      placeholder="HH:MM:SS" 
-      @blur="validateBookingInterval" 
-      @keydown="preventInvalidInput" 
-    />
-    <span v-if="bookingIntervalError" class="error">{{ bookingIntervalError }}</span>
+    <input v-model="resource.bookingInterval" type="text" placeholder="HH:MM:SS" />
     
     <label>Färgkod</label>
-    <input 
-      type="color" 
-      v-model="newResource.color" 
-    />
-    <div class="color-box" :style="{ backgroundColor: newResource.color }"></div>
+    <input type="color" v-model="resource.color" />
+    <div class="color-box" :style="{ backgroundColor: resource.color || '#ffffff' }"></div>
     
     <button @click="saveResource">
       {{ selectedResourceId ? "Spara ändringar" : "Lägg till resurs" }}
@@ -57,107 +34,47 @@
 </template>
 
 <script setup>
-import { ref, defineProps, defineEmits, onMounted } from 'vue';
+import { ref, watch, defineProps, defineEmits } from 'vue';
 
 const props = defineProps({
-  newResource: Object,
   selectedResourceId: Number,
+  newResource: Object,
 });
 
 const emit = defineEmits(['update:newResource', 'save-resource', 'show-confirmation-dialog']);
 
-const bookingTimeMinError = ref("");
-const bookingTimeMaxError = ref("");
-const bookingIntervalError = ref("");
-
-onMounted(() => {
-  // Sätt standardvärden om det är en ny resurs
-  if (!props.selectedResourceId) {
-    props.newResource.bookingTimeMin = "00:30:00";
-    props.newResource.bookingTimeMax = "99:59:00";
-    props.newResource.bookingInterval = "00:15:00"; // Sätt bokningsintervall till 15 minuter
-  }
+const resource = ref({
+  name: '',
+  price: '',
+  description: '',
+  BookingTimeMin: '00:30:00',
+  BookingTimeMax: '03:00:00',
+  bookingInterval: '00:15:00',
+  color: '#ffffff',
 });
 
+watch(
+  () => props.newResource,
+  (newVal) => {
+    if (newVal) {
+      resource.value = { ...newVal };
+    } else {
+      resource.value = {
+        name: '',
+        price: '',
+        description: '',
+        BookingTimeMin: '00:30:00',
+        BookingTimeMax: '03:00:00',
+        bookingInterval: '00:15:00',
+        color: '#ffffff',
+      };
+    }
+  },
+  { immediate: true }
+);
+
 const saveResource = () => {
-  if (!isValidBookingTime(props.newResource.bookingTimeMin)) {
-    bookingTimeMinError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-    return;
-  }
-  if (!isValidBookingTime(props.newResource.bookingTimeMax)) {
-    bookingTimeMaxError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-    return;
-  }
-  if (!isValidBookingTime(props.newResource.bookingInterval)) {
-    bookingIntervalError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-    return;
-  }
-  
-  // Justera max bokningstid så att den är delbar med bokningsintervallet
-  const maxSec = timeToSeconds(props.newResource.bookingTimeMax);
-  const intervalSec = timeToSeconds(props.newResource.bookingInterval);
-  if (maxSec % intervalSec !== 0) {
-    props.newResource.bookingTimeMax = secondsToTime(Math.floor(maxSec / intervalSec) * intervalSec);
-  }
-
-  bookingTimeMinError.value = "";
-  bookingTimeMaxError.value = "";
-  bookingIntervalError.value = "";
-  emit('save-resource');
-};
-
-const validateBookingTimeMin = () => {
-  if (!isValidBookingTime(props.newResource.bookingTimeMin)) {
-    bookingTimeMinError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-  } else {
-    bookingTimeMinError.value = "";
-  }
-};
-
-const validateBookingTimeMax = () => {
-  if (!isValidBookingTime(props.newResource.bookingTimeMax)) {
-    bookingTimeMaxError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-  } else {
-    bookingTimeMaxError.value = "";
-  }
-};
-
-const validateBookingInterval = () => {
-  // Om fältet är tomt, sätt standardvärdet
-  if (!props.newResource.bookingInterval) {
-    props.newResource.bookingInterval = "00:15:00";
-    bookingIntervalError.value = "";
-  } else if (!isValidBookingTime(props.newResource.bookingInterval)) {
-    bookingIntervalError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-  } else {
-    bookingIntervalError.value = "";
-  }
-};
-
-const preventInvalidInput = (event) => {
-  const allowedKeys = ['Backspace', 'ArrowLeft', 'ArrowRight', 'Tab'];
-  if (!allowedKeys.includes(event.key) && !/^[0-9:]$/.test(event.key)) {
-    event.preventDefault();
-  }
-};
-
-const isValidBookingTime = (time) => {
-  // Ändrat regex för att acceptera timmar med två eller fler siffror
-  const regex = /^(\d{2,}):([0-5]\d):([0-5]\d)$/;
-  return regex.test(time);
-};
-
-const timeToSeconds = (time) => {
-  const [hours, minutes, seconds] = time.split(":").map(Number);
-  return hours * 3600 + minutes * 60 + seconds;
-};
-
-const secondsToTime = (seconds) => {
-  const hrs = Math.floor(seconds / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-  const pad = (n) => n.toString().padStart(2, '0');
-  return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+  emit('save-resource', resource.value);
 };
 </script>
 
@@ -197,10 +114,5 @@ input, select {
   height: 30px;
   border: 1px solid #ccc;
   margin-top: 5px;
-}
-
-.error {
-  color: red;
-  font-size: 0.9em;
 }
 </style>

@@ -17,8 +17,17 @@
 <script setup>
 import { ref } from "vue";
 import { useUserStore } from "@/stores/userStore";
+import { defineProps } from "vue";
 
 const userStore = useUserStore();
+
+// Ta emot användarens ID som en prop
+const props = defineProps({
+  userId: {
+    type: Number,
+    required: true,
+  },
+});
 
 const newPassword = ref("");
 const errorMessage = ref("");
@@ -32,7 +41,11 @@ const resetPassword = async () => {
   }
 
   try {
-    await userStore.setCurrentUserPassword(newPassword.value);
+    // Använd befintlig updateUser-funktion för att uppdatera lösenordet
+    await userStore.updateUser(
+      { password: newPassword.value },
+      props.userId
+    );
     successMessage.value = "Lösenordet har uppdaterats.";
     errorMessage.value = "";
     newPassword.value = ""; // Rensa fältet efter framgång
