@@ -13,7 +13,7 @@ class JWT {
             'exp' => date('U') + $experationTime,
         ]);
 
-        return base64_encode(json_encode($header) . '.' . json_encode($payloadFinnished));
+        return base64_encode(json_encode($header)) . '.' . base64_encode(json_encode($payloadFinnished));
     }
     /**
      * decodes jwt
@@ -23,10 +23,10 @@ class JWT {
         if (!$token || $token === 'null') {
             return [];
         }
-        $decodedToken = explode('.',base64_decode($token));
+        $decodedToken = explode('.', $token);
         return [
-            'header' => (array) json_decode($decodedToken[0]),
-            'payload' => (array) json_decode($decodedToken[1]),
+            'header' => (array) json_decode(base64_decode($decodedToken[0])),
+            'payload' => (array) json_decode(base64_decode($decodedToken[1])),
         ];
     }
     /**
