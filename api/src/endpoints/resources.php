@@ -55,7 +55,8 @@ function getAllResources() {
                 'maxBookings' => $row['booking_limit'],
                 'color' => $row['color']
             ];
-        }
+        },
+        [],[DB::ALWAYS_ARRAY]
     );
 
     new Response($response);
