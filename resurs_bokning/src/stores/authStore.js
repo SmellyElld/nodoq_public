@@ -17,7 +17,7 @@ export const useAuthStore = defineStore('authStore', () => {
             APIService.login(email, password)
                 .then((data) => {
                     localStorage.setItem('accessToken', data.accessToken);
-                    let accessTokenPayload = JSON.parse(atob(data.accessToken).split('.')[1]);
+                    let accessTokenPayload = JSON.parse(atob(data.accessToken.split('.')[1]));
                     let userId = accessTokenPayload.userId;
                     setTimeout(() => {
                         router.push('/login');
@@ -36,7 +36,8 @@ export const useAuthStore = defineStore('authStore', () => {
                         });
                 })
                 .catch((err) => {
-                    if (err.msg.toLowerCase() === 'user or password incorrect') {
+                    console.error('Catch in login store', err);
+                    if (err.msg?.toLowerCase() === 'user or password incorrect') {
                         reject('Mejl eller lösenord är fel');
                     } else {
                         reject('Något gick fel');
