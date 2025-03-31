@@ -34,7 +34,7 @@ const toggleMenu = () => {
     <div v-if="isMenuOpen" class="menu">
       <ul>
         <li><RouterLink to="/home" @click="toggleMenu">Hem</RouterLink></li>
-        <li><RouterLink to="/Bookings" @click="toggleMenu">Bokningar</RouterLink></li>
+        <li><RouterLink to="/BookingsOversight" @click="toggleMenu">Bokningar</RouterLink></li>
         <li><RouterLink to="/PickResource" @click="toggleMenu">Resurser</RouterLink></li>
         <li><RouterLink :to="`/Invoice/${userId}`" @click="toggleMenu">Faktura</RouterLink></li>
         <li><button @click="() => {useAuthStore().logout(); toggleMenu()}">Logga ut</button></li>
