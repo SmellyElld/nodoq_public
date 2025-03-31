@@ -102,6 +102,7 @@ function getAllUsers() {
                 'temporaryPassword' => boolval($row['is_password_temporary']),
             ];
         },
+        [],[DB::ALWAYS_ARRAY]
     );
 
     new Response($response);
