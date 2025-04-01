@@ -3,6 +3,7 @@ import router from "@/router";
 export default new (class APIService {
     constructor() {
         this.apiBase = "http://localhost/api/";
+        //this.apiBase = "https://its.ax/~60914/resursbokning/api/";
     }
 
     // Helper function to get the JWT access token

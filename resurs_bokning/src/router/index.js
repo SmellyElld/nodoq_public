@@ -15,6 +15,7 @@ import ConfirmationExample from '@/views/ConfirmationExample.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  //history: createWebHistory('~60914/resursbokning'),
   routes: [
     {
       path: '/home',
