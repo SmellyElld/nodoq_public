@@ -14,7 +14,7 @@ export const useFunctionsStore = defineStore('functions', () => {
 
     function timeToSec(time) {
         let timeArr = time.split(':');
-        return timeArr[0]*3600 + timeArr[1]*60 + timeArr[2];
+        return Number(timeArr[0])*3600 + Number(timeArr[1]*60) + Number(timeArr[2]);
     }
 
     function validateEmail(email) {
