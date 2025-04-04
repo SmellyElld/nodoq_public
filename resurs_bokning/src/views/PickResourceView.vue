@@ -8,7 +8,8 @@ const router = useRouter();
 
 const selectedDate = ref(route.query.date || new Date().toISOString().split("T")[0]);
 const selectedResource = ref('');
-const selectedTime = ref(''); // Assume selectedTime is a string in the format "05:00 - 06:00"
+// Assume selectedTime is a string in the format "05:00 - 06:00"
+const selectedTime = ref('');
 
 // Dummy resources matching those in BookingsComponent
 const resources = ref([
@@ -30,24 +31,10 @@ const cancelBooking = () => {
   router.push('/');
 };
 
-const userId = route.query.userId; // Hämta userId från query-param
-const returnTo = route.query.returnTo || null; // Hämta returnTo från query-param
-
-const completeBooking = () => {
-  // Logik för att slutföra bokningen
-  console.log(`Bokning slutförd för användare med ID: ${userId}`);
-
-  // Navigera tillbaka till returnTo (t.ex. AdminView)
-  if (returnTo) {
-    router.push({ name: returnTo });
-  }
-};
-
 onMounted(() => {
   if (selectedDate.value && !/^\d{4}-\d{2}-\d{2}$/.test(selectedDate.value)) {
     selectedDate.value = new Date().toISOString().split("T")[0];
   }
-  console.log(`Användar-ID: ${userId}`);
 });
 </script>
 
@@ -56,8 +43,8 @@ onMounted(() => {
     <h2>Boka tid</h2>
     
     <BookingsComponent :selectedDate="selectedDate" v-model:time="selectedTime" />
-    <button @click="completeBooking">Slutför bokning</button>
   </div>
+
 </template>
 
 <style scoped>

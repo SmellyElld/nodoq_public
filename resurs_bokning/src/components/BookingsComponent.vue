@@ -562,8 +562,8 @@ watch(bookingBlocks, newVal => {
 }
 
 .booking-block.user-booking {
-  background: #286ea7; /* Blå färg */
-  border: 2px solid #286ea7; /* Matchande blå kant */
+  background: #286ea7;
+  border: 2px solid #286ea7;
 }
 
 .booking-block.others-booking {

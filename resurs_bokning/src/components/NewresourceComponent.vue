@@ -3,17 +3,17 @@
     <h2>{{ selectedResourceId ? "Redigera Resurs" : "Ny Resurs" }}</h2>
     
     <label>Namn</label>
-    <input v-model="newResource.name" type="text" placeholder="Ange namn" />
+    <input v-model="localResource.name" type="text" placeholder="Ange namn" />
     
     <label>Pris</label>
-    <input v-model="newResource.price" type="number" placeholder="Ange pris" />
+    <input v-model="localResource.price" type="number" placeholder="Ange pris" />
     
     <label>Beskrivning</label>
-    <input v-model="newResource.description" type="text" placeholder="Ange beskrivning" />
+    <input v-model="localResource.description" type="text" placeholder="Ange beskrivning" />
     
     <label>Minsta bokningstid (HH:MM:SS)</label>
     <input 
-      v-model="newResource.bookingTimeMin" 
+      v-model="localResource.bookingTimeMin" 
       type="text" 
       placeholder="HH:MM:SS" 
       @blur="validateBookingTimeMin" 
@@ -23,7 +23,7 @@
     
     <label>Max bokningstid (HH:MM:SS)</label>
     <input 
-      v-model="newResource.bookingTimeMax" 
+      v-model="localResource.bookingTimeMax" 
       type="text" 
       placeholder="HH:MM:SS" 
       @blur="validateBookingTimeMax" 
@@ -33,7 +33,7 @@
     
     <label>Bokningsintervall (HH:MM:SS)</label>
     <input 
-      v-model="newResource.bookingInterval" 
+      v-model="localResource.bookingInterval" 
       type="text" 
       placeholder="HH:MM:SS" 
       @blur="validateBookingInterval" 
@@ -43,7 +43,7 @@
     
     <label>Max antal bokningar</label>
     <input 
-      v-model="newResource.maxBookings" 
+      v-model="localResource.maxBookings" 
       type="number" 
       placeholder="Ange max antal bokningar" 
       min="1" 
@@ -54,9 +54,9 @@
     <label>Färgkod</label>
     <input 
       type="color" 
-      v-model="newResource.color" 
+      v-model="localResource.color" 
     />
-    <div class="color-box" :style="{ backgroundColor: newResource.color || '#ffffff' }"></div>
+    <div class="color-box" :style="{ backgroundColor: localResource.color || '#ffffff' }"></div>
     
     <button @click="saveResource">
       {{ selectedResourceId ? "Spara ändringar" : "Lägg till resurs" }}
@@ -68,7 +68,7 @@
 </template>
 
 <script setup>
-import { ref, defineProps, defineEmits, onMounted } from 'vue';
+import { ref, defineProps, defineEmits, watch } from 'vue';
 
 const props = defineProps({
   newResource: Object,
@@ -77,59 +77,67 @@ const props = defineProps({
 
 const emit = defineEmits(['save-resource', 'show-confirmation-dialog']);
 
+const localResource = ref({}); // Lokal kopia av newResource
 const bookingTimeMinError = ref("");
 const bookingTimeMaxError = ref("");
 const bookingIntervalError = ref("");
 const maxBookingsError = ref("");
 
-onMounted(() => {
-  // Sätt standardvärden om det är en ny resurs
-  if (!props.selectedResourceId) {
-    props.newResource.bookingTimeMin = "00:30:00";
-    props.newResource.bookingTimeMax = "99:59:00";
-    props.newResource.bookingInterval = "00:15:00"; // Sätt bokningsintervall till 15 minuter
-    props.newResource.maxBookings = 1; // Standardvärde för max antal bokningar
-  }
-});
+// Kopiera props.newResource till localResource vid redigering
+watch(
+  () => props.newResource,
+  (newVal) => {
+    if (newVal) {
+      localResource.value = {
+        ...newVal,
+        bookingTimeMin: newVal.BookingTimeMin || "00:30:00",
+        bookingTimeMax: newVal.BookingTimeMax || "03:00:00",
+        bookingInterval: newVal.bookingInterval || "00:15:00",
+        maxBookings: newVal.maxBookings || 1,
+      };
+    }
+  },
+  { immediate: true, deep: true }
+);
 
 const saveResource = () => {
-  if (!props.newResource.name || props.newResource.name.trim() === '') {
+  if (!localResource.value.name || localResource.value.name.trim() === '') {
     alert('Namn är obligatoriskt.');
     return;
   }
-  if (!isValidBookingTime(props.newResource.bookingTimeMin)) {
+  if (!isValidBookingTime(localResource.value.bookingTimeMin)) {
     bookingTimeMinError.value = "Ange en giltig tid i formatet HH:MM:SS.";
     return;
   }
-  if (!isValidBookingTime(props.newResource.bookingTimeMax)) {
+  if (!isValidBookingTime(localResource.value.bookingTimeMax)) {
     bookingTimeMaxError.value = "Ange en giltig tid i formatet HH:MM:SS.";
     return;
   }
-  if (!isValidBookingTime(props.newResource.bookingInterval)) {
+  if (!isValidBookingTime(localResource.value.bookingInterval)) {
     bookingIntervalError.value = "Ange en giltig tid i formatet HH:MM:SS.";
     return;
   }
-  if (!props.newResource.maxBookings || props.newResource.maxBookings < 1) {
+  if (!localResource.value.maxBookings || localResource.value.maxBookings < 1) {
     maxBookingsError.value = "Max antal bokningar måste vara minst 1.";
     return;
   }
   
   // Justera max bokningstid så att den är delbar med bokningsintervallet
-  const maxSec = timeToSeconds(props.newResource.bookingTimeMax);
-  const intervalSec = timeToSeconds(props.newResource.bookingInterval);
+  const maxSec = timeToSeconds(localResource.value.bookingTimeMax);
+  const intervalSec = timeToSeconds(localResource.value.bookingInterval);
   if (maxSec % intervalSec !== 0) {
-    props.newResource.bookingTimeMax = secondsToTime(Math.floor(maxSec / intervalSec) * intervalSec);
+    localResource.value.bookingTimeMax = secondsToTime(Math.floor(maxSec / intervalSec) * intervalSec);
   }
 
   bookingTimeMinError.value = "";
   bookingTimeMaxError.value = "";
   bookingIntervalError.value = "";
   maxBookingsError.value = "";
-  emit('save-resource', props.newResource); // Skicka tillbaka de uppdaterade värdena
+  emit('save-resource', localResource.value); // Skicka tillbaka de uppdaterade värdena
 };
 
 const validateBookingTimeMin = () => {
-  if (!isValidBookingTime(props.newResource.bookingTimeMin)) {
+  if (!isValidBookingTime(localResource.value.bookingTimeMin)) {
     bookingTimeMinError.value = "Ange en giltig tid i formatet HH:MM:SS.";
   } else {
     bookingTimeMinError.value = "";
@@ -137,7 +145,7 @@ const validateBookingTimeMin = () => {
 };
 
 const validateBookingTimeMax = () => {
-  if (!isValidBookingTime(props.newResource.bookingTimeMax)) {
+  if (!isValidBookingTime(localResource.value.bookingTimeMax)) {
     bookingTimeMaxError.value = "Ange en giltig tid i formatet HH:MM:SS.";
   } else {
     bookingTimeMaxError.value = "";
@@ -145,11 +153,10 @@ const validateBookingTimeMax = () => {
 };
 
 const validateBookingInterval = () => {
-  // Om fältet är tomt, sätt standardvärdet
-  if (!props.newResource.bookingInterval) {
-    props.newResource.bookingInterval = "00:15:00";
+  if (!localResource.value.bookingInterval) {
+    localResource.value.bookingInterval = "00:15:00";
     bookingIntervalError.value = "";
-  } else if (!isValidBookingTime(props.newResource.bookingInterval)) {
+  } else if (!isValidBookingTime(localResource.value.bookingInterval)) {
     bookingIntervalError.value = "Ange en giltig tid i formatet HH:MM:SS.";
   } else {
     bookingIntervalError.value = "";
@@ -157,7 +164,7 @@ const validateBookingInterval = () => {
 };
 
 const validateMaxBookings = () => {
-  if (!props.newResource.maxBookings || props.newResource.maxBookings < 1) {
+  if (!localResource.value.maxBookings || localResource.value.maxBookings < 1) {
     maxBookingsError.value = "Max antal bokningar måste vara minst 1.";
   } else {
     maxBookingsError.value = "";

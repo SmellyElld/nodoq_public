@@ -24,7 +24,8 @@
           v-if="currentForm === 'user'"
           :selectedUser="selectedUser"
           @save-user="saveUser"
-          @delete-user="deleteUser"
+          @delete-user="requestDeleteUser"
+          @show-invoice="showInvoice"
         />
 
         <!-- Resursformulär -->
@@ -59,12 +60,30 @@
       </div>
     </div>
 
-    <!-- Confirmation Dialog -->
+    <!-- Confirmation Dialog for User deletion -->
+    <ConfirmationDialog 
+      v-if="showUserDeleteConfirmation" 
+      :isOpen="showUserDeleteConfirmation"
+      message="Är du säker på att du vill radera användaren?"
+      @confirm="confirmDeleteUser" 
+      @cancel="showUserDeleteConfirmation = false"
+    />
+    
+    <!-- Confirmation Dialog for Resources (unchanged) -->
     <ConfirmationDialog 
       v-if="showConfirmationDialog" 
+      :isOpen="showConfirmationDialog"
       @confirm="deleteResource" 
       @cancel="showConfirmationDialog = false"
     />
+
+    <!-- Invoice Modal -->
+    <div v-if="showInvoiceModal" class="modal-overlay">
+      <div class="modal-content">
+        <button class="close-button" @click="closeInvoiceModal">Stäng</button>
+        <InvoiceComponent :userId="selectedUserId" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -76,6 +95,7 @@ import { useResourcesStore } from '@/stores/resourcesStore';
 import ConfirmationDialog from '@/components/ConfirmationDialog.vue';
 import NewresourceComponent from '@/components/NewresourceComponent.vue';
 import NewUserComponent from '@/components/NewUserComponent.vue';
+import InvoiceComponent from '@/components/InvoiceComponent.vue';
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -105,6 +125,12 @@ const bookingTimeError = ref('');
 const availableIntervals = ref([]);
 const showConfirmationDialog = ref(false);
 const currentForm = ref('resource'); // Visa "Skapa ny resurs" som standard
+
+const showUserDeleteConfirmation = ref(false);
+const userToDelete = ref(null);
+
+const showInvoiceModal = ref(false);
+const selectedUserId = ref(null);
 
 // Hämta användare och resurser vid montering
 onMounted(async () => {
@@ -354,6 +380,40 @@ const generateAvailableIntervals = (bookingMinutes) => {
 const updateNewResource = (updatedResource) => {
   newResource.value = updatedResource;
 };
+
+function requestDeleteUser(userId) {
+  userToDelete.value = userId;
+  showUserDeleteConfirmation.value = true;
+}
+
+async function confirmDeleteUser() {
+  try {
+    await userStore.deleteUser(userToDelete.value);
+    users.value = await userStore.getUsers();
+  } catch (error) {
+    console.error('Error deleting user:', error);
+  } finally {
+    showUserDeleteConfirmation.value = false;
+  }
+}
+
+// Function to open the invoice modal
+const openInvoiceModal = (userId) => {
+  selectedUserId.value = userId;
+  showInvoiceModal.value = true;
+};
+
+// Function to close the invoice modal
+const closeInvoiceModal = () => {
+  showInvoiceModal.value = false;
+  selectedUserId.value = null;
+};
+
+// Function to show invoice
+const showInvoice = (userId) => {
+  selectedUserId.value = userId;
+  showInvoiceModal.value = true;
+};
 </script>
 
 <style scoped>
@@ -491,5 +551,44 @@ h2 {
 
 .sort-button:hover {
   background-color: #181ecb;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5); /* Blurred background */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  width: 80%;
+  max-width: 800px;
+  position: relative;
+}
+
+.close-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #ff4d4d;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.close-button:hover {
+  background: #e60000;
 }
 </style>
