@@ -1,30 +1,27 @@
 <script setup>
 import { useFunctionsStore } from '@/stores/functionsStore';
-import { ref } from 'vue';
+import { ref, toRef, watch } from 'vue';
 
-
-const bookings = ref([]);
-//const reservedTimes = ref([]);
-const hours = ref(generateHoursArr());
-const date = ref('2025-03-31T00:00:00+03:00');
-const snapping = ref(900000);
+const props = defineProps(['date', 'bookedTimes', 'id', 'resource']);
+const emits = defineEmits(['bookingTimes']);
 const funcs = useFunctionsStore();
-const resource = ref({
-    "id": 10,
-    "name": "Vedhus",
-    "description": "Ät veden!",
-    "price": 15,
-    "bookingTimeMin": "00:30:00",
-    "bookingTimeMax": "06:00:00",
-    "bookingInterval": "00:15:00",
-    "maxBookings": null,
-    "color": ""
-});
+
+const date = ref(new Date(props.date));
+date.value.setHours(0,0,0);
+date.value = funcs.getIso8601(date.value);
+
+const user = JSON.parse(localStorage.getItem('user'));
+const bookings = ref([]);
+const hours = ref(generateHoursArr());
+const snapping = ref(300000 * 3);
+const resource = toRef(props, 'resource');
+const bookedTimes = toRef(props, 'bookedTimes');
 
 const buttonPressed = ref({
     touch: false,
     mouseDown: false,
     pointerDown: false,
+    pointerDownTime: -1,
 });
 
 const movingBooking = ref({
@@ -33,6 +30,52 @@ const movingBooking = ref({
 });
 const resizingBooking = ref({
     index: -1,
+    adjustedStart: -1,
+});
+
+watch(bookedTimes, () => {
+    bookings.value = bookings.value.filter((booking) => {
+        return booking.type.substring(0, 2) == 'old';
+    });
+    props.bookedTimes.forEach((bookedTime) => {
+        bookings.value.push({dateFrom: bookedTime.dateFrom, dateTo: bookedTime.dateTo, type: bookedTime.userId === (user?.id ?? -1) ? 'oldOwned' : 'old'});
+    });
+    console.log(bookings.value);
+}, {immediate: true});
+
+watch(bookings, () => {
+    /*
+    bookings.value = bookings.value.sort((a,b) => {
+        return new Date(b.dateFrom).getTime() - new Date(a.dateFrom).getTime();
+    });
+    */
+    emits('bookingTimes', bookings.value.filter((booking) => {
+        return booking.type === 'new';
+    }));
+}, {deep: true});
+
+watch(resource, () => {
+    bookings.value.forEach((booking, index) => {
+        let timeFrom = new Date(booking.dateFrom).getTime();
+        let timeTo = new Date(booking.dateTo).getTime();
+
+        const bookingTimeMin = funcs.timeToSec(resource.value.bookingTimeMin) * 1000;
+        const bookingTimeMax = funcs.timeToSec(resource.value.bookingTimeMax) * 1000;
+        const bookingInterval = funcs.timeToSec(resource.value.bookingInterval) * 1000;
+    
+        if (timeTo - timeFrom < bookingTimeMin) {
+            timeTo = timeFrom + bookingTimeMin;
+        }
+        if (timeTo - timeFrom > bookingTimeMax) {
+            timeTo = timeFrom + bookingTimeMax;
+        }
+        if ((timeTo - timeFrom) % bookingInterval !== 0) {
+            timeTo = timeFrom + Math.round((timeTo - timeFrom) / bookingInterval) * bookingInterval;
+        }
+        bookings.value[index].dateFrom = funcs.getIso8601(new Date(timeFrom));
+        bookings.value[index].dateTo = funcs.getIso8601(new Date(timeTo));
+        console.log(bookings.value[index]);
+    });
 });
 
 function generateHoursArr() {
@@ -43,47 +86,34 @@ function generateHoursArr() {
     return hours;
 }
 
-
-
-/*
-function updateReservedTimes() {
-    reservedTimes.value = bookings.value.reduce((arr, booking, i) => {
-        if (booking.value.length < i+1) {
-            return arr
-        }
-        if (i == 0) {
-            arr.push(booking);
-            return arr
-        }
-        if (new Date(arr[arr.length - 1].dateTo).getTime() == new Date(bookings.value[i+1].dateTo).getTime()) {
-
-        }
-    }, []);
-}
-*/
-
 function validateTime(timeFrom, timeTo, index = -1) {
     const bookingTimeMin = funcs.timeToSec(resource.value.bookingTimeMin) * 1000;
     const bookingTimeMax = funcs.timeToSec(resource.value.bookingTimeMax) * 1000;
     const bookingInterval = funcs.timeToSec(resource.value.bookingInterval) * 1000;
+    let isValid = true;
 
     if (timeTo - timeFrom < bookingTimeMin) {
-        timeTo = timeFrom + bookingTimeMin;
+        isValid = false;
     }
     if (timeTo - timeFrom > bookingTimeMax) {
-        timeTo = timeFrom + bookingTimeMax;
+        isValid = false;
+    }
+    if (timeFrom < new Date(date.value).getTime()) {
+        isValid = false;
+    }
+    if (timeTo > new Date(date.value).getTime() + 86400000) {
+        isValid = false;
     }
 
     let from = Math.round(timeFrom / snapping.value) * snapping.value;
     let to = Math.round(timeTo / snapping.value) * snapping.value;
 
     if ((to - from) % bookingInterval !== 0) {
-        to = Math.round((to - from) / bookingInterval) * bookingInterval;
+        to = from + Math.round((to - from) / bookingInterval) * bookingInterval;
     }
 
     //console.log(new Date(to).getHours().toString().padStart(2, '0') + ':' + new Date(to).getMinutes().toString().padStart(2, '0'));
 
-    let isValid = true;
     checkBookings()
 
     return isValid ? {from: from, to: to} : false;
@@ -94,25 +124,10 @@ function validateTime(timeFrom, timeTo, index = -1) {
             if (index != i) {
                 let bFrom = new Date(booking.dateFrom).getTime();
                 let bTo = new Date(booking.dateTo).getTime();
-                /*
-                if (bFrom < to && bFrom >= from) {
-                    /*
-                    console.log('if1', true);
-                    to = bFrom;
-                    if (from - bFrom > bookingTimeMin) {
-                        from = bFrom + bookingTimeMin
-                    } 
-                    //checkBookings()
-                    
-                    isValid = false
-                } else if (bTo > from && bTo <= to) {
-                    console.log('if2', true)
+        
+                if ((bFrom < to + bookingTimeMin && bTo + bookingTimeMin > from) && (bFrom != to && bTo != from)) {
                     isValid = false;
                 }
-                */
-               if (bFrom < to && bTo > from) {
-                isValid = false;
-               }
             }
         });
     }
@@ -120,6 +135,8 @@ function validateTime(timeFrom, timeTo, index = -1) {
 
 
 function moveBooking(e, index) {
+    if (bookings.value[index].type.substring(0, 3) == 'old') return;
+
     e.preventDefault()
     const rect = document.getElementById('bookingComponentContainer').getBoundingClientRect();
     const relativePlacement = (e.clientY -  rect.top) / rect.height;
@@ -133,25 +150,39 @@ function moveBooking(e, index) {
     
     //
     const time = validateTime(startTime - movingBooking.value.adjustedStart, endTime - movingBooking.value.adjustedStart, index);
-    if (time) bookings.value[index] = {dateFrom: funcs.getIso8601(new Date(time.from)), dateTo: funcs.getIso8601(new Date(time.to))}
+    if (time) bookings.value[index] = {...bookings.value[index], dateFrom: funcs.getIso8601(new Date(time.from)), dateTo: funcs.getIso8601(new Date(time.to))};
 }
 
+
 function resizeBooking(e, index) {
+    if (bookings.value[index].type.substring(0, 3) == 'old') return;
+
     e.preventDefault()
     const rect = document.getElementById('bookingComponentContainer').getBoundingClientRect();
     const relativePlacement = (e.clientY -  rect.top) / rect.height;
     const dateStartUnix = new Date(date.value).getTime();
+    const endTime = Math.round(dateStartUnix + relativePlacement * 24 * 3600000)
     //const bookingLength = new Date(bookings.value[index].dateTo).getTime() - new Date(bookings.value[index].dateFrom).getTime();
-    const time = validateTime(new Date(bookings.value[index].dateFrom).getTime(), Math.round(dateStartUnix + relativePlacement * 24 * 3600000), index);
-    if (time) bookings.value[index] = {dateFrom: funcs.getIso8601(new Date(time.from)), dateTo: funcs.getIso8601(new Date(time.to))}
+    
+    //calulate adjustement for resizing booking if not allready calculated
+    if (resizingBooking.value.adjustedStart < 0) resizingBooking.value.adjustedStart = new Date(bookings.value[index].dateTo).getTime() - endTime;  
+    
+    const time = validateTime(new Date(bookings.value[index].dateFrom).getTime(), endTime + resizingBooking.value.adjustedStart, index);
+    if (time) bookings.value[index] = {...bookings.value[index], dateFrom: funcs.getIso8601(new Date(time.from)), dateTo: funcs.getIso8601(new Date(time.to))};
 }
+
 
 function placeBooking(e) {
     const rect = document.getElementById('bookingComponentContainer').getBoundingClientRect();
     const relativePlacement = (e.clientY -  rect.top) / rect.height;
     const dateStartUnix = new Date(date.value).getTime();
     const time = validateTime(Math.round(dateStartUnix + relativePlacement * 24 * 3600000), Math.round(dateStartUnix + relativePlacement * 24 * 3600000 + 3600000));
-    if (time) bookings.value.push({dateFrom: funcs.getIso8601(new Date(time.from)), dateTo: funcs.getIso8601(new Date(time.to))});
+    if (time) bookings.value.push({dateFrom: funcs.getIso8601(new Date(time.from)), dateTo: funcs.getIso8601(new Date(time.to)), type: 'new'});
+}
+
+
+function removeBooking(index) {
+    bookings.value.splice(index, 1);
 }
 
 document.addEventListener("pointermove", (e) => {
@@ -166,14 +197,27 @@ document.addEventListener("pointermove", (e) => {
     }
 });
 
+let clicks = 0;
+let lastClickTime = -1;
+
 document.addEventListener('pointerdown', () => {
     buttonPressed.value.pointerDown = true;
 });
-document.addEventListener('pointerup', () => {
+
+document.addEventListener('pointerup', (e) => {
     document.getElementById('bookingComponentContainer').style.cursor = "default"
     movingBooking.value.index = -1;
     movingBooking.value.adjustedStart = -1;
     resizingBooking.value.index = -1;
+    resizingBooking.value.adjustedStart = -1;
+    clicks += 1;
+    if (clicks >= 2) {
+        if (Date.now() <= lastClickTime + 800) {
+            placeBooking(e);
+        }
+        clicks = 0;
+    }
+    lastClickTime = Date.now();
 });
 
 
@@ -184,31 +228,32 @@ function handlePointerDown(e, index, type) {
         resizingBooking.value.index = index;
     }
 }
-
-
 </script>
 
 <template>
-    <div class="bookingComponentContainer" id="bookingComponentContainer" @click="placeBooking">
+    <div class="bookingComponentContainer">
         <div class="labelsContainer">
             <div class="label" v-for="hour in hours" :key="hour">
                 {{ hour }}<div></div>
             </div>
         </div>
-        <div class="bookingsContainer">
+        <div class="bookingsContainer" id="bookingComponentContainer">
             <div class="booking" v-for="(booking, index) in bookings" :key="booking" :style="{
                     height: ((new Date(booking.dateTo).getTime() - new Date(booking.dateFrom).getTime()) / 3600000 / 24 * 100) + '%',
                     top: ((new Date(booking.dateFrom).getTime() - new Date(date).getTime()) / 3600000 / 24 * 100) + '%',
+                    borderColor: booking.type !== 'old' ? resource.color : ''
                     }"
-                    :data-index="index">
-                <div 
-                    class="bookingTime"
+                    :data-index="index"
+                    :class="[booking.type]">
+                <div class="bookingContent"
                     @pointerdown="(e) => handlePointerDown(e, index, 'move')"
                     @touchmove="(e) => e.preventDefault()">
-                    <h1>
+                    <div class="status" v-if="booking.type == 'new'">{{ booking.type == 'new' ? 'Osparad' : '' }}</div>
+                    <div>
                         {{ new Date(booking.dateFrom).getHours().toString().padStart(2, '0') + ':' + new Date(booking.dateFrom).getMinutes().toString().padStart(2, '0')}} - 
                         {{ new Date(booking.dateTo).getHours().toString().padStart(2, '0') + ':' + new Date(booking.dateTo).getMinutes().toString().padStart(2, '0')}}
-                    </h1>
+                    </div>
+                    <div class="deleteButton" @click="removeBooking(index)" v-if="booking.type == 'new'">x</div>
                 </div>
                 <div 
                     class="sizeingTab"
@@ -223,15 +268,19 @@ function handlePointerDown(e, index, type) {
 <style scoped>
     .bookingComponentContainer {
         position: relative;
-        border: 1px solid black;
         height: 100vh;
+        /*height: 50vh;
+        overflow-y: scroll;*/
+        margin-top: 1rem;
     }
     .labelsContainer, .bookingsContainer {
         position: absolute;
         width: 100%;
-        height: 100%;
+        height: 100vh;
     }
-
+    .labelsContainer {
+        top: calc(100vh/48 * -1);
+    }
     .label {
         display: flex;
         align-items: center;
@@ -244,26 +293,72 @@ function handlePointerDown(e, index, type) {
         border-bottom: dotted black 1px;
         width: 100%;
     }
+    .bookingsContainer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
     .booking {
         position: absolute;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        align-items: center;
         width: 100%;
-        border: solid black 1px;
-        background-color: rgba(224, 255, 255, 0.841);
+        border: solid black 0.2rem;
+        background-color: rgba(255, 255, 255, 0.738);
+        -webkit-backdrop-filter: blur(1.5px);
+        backdrop-filter: blur(1.5px);
+        box-shadow: 0px 3px 5px rgba(128, 128, 128, 0.333);
         user-select: none;
+        border-radius: 0.5rem;
     }
-    .booking .bookingTime{
+    .booking.new {
+        border-bottom: 0;
+    }
+    .bookingContent{
+        display: flex;
+        align-items: center;
+        justify-content: center;
         height: 100%;
+        width: 100%;
         overflow: hidden;
         cursor: move;
+        z-index: 500;
+    }
+    .booking.old {
+        background-color: gray;
+    }
+    .booking.oldOwned .bookingContent, .booking.old .bookingContent{
+        cursor: default;
     }
     .sizeingTab {
-        margin-bottom: calc(-1rem/2);
-        min-height: 1rem;
-        background-color: blue;
+        position: relative;
+        width: calc(100% + 0.4rem);
+        /*margin-bottom: calc(-1rem/2);*/
+        height: 1.5rem;
+        max-height: 30%;
+        background-color: #3b82f6;
         cursor: ns-resize;
         z-index: 1000;
+        border-radius: 0 0 0.5rem 0.5rem;
+        border: solid 0.2rem;
+        border-bottom: solid 0.2rem;
+        border-top: 0;
+        border-color: inherit;
+    }
+    .old .sizeingTab, .oldOwned .sizeingTab {
+        display: none;
+    }
+    .deleteButton {
+        margin-left: auto;
+        width: 1rem;
+        aspect-ratio: 1/1;
+        cursor: pointer;
+    }
+    .status {
+        width: 1rem;
+        aspect-ratio: 1/1;
+        margin-right: auto;
     }
 </style>
