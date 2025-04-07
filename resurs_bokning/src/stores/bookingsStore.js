@@ -69,7 +69,7 @@ export const useBookingsStore = defineStore('bookings', () => {
                 })
                 .catch((data) => {
                     if ('errors' in data && Array.isArray(data.errors)) {
-                        let minTimeArr = resource.BookingTimeMin.split(':');
+                        let minTimeArr = resource.bookingTimeMin.split(':');
                         reject(data.errors.reduce((errs, err) => {
                                 switch (err) {
                                     case 'toLong':
@@ -121,7 +121,7 @@ export const useBookingsStore = defineStore('bookings', () => {
                 })
                 .catch((data) => {
                     if ('errors' in data) {
-                        let minTimeArr = resource.BookingTimeMin.split(':');
+                        let minTimeArr = resource.bookingTimeMin.split(':');
                         resolve(data.errors.reduce((errs, err) => {
                                 switch (err) {
                                     case 'toLong':
@@ -178,8 +178,8 @@ export const useBookingsStore = defineStore('bookings', () => {
                 return 'Datum från får inte vara efter datum till';
             }
             let bookingTimeMs = dateToMs - dateFromMs;
-            let minTimeMs = funcs.timeToSec(resource.BookingTimeMin) * 1000;
-            let maxTimeMs = funcs.timeToSec(resource.BookingTimeMax) * 1000;
+            let minTimeMs = funcs.timeToSec(resource.bookingTimeMin) * 1000;
+            let maxTimeMs = funcs.timeToSec(resource.bookingTimeMax) * 1000;
             let intervalMs = funcs.timeToSec(resource.bookingInterval) * 1000;
             if (minTimeMs > bookingTimeMs) {
                 return 'Bookningen är för kort';
