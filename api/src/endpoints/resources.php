@@ -49,8 +49,8 @@ function getAllResources() {
                 'name' => $row['name'],
                 'description' => $row['description'],
                 'price' => $row['price'],
-                'BookingTimeMin' => $row['min_booking_time'],
-                'BookingTimeMax' => $row['max_booking_time'],
+                'bookingTimeMin' => $row['min_booking_time'],
+                'bookingTimeMax' => $row['max_booking_time'],
                 'bookingInterval' => $row['booking_interval'],
                 'maxBookings' => $row['booking_limit'],
                 'color' => $row['color']
@@ -86,8 +86,8 @@ function getResource($args) {
                 'name' => $row['name'],
                 'description' => $row['description'],
                 'price' => $row['price'],
-                'BookingTimeMin' => $row['min_booking_time'],
-                'BookingTimeMax' => $row['max_booking_time'],
+                'bookingTimeMin' => $row['min_booking_time'],
+                'bookingTimeMax' => $row['max_booking_time'],
                 'bookingInterval' => $row['booking_interval'],
                 'maxBookings' => $row['booking_limit'],
                 'color' => $row['color']
