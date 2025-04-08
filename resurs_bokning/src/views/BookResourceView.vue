@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import CalendarComponent from '@/components/CalendarComponent.vue';
-import BookingsComponent from '@/components/BookingsComponent.vue';
+import BookingsComponent from '@/components/BookingComponent.vue';
 
 const router = useRouter();
 
