@@ -42,7 +42,7 @@ const handleDateSelect = (date) => {
 };
 
 const handleBookButtonClick = () => {
-    router.push({ name: 'PickResource', query: { date: selectedDate.value } });
+    router.push({ name: 'book', query: { date: selectedDate.value } });
 };
 
 const handleBookButtonClickTemp = () => {
@@ -63,7 +63,7 @@ const handleBookButtonClickTemp = () => {
 };
 
 const handleBookClick = (id) => {
-    router.push({ name: 'PickResource', query: { date: selectedDate.value, id: id } });
+    router.push({ name: 'book', query: { date: selectedDate.value, id: id } });
 }
 </script>
 

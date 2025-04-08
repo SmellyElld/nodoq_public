@@ -57,7 +57,7 @@
 import { ref, watch, defineProps, defineEmits } from 'vue';
 import { useRouter } from 'vue-router';
 import ResetPasswordComponent from "@/components/ResetPasswordComponent.vue";
-import BookingsComponent from "@/components/BookingsComponent.vue";
+import BookingsComponent from "@/components/BookingComponent.vue";
 
 const props = defineProps({
   selectedUser: Object
