@@ -1,62 +1,70 @@
 <template>
   <div class="admin-container">
-    <h1>Admin vy</h1>
+    <h1 class="admin-title">Adminpanel</h1>
     <div class="panel-container">
       <!-- Användare -->
-      <div class="panel scrollable-panel">
-        <h2>Användare</h2>
-        <button @click="showUserFormView" class="bottom-button">Lägg till ny användare</button>
-
+      <div class="panel side-panel">
+        <h2 class="panel-title">Användare</h2>
+        <button @click="showUserFormView" class="action-button">Lägg till ny användare</button>
         <button @click="toggleSortOrderUsers" class="sort-button">
           Sortera användare: {{ sortAscendingUsers ? 'A-Ö' : 'Ö-A' }}
         </button>
-
-        <input type="text" v-model="searchUserQuery" placeholder="Sök användare" />
-        <button v-for="user in filteredUsers" :key="user.id" class="name-button" @click="editUser(user)">
-          {{ user.firstname || user.lastname ? `${user.firstname} ${user.lastname}` : user.email }}
-        </button>
+        <input type="text" v-model="searchUserQuery" class="search-input" placeholder="Sök användare" />
+        <div class="item-list">
+          <button 
+            v-for="user in filteredUsers" 
+            :key="user.id" 
+            class="item-button" 
+            :class="{ 'selected-item': selectedUser && selectedUser.id === user.id }"
+            @click="editUser(user)"
+          >
+            {{ user.firstname || user.lastname ? `${user.firstname} ${user.lastname}` : user.email }}
+          </button>
+        </div>
       </div>
 
-      <!-- Formulär (centrerat) -->
-      <div class="form-container">
-        <!-- Användarformulär -->
-        <NewUserComponent
-          v-if="currentForm === 'user'"
-          :selectedUser="selectedUser"
-          @save-user="saveUser"
-          @delete-user="requestDeleteUser"
-          @show-invoice="showInvoice"
-        />
-
-        <!-- Resursformulär -->
-        <NewresourceComponent
-          v-if="currentForm === 'resource'"
-          :newResource="newResource"
-          :selectedResourceId="selectedResourceId"
-          :availableIntervals="availableIntervals"
-          :bookingTimeError="bookingTimeError"
-          @update:newResource="updateNewResource"
-          @save-resource="saveResource"
-          @show-confirmation-dialog="showConfirmationDialog = $event"
-        />
+      <!-- Formulär -->
+      <div class="panel middle-panel">
+        <div class="form-container">
+          <NewUserComponent
+            v-if="currentForm === 'user'"
+            :selectedUser="selectedUser"
+            @save-user="saveUser"
+            @delete-user="requestDeleteUser"
+            @show-invoice="showInvoice"
+          />
+          <NewresourceComponent
+            v-if="currentForm === 'resource'"
+            :newResource="newResource"
+            :selectedResourceId="selectedResourceId"
+            :availableIntervals="availableIntervals"
+            :bookingTimeError="bookingTimeError"
+            @update:newResource="updateNewResource"
+            @save-resource="saveResource"
+            @show-confirmation-dialog="showConfirmationDialog = $event"
+          />
+        </div>
       </div>
 
       <!-- Resurser -->
-      <div class="panel scrollable-panel">
-        <h2>Resurser</h2>
-        <button @click="showResourceFormView" class="bottom-button">Lägg till ny resurs</button>
-
+      <div class="panel side-panel">
+        <h2 class="panel-title">Resurser</h2>
+        <button @click="showResourceFormView" class="action-button">Lägg till ny resurs</button>
         <button @click="toggleSortOrderResources" class="sort-button">
           Sortera resurser: {{ sortAscendingResources ? 'A-Ö' : 'Ö-A' }}
         </button>
-
-        <input type="text" v-model="searchResourceQuery" placeholder="Sök resurs" />
-        <button v-for="resource in filteredResources" 
-                :key="resource.id" 
-                class="name-button"
-                @click="editResource(resource)">
-          {{ resource.name }}
-        </button>
+        <input type="text" v-model="searchResourceQuery" class="search-input" placeholder="Sök resurs" />
+        <div class="item-list">
+          <button 
+            v-for="resource in filteredResources" 
+            :key="resource.id" 
+            class="item-button" 
+            :class="{ 'selected-item': selectedResourceId === resource.id }"
+            @click="editResource(resource)"
+          >
+            {{ resource.name }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -124,7 +132,7 @@ const sortAscendingResources = ref(true);
 const bookingTimeError = ref('');
 const availableIntervals = ref([]);
 const showConfirmationDialog = ref(false);
-const currentForm = ref('resource'); // Visa "Skapa ny resurs" som standard
+const currentForm = ref('resource'); 
 
 const showUserDeleteConfirmation = ref(false);
 const userToDelete = ref(null);
@@ -145,7 +153,7 @@ onMounted(async () => {
 
 // Visa användarformulär
 const showUserFormView = () => {
-  selectedUser.value = null; // Återställ användarformuläret
+  selectedUser.value = null; // Återställ användarformäret
   currentForm.value = 'user'; // Visa användarformuläret
 };
 
@@ -418,139 +426,142 @@ const showInvoice = (userId) => {
 
 <style scoped>
 .admin-container {
-  text-align: center;
+  background: none; /* Ta bort grå bakgrund */
   padding: 20px;
-  background: #f8f9fa;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  height: 100vh; /* Gör att hela sidan används */
+  min-height: 90vh; /* Behåll minsta höjd */
+  font-family: 'Arial', sans-serif;
+  max-width: 1200px; /* Begränsa bredden till admin-blockens bredd */
+  margin: 0 auto; /* Centrera innehållet */
+  width: 100%; /* Ta upp hela bredden inom max-width */
+  box-sizing: border-box;
+}
+
+.admin-title {
+  text-align: center;
+  font-size: 2rem; 
+  font-weight: bold;
+  color: #2c3e50;
+  margin-bottom: 20px; 
 }
 
 .panel-container {
   display: flex;
-  justify-content: space-between;
   gap: 20px;
-  flex: 1; /* Gör att panelerna tar upp all tillgänglig höjd */
+  justify-content: center;
 }
 
-.panel {
+.side-panel {
   flex: 1;
+  min-width: 400px; 
+  max-width: 600px; 
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  padding: 20px;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  height: 700px; /* Öka höjden ytterligare för bättre balans */
+  align-items: stretch;
+  height: 700px;
+  overflow-y: auto;
 }
 
-.scrollable-panel {
-  flex: 1; /* Gör att panelen fyller tillgänglig höjd */
-  overflow-y: auto; /* Behåll scrollfunktionen */
-}
-
-.form-container {
-  flex: 1;
-  padding: 20px;
+.middle-panel {
+  flex: 2;
+  min-width: 800px; 
+  max-width: 1200px;
   background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  padding: 20px;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 700px; /* Matcha höjden med panelerna */
+  flex-direction: column;
+  align-items: stretch;
+  height: 700px;
+  overflow-y: auto;
 }
 
-.name-button {
-  background-color: white;
-  color: black;
-  border: 1px solid #ccc;
-  padding: 8px;
-  text-align: left;
-  width: 100%;
-  border-radius: 4px;
-  transition: background-color 0.3s ease;
+.panel-title {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #34495e;
+  margin-bottom: 20px;
+  text-align: center;
 }
 
-.name-button:hover {
-  background-color: #f1f1f1;
-}
-
-button {
-  display: block;
-  margin: 10px auto;
-  padding: 10px 20px;
-  background-color: #3b82f6;
+.action-button {
+  background-color: #3498db;
   color: white;
+  padding: 15px 20px;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
+  font-size: 1.2rem;
   cursor: pointer;
-  font-size: 1rem;
-  transition: background-color 0.3s ease;
-}
-
-button:hover {
-  background-color: #2563eb;
-}
-
-input, select {
-  width: 100%;
-  padding: 10px;
-  margin: 5px 0;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  font-size: 1rem;
-}
-
-.color-box {
-  width: 100px;
-  height: 30px;
-  border: 1px solid #ccc;
-  margin-top: 5px;
-}
-
-.error {
-  color: red;
-  font-size: 0.9em;
-}
-
-h2 {
-  font-size: 1.5rem;
   margin-bottom: 15px;
-  color: #333;
-}
-
-.bottom-button {
-  margin-top: 15px;
-  font-size: 1rem;
-  padding: 10px 20px;
-  background-color: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
   transition: background-color 0.3s ease;
 }
 
-.bottom-button:hover {
-  background-color: #2563eb;
+.action-button:hover {
+  background-color: #2980b9;
 }
 
 .sort-button {
-  margin-top: 10px;
-  font-size: 0.9rem;
-  padding: 8px 15px;
-  background-color: #181ecb;
+  background-color: #95a5a6;
   color: white;
+  padding: 12px 16px;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
+  font-size: 1rem;
   cursor: pointer;
+  margin-bottom: 15px;
   transition: background-color 0.3s ease;
 }
 
 .sort-button:hover {
-  background-color: #181ecb;
+  background-color: #7f8c8d;
+}
+
+.search-input {
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 1.2rem;
+  margin-bottom: 15px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.item-button {
+  background-color: #ecf0f1;
+  color: #2c3e50;
+  padding: 15px;
+  border: 1px solid #bdc3c7;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.item-button:hover {
+  background-color: #dfe6e9;
+}
+
+.selected-item {
+  background-color: #7f8c8d;
+  color: white;
+}
+
+.form-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
 }
 
 .modal-overlay {
@@ -559,7 +570,7 @@ h2 {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.5); /* Blurred background */
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;

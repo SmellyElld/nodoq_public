@@ -13,8 +13,8 @@
       
       <!-- Visa lösenordsfältet endast om det är en ny användare -->
       <div v-if="!selectedUser">
-        <label>Lösenord</label>
-        <input v-model="user.password" type="password" placeholder="Ange lösenord" />
+        <label>Återställ Lösenord     </label>
+        <input v-model="user.password" type="password" placeholder="Ange lösenord" class="password-input" />
       </div>
       
       <label>Lägenhet</label>
@@ -36,7 +36,11 @@
         <button @click="goToInvoice">Fakturera</button>
         <button @click="showResetPasswordModal">Återställ lösenord</button>
         <button @click="deactivateUser">Avaktivera/aktivera</button>
-        <button @click="navigateToPickResource">Boka</button> <!-- Uppdaterad knapp -->
+        <button @click="openBookingsOversight">Visa bokningsöversikt</button> <!-- New button -->
+      </div>
+
+      <div class="centered-booking-button" v-if="selectedUser">
+        <button @click="navigateToPickResource" class="book-button">Boka</button>
       </div>
   
       <!-- Modal för ResetPasswordComponent -->
@@ -56,6 +60,14 @@
           <button @click="closeBookingComponent">Stäng</button>
         </div>
       </div>
+
+      <!-- Modal for BookingsOversightComponent -->
+      <div v-if="showBookingsOversight" class="modal">
+        <div class="modal-content">
+          <BookingsOversightComponent :isAdmin="true" />
+          <button @click="closeBookingsOversight" class="close-button">Stäng</button>
+        </div>
+      </div>
     </div>
   </template>
   
@@ -64,6 +76,7 @@
   import { useRouter } from 'vue-router';
   import ResetPasswordComponent from "@/components/ResetPasswordComponent.vue";
   import BookingsComponent from "@/components/BookingsComponent.vue";
+  import BookingsOversightComponent from "@/components/BookingsOversightComponent.vue"; // Import the component
   
   const props = defineProps({
     selectedUser: Object
@@ -86,6 +99,7 @@
   
   const showResetPassword = ref(false);
   const showBookingComponent = ref(false);
+  const showBookingsOversight = ref(false); // State for showing BookingsOversightComponent
   
   watch(
     () => props.selectedUser,
@@ -166,6 +180,14 @@
   const deactivateUser = () => {
     console.log("Avaktivera/aktivera-knappen klickad");
   };
+
+  const openBookingsOversight = () => {
+    showBookingsOversight.value = true; // Open the overlay
+  };
+  
+  const closeBookingsOversight = () => {
+    showBookingsOversight.value = false; // Close the overlay
+  };
   </script>
   
   <style scoped>
@@ -174,6 +196,13 @@
     background: white;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    width: 90%; /* Minska bredden */
+    max-width: 800px; /* Minska maxbredden */
+    margin: 0 auto; /* Centrera formuläret */
+    display: flex; /* Lägg till flexbox */
+    flex-direction: column; /* Vertikal layout */
+    align-items: center; /* Centrera horisontellt */
+    justify-content: center; /* Centrera vertikalt */
   }
   
   button {
@@ -185,6 +214,7 @@
     border: none;
     border-radius: 4px;
     cursor: pointer;
+    width: 100%; /* Se till att knapparna tar upp all tillgänglig bredd */
   }
   
   button:hover {
@@ -197,6 +227,16 @@
     margin: 5px 0;
     border: 1px solid #ccc;
     border-radius: 4px;
+    font-size: 1rem;
+  }
+
+  .password-input {
+    width: 100%; /* Säkerställ att lösenordsfältet har samma bredd */
+    padding: 10px; /* Säkerställ att padding matchar */
+    margin: 5px 0; /* Säkerställ att marginalerna matchar */
+    border: 1px solid #ccc; /* Säkerställ att gränsen matchar */
+    border-radius: 4px; /* Säkerställ att hörnen matchar */
+    font-size: 1rem; /* Säkerställ att textstorleken matchar */
   }
   
   .action-buttons {
@@ -231,6 +271,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    z-index: 1000;
   }
   
   .modal-content {
@@ -238,6 +279,42 @@
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    width: 400px;
+    width: 90%;
+    max-width: 800px;
+    position: relative;
+  }
+
+  .close-button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #ff4d4d;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  
+  .close-button:hover {
+    background: #e60000;
+  }
+
+  .centered-booking-button {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  
+  .book-button {
+    background-color: #10b981;
+    padding: 10px 20px;
+    font-size: 1rem;
+    font-weight: bold;
+    border-radius: 8px;
+  }
+  
+  .book-button:hover {
+    background-color: #059669;
   }
   </style>

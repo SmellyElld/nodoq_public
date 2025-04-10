@@ -11,33 +11,27 @@
     <label>Beskrivning</label>
     <input v-model="localResource.description" type="text" placeholder="Ange beskrivning" />
     
-    <label>Minsta bokningstid (HH:MM:SS)</label>
+    <label>Minsta bokningstid</label>
     <input 
       v-model="localResource.bookingTimeMin" 
-      type="text" 
-      placeholder="HH:MM:SS" 
-      @blur="validateBookingTimeMin" 
-      @keydown="preventInvalidInput" 
+      type="time" 
+      @change="formatTime('bookingTimeMin')" 
     />
     <span v-if="bookingTimeMinError" class="error">{{ bookingTimeMinError }}</span>
     
-    <label>Max bokningstid (HH:MM:SS)</label>
+    <label>Max bokningstid</label>
     <input 
       v-model="localResource.bookingTimeMax" 
-      type="text" 
-      placeholder="HH:MM:SS" 
-      @blur="validateBookingTimeMax" 
-      @keydown="preventInvalidInput" 
+      type="time" 
+      @change="formatTime('bookingTimeMax')" 
     />
     <span v-if="bookingTimeMaxError" class="error">{{ bookingTimeMaxError }}</span>
     
-    <label>Bokningsintervall (HH:MM:SS)</label>
+    <label>Bokningsintervall</label>
     <input 
       v-model="localResource.bookingInterval" 
-      type="text" 
-      placeholder="HH:MM:SS" 
-      @blur="validateBookingInterval" 
-      @keydown="preventInvalidInput" 
+      type="time" 
+      @change="formatTime('bookingInterval')" 
     />
     <span v-if="bookingIntervalError" class="error">{{ bookingIntervalError }}</span>
     
@@ -55,8 +49,8 @@
     <input 
       type="color" 
       v-model="localResource.color" 
+      class="color-box"
     />
-    <div class="color-box" :style="{ backgroundColor: localResource.color || '#ffffff' }"></div>
     
     <button @click="saveResource">
       {{ selectedResourceId ? "Spara ändringar" : "Lägg till resurs" }}
@@ -90,9 +84,9 @@ watch(
     if (newVal) {
       localResource.value = {
         ...newVal,
-        bookingTimeMin: newVal.BookingTimeMin || "00:30:00",
-        bookingTimeMax: newVal.BookingTimeMax || "03:00:00",
-        bookingInterval: newVal.bookingInterval || "00:15:00",
+        bookingTimeMin: newVal.BookingTimeMin || "00:30",
+        bookingTimeMax: newVal.BookingTimeMax || "03:00",
+        bookingInterval: newVal.bookingInterval || "00:15",
         maxBookings: newVal.maxBookings || 1,
       };
     }
@@ -106,15 +100,15 @@ const saveResource = () => {
     return;
   }
   if (!isValidBookingTime(localResource.value.bookingTimeMin)) {
-    bookingTimeMinError.value = "Ange en giltig tid i formatet HH:MM:SS.";
+    bookingTimeMinError.value = "Ange en giltig tid i formatet HH:MM.";
     return;
   }
   if (!isValidBookingTime(localResource.value.bookingTimeMax)) {
-    bookingTimeMaxError.value = "Ange en giltig tid i formatet HH:MM:SS.";
+    bookingTimeMaxError.value = "Ange en giltig tid i formatet HH:MM.";
     return;
   }
   if (!isValidBookingTime(localResource.value.bookingInterval)) {
-    bookingIntervalError.value = "Ange en giltig tid i formatet HH:MM:SS.";
+    bookingIntervalError.value = "Ange en giltig tid i formatet HH:MM.";
     return;
   }
   if (!localResource.value.maxBookings || localResource.value.maxBookings < 1) {
@@ -122,12 +116,10 @@ const saveResource = () => {
     return;
   }
   
-  // Justera max bokningstid så att den är delbar med bokningsintervallet
-  const maxSec = timeToSeconds(localResource.value.bookingTimeMax);
-  const intervalSec = timeToSeconds(localResource.value.bookingInterval);
-  if (maxSec % intervalSec !== 0) {
-    localResource.value.bookingTimeMax = secondsToTime(Math.floor(maxSec / intervalSec) * intervalSec);
-  }
+  // Lägg till sekunder (":00") om de saknas
+  localResource.value.bookingTimeMin = ensureSeconds(localResource.value.bookingTimeMin);
+  localResource.value.bookingTimeMax = ensureSeconds(localResource.value.bookingTimeMax);
+  localResource.value.bookingInterval = ensureSeconds(localResource.value.bookingInterval);
 
   bookingTimeMinError.value = "";
   bookingTimeMaxError.value = "";
@@ -136,31 +128,9 @@ const saveResource = () => {
   emit('save-resource', localResource.value); // Skicka tillbaka de uppdaterade värdena
 };
 
-const validateBookingTimeMin = () => {
-  if (!isValidBookingTime(localResource.value.bookingTimeMin)) {
-    bookingTimeMinError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-  } else {
-    bookingTimeMinError.value = "";
-  }
-};
-
-const validateBookingTimeMax = () => {
-  if (!isValidBookingTime(localResource.value.bookingTimeMax)) {
-    bookingTimeMaxError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-  } else {
-    bookingTimeMaxError.value = "";
-  }
-};
-
-const validateBookingInterval = () => {
-  if (!localResource.value.bookingInterval) {
-    localResource.value.bookingInterval = "00:15:00";
-    bookingIntervalError.value = "";
-  } else if (!isValidBookingTime(localResource.value.bookingInterval)) {
-    bookingIntervalError.value = "Ange en giltig tid i formatet HH:MM:SS.";
-  } else {
-    bookingIntervalError.value = "";
-  }
+const formatTime = (field) => {
+  const time = localResource.value[field];
+  localResource.value[field] = ensureSeconds(time); // Lägg till ":00" om det saknas
 };
 
 const validateMaxBookings = () => {
@@ -171,30 +141,16 @@ const validateMaxBookings = () => {
   }
 };
 
-const preventInvalidInput = (event) => {
-  const allowedKeys = ['Backspace', 'ArrowLeft', 'ArrowRight', 'Tab'];
-  if (!allowedKeys.includes(event.key) && !/^[0-9:]$/.test(event.key)) {
-    event.preventDefault();
-  }
-};
-
 const isValidBookingTime = (time) => {
-  // Ändrat regex för att acceptera timmar med två eller fler siffror
-  const regex = /^(\d{2,}):([0-5]\d):([0-5]\d)$/;
+  const regex = /^(\d{1,2}):([0-5]\d)(:[0-5]\d)?$/; // Tillåt HH:MM eller HH:MM:SS
   return regex.test(time);
 };
 
-const timeToSeconds = (time) => {
-  const [hours, minutes, seconds] = time.split(":").map(Number);
-  return hours * 3600 + minutes * 60 + seconds;
-};
-
-const secondsToTime = (seconds) => {
-  const hrs = Math.floor(seconds / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-  const pad = (n) => n.toString().padStart(2, '0');
-  return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+const ensureSeconds = (time) => {
+  if (!time.includes(':')) return time + ':00';
+  const parts = time.split(':');
+  if (parts.length === 2) return time + ':00'; // Lägg till sekunder om de saknas
+  return time; // Returnera oförändrat om sekunder redan finns
 };
 </script>
 
@@ -204,6 +160,13 @@ const secondsToTime = (seconds) => {
   background: white;
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  width: 90%; /* Minska bredden */
+  max-width: 800px; /* Minska maxbredden */
+  margin: 0 auto; /* Centrera formuläret */
+  display: flex; /* Lägg till flexbox */
+  flex-direction: column; /* Vertikal layout */
+  align-items: center; /* Centrera horisontellt */
+  justify-content: center; /* Centrera vertikalt */
 }
 
 button {
@@ -215,6 +178,7 @@ button {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+  width: 100%; /* Se till att knapparna tar upp all tillgänglig bredd */
 }
 
 button:hover {
@@ -232,7 +196,9 @@ input, select {
 .color-box {
   width: 100px;
   height: 30px;
-  border: 1px solid #ccc;
+  border: none;
+  cursor: pointer;
+  padding: 0;
   margin-top: 5px;
 }
 
