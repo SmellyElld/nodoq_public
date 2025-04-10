@@ -2,6 +2,7 @@
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useFunctionsStore } from '@/stores/functionsStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
+import { storeToRefs } from 'pinia';
 import { ref, computed, defineProps, defineEmits, watch } from 'vue';
 
 const props = defineProps({
@@ -14,6 +15,7 @@ const props = defineProps({
 const currentMonth = ref(new Date(props.selectedDate).getMonth());
 const currentYear = ref(new Date(props.selectedDate).getFullYear());
 const bookingsStore = useBookingsStore();
+const { loadedBookings } = storeToRefs(bookingsStore);
 const funcs = useFunctionsStore();
 const user = computed(() => {
     return JSON.parse(localStorage.getItem('user'));
@@ -78,7 +80,8 @@ watch([props, bookings], () => {
 
 function getBookings() {
     bookingsStore.getBookings('', funcs.getIso8601(calenderFromDate.value), funcs.getIso8601(calenderToDate.value), '', user.value.id)
-        .then((data) => {
+        .then(() => {
+            let data = loadedBookings.value;
             bookings.value = data.reduce((bookingsArr, booking) => {
                 const dateFrom = new Date(booking.dateFrom);
                 const dateTo = new Date(booking.dateTo);
@@ -111,7 +114,8 @@ function getBookings() {
                 }
                 return bookingsArr;
             }, {});
-        });
+        })
+        .catch((err) => console.error(err));
         useResourcesStore().getResources()
             .then((data) => {
                 resourceColors.value = data.reduce((resources, resource) => {
