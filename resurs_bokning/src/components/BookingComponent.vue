@@ -1,9 +1,9 @@
 <script setup>
 import { useFunctionsStore } from '@/stores/functionsStore';
-import { onMounted, ref, toRef, watch } from 'vue';
+import { computed, onMounted, ref, toRef, watch } from 'vue';
 
 const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource']);
-const emits = defineEmits(['bookingTimes']);
+const emits = defineEmits(['bookingTimes', 'length']);
 const funcs = useFunctionsStore();
 
 const date = ref(new Date(props.date));
@@ -12,11 +12,12 @@ date.value = funcs.getIso8601(date.value);
 
 const user = JSON.parse(localStorage.getItem('user'));
 const bookings = ref([]);
-const hours = ref(generateHoursArr());
 const snapping = ref(300000 * 3);
 const resource = toRef(props, 'resource');
 const bookedTimes = toRef(props, 'bookedTimes');
 const updateBookingId = toRef(props, 'bookingId');
+
+const hours = ref(generateHoursArr());
 
 const buttonPressed = ref({
     touch: false,
@@ -87,12 +88,28 @@ watch(resource, () => {
     });
 });
 
-function generateHoursArr() {
+function generateHoursArr(start = 0, end = 23) {
     let hours = [];
-    for (let i = 0; i <= 23; i++) {
-        hours.push(i.toString().padStart(2, '0') + ':00');
+    for (let i = start; i <= end; i++) {
+        const hour = i.toString().padStart(2, '0') + ':00'
+        hours.push({hour: hour, date: null});
     }
     return hours;
+}
+
+function generateDay(relativeDate) {
+    let day = new Date(date.value);
+    day.setDate(day.getDate() + relativeDate);
+
+    let arr = generateHoursArr();
+    arr = [{hour: '00:00', date: `${day.getDate()}/${day.getMonth() + 1}`}, ...generateHoursArr(1)]
+    return arr;
+}
+
+function extendLoadedHours() {
+    const day = hours.value.length / 24;
+    hours.value = [...hours.value, ...generateDay(day)];
+    emits('length', day);
 }
 
 function validateTime(timeFrom, timeTo, index = -1) {
@@ -110,9 +127,11 @@ function validateTime(timeFrom, timeTo, index = -1) {
     if (timeFrom < new Date(date.value).getTime()) {
         isValid = false;
     }
+    /*
     if (timeTo > new Date(date.value).getTime() + 86400000) {
         isValid = false;
     }
+    */
 
     let from = Math.round(timeFrom / snapping.value) * snapping.value;
     let to = Math.round(timeTo / snapping.value) * snapping.value;
@@ -213,7 +232,6 @@ function removeBooking(index) {
 
 onMounted(() => {
     const bookingComponent = document.getElementById('bookingComponentContainer');
-
     bookingComponent.addEventListener("pointermove", (e) => {
         if (e.buttons >= 1) {
             if (movingBooking.value.index >= 0) {
@@ -261,34 +279,37 @@ function handlePointerDown(e, index, type) {
 </script>
 
 <template>
-    <div class="bookingComponentContainer" id="bookingComponentContainer">
-        <div class="labelsContainer">
-            <div class="label" v-for="hour in hours" :key="hour">
-                {{ hour }}<div></div>
-            </div>
-        </div>
-        <div class="bookingsContainer" id="bookingComponent">
-            <div class="booking" v-for="(booking, index) in bookings" :key="booking" :style="{
-                    height: ((new Date(booking.dateTo).getTime() - new Date(booking.dateFrom).getTime()) / 3600000 / 24 * 100) + '%',
-                    top: ((new Date(booking.dateFrom).getTime() - new Date(date).getTime()) / 3600000 / 24 * 100) + '%',
-                    borderColor: booking.type !== 'old' ? resource.color : ''
-                    }"
-                    :data-index="index"
-                    :class="[booking.type]">
-                <div class="bookingContent"
-                    @pointerdown="(e) => handlePointerDown(e, index, 'move')"
-                    @touchmove="(e) => e.preventDefault()">
-                    <div class="status" v-if="!(booking.type.substring(0, 3) == 'old')">{{ booking.type == 'new' ? 'Osparad' : (booking.isInitPosition ? 'Sparad' : 'Osparad') }}</div>
-                    <div>
-                        {{ new Date(booking.dateFrom).getHours().toString().padStart(2, '0') + ':' + new Date(booking.dateFrom).getMinutes().toString().padStart(2, '0')}} - 
-                        {{ new Date(booking.dateTo).getHours().toString().padStart(2, '0') + ':' + new Date(booking.dateTo).getMinutes().toString().padStart(2, '0')}}
-                    </div>
-                    <div class="deleteButton" @click="removeBooking(index)" v-if="!(booking.type.substring(0, 3) == 'old')">x</div>
+    <div class="scroll-container">
+        <div class="bookingComponentContainer" id="bookingComponentContainer">
+            <div class="labelsContainer">
+                <div class="label" v-for="hour in hours" :key="hour">
+                    {{ hour.hour }}<div></div><div v-if="hour.date" class="date">{{ hour.date }}</div><div v-if="hour.date"></div>
                 </div>
-                <div 
-                    class="sizeingTab"
-                    @pointerdown="(e) => handlePointerDown(e, index, 'resize')"
-                    @touchmove="(e) => e.preventDefault()">
+                <button class="load-more-button" @click="extendLoadedHours">Ladda in mera</button>
+            </div>
+            <div class="bookingsContainer" id="bookingComponent">
+                <div class="booking" v-for="(booking, index) in bookings" :key="booking" :style="{
+                        height: ((new Date(booking.dateTo).getTime() - new Date(booking.dateFrom).getTime()) / 3600000 / 24 * 100) + '%',
+                        top: ((new Date(booking.dateFrom).getTime() - new Date(date).getTime()) / 3600000 / 24 * 100) + '%',
+                        borderColor: booking.type !== 'old' ? resource.color : ''
+                        }"
+                        :data-index="index"
+                        :class="[booking.type]">
+                    <div class="bookingContent"
+                        @pointerdown="(e) => handlePointerDown(e, index, 'move')"
+                        @touchmove="(e) => e.preventDefault()">
+                        <div class="status" v-if="!(booking.type.substring(0, 3) == 'old')">{{ booking.type == 'new' ? 'Osparad' : (booking.isInitPosition ? 'Sparad' : 'Osparad') }}</div>
+                        <div>
+                            <span v-if="new Date(booking.dateFrom).toLocaleDateString() != new Date(date).toLocaleDateString()">{{ `${new Date(booking.dateFrom).getDate()}/${new Date(booking.dateFrom).getMonth() + 1}` }}</span>  {{ new Date(booking.dateFrom).getHours().toString().padStart(2, '0') + ':' + new Date(booking.dateFrom).getMinutes().toString().padStart(2, '0') }} - 
+                            <span v-if="new Date(booking.dateTo).toLocaleDateString() != date && new Date(booking.dateFrom).toLocaleDateString() != new Date(booking.dateTo).toLocaleDateString()">{{ `${new Date(booking.dateTo).getDate()}/${new Date(booking.dateTo).getMonth() + 1}` }}</span>  {{ new Date(booking.dateTo).getHours().toString().padStart(2, '0') + ':' + new Date(booking.dateTo).getMinutes().toString().padStart(2, '0') }}
+                        </div>
+                        <div class="deleteButton" @click="removeBooking(index)" v-if="!(booking.type.substring(0, 3) == 'old')">x</div>
+                    </div>
+                    <div 
+                        class="sizeingTab"
+                        @pointerdown="(e) => handlePointerDown(e, index, 'resize')"
+                        @touchmove="(e) => e.preventDefault()">
+                    </div>
                 </div>
             </div>
         </div>
@@ -296,11 +317,13 @@ function handlePointerDown(e, index, type) {
 </template>
 
 <style scoped>
+    .scroll-container {
+        height: 100%;
+        overflow-y: scroll;
+    }
     .bookingComponentContainer {
         position: relative;
         height: 100vh;
-        /*height: 50vh;
-        overflow-y: scroll;*/
         margin-top: 1rem;
     }
     .labelsContainer, .bookingsContainer {
@@ -316,12 +339,22 @@ function handlePointerDown(e, index, type) {
         align-items: center;
         height: calc(100%/24);
         user-select: none;
+        white-space: nowrap;
     }
-    .label div {
+    .label div:not(.date) {
         margin-left: 1%;
         margin-right: 2%;
         border-bottom: dotted black 1px;
         width: 100%;
+    }
+    .label div.date {
+        margin-right: 1%;
+    }
+    .label:nth-child(24n + 1):not(:nth-child(1)) {
+        font-weight: 700;
+    }
+    .label:nth-child(24n + 1):not(:nth-child(1)) div:not(.date) {
+        border-bottom: dotted black 2px;
     }
     .bookingsContainer {
         display: flex;
