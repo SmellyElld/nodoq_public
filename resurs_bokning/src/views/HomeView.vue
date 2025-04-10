@@ -1,15 +1,17 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import CalendarComponent from '@/components/CalendarComponent.vue';
 import { storeToRefs } from 'pinia';
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 
-const selectedDate = ref(new Date().toISOString().split('T')[0]);
+const router = useRouter();
+const route = useRoute();
+
+const selectedDate = ref(route.query?.date ?? new Date().toLocaleDateString());
 const bookings = ref([]);
 const bookingIds = ref([]);
-const router = useRouter();
 const { loadedBookings } = storeToRefs(useBookingsStore());
 const { loadedResources } = storeToRefs(useResourcesStore());
 const resources = computed(() => {
@@ -17,6 +19,10 @@ const resources = computed(() => {
         resources[resource.id] = resource
         return resources;
     },{});
+});
+
+watch(selectedDate, () => {
+    router.push({query: {date: new Date(selectedDate.value).toLocaleDateString()}})
 });
 
 watch([loadedBookings, bookingIds], () => {
@@ -78,7 +84,7 @@ const handleBookClick = (id) => {
         <div class="bookings-list">
             <h3>Bokningar för {{ selectedDate }}</h3>
             <ul v-if="bookings.length > 0">
-                    <li v-for="(booking, index) in bookings" :key="index" 
+                    <li v-for="(booking, index) in bookings.sort((a, b) => new Date(a.dateFrom).getTime() - new Date(b.dateFrom).getTime())" :key="index" 
                         :style="{borderColor: resources[booking.resourceId]?.color}" 
                         class="booking"
                         @click="handleBookClick(booking.id)">
