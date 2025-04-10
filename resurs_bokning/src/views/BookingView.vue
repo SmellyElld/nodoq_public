@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import BookingsComponent from "@/components/BookingComponent.vue";
 import { useBookingsStore } from "@/stores/bookingsStore";
@@ -15,6 +15,7 @@ const router = useRouter();
 
 useResourcesStore().getResources();
 const { loadedResources } = storeToRefs(useResourcesStore());
+const { loadedBookings } = storeToRefs(useBookingsStore());
 const selectedResource = ref({});
 const date = ref(funcs.getIso8601(new Date(route.query.date || new Date())));
 const booked = ref([]);
@@ -22,6 +23,7 @@ const bookingTimes = ref([]);
 const user = JSON.parse(localStorage.getItem('user'));
 const bookingId = ref(route.query.id ?? -1);
 const promptMessage = ref('');
+const length = ref('');
 
 /*booked.value = [
     {
@@ -96,14 +98,20 @@ watch(bookingId, () => {
 }, {immediate: true});
 
 watch(selectedResource, () => {
-    getTodaysBookings();
+    getBookings();
 });
 
-function getTodaysBookings() {
+watch(booked, () => {
+    const bookingComp = document.getElementById('booking-component');
+    bookingComp.scrollTo(0, 100);
+});
+
+function getBookings(days = 0) {
     let from = new Date(date.value);
     let to = new Date(date.value);
     from.setHours(-1,0,0);
     to.setHours(25,0,0);
+    to.setDate(to.getDate() + days);
     useBookingsStore().getBookings('', funcs.getIso8601(from), funcs.getIso8601(to), selectedResource.value.id).then((data) => booked.value = data);
 }
 
@@ -115,7 +123,7 @@ function book() {
     bookingTimes.value.forEach((booking) => {
         useBookingsStore().newBooking({dateFrom: booking.dateFrom, dateTo: booking.dateTo, userId: user.id, resourceId: selectedResource.value.id}, selectedResource.value)
             .then(() => {
-                getTodaysBookings();
+                getBookings();
                 document.getElementById('bookingError').innerText = '';
             })
             .catch((err) => {
@@ -129,7 +137,7 @@ function updateBooking(id) {
     let booking = bookingTimes.value.find((booking) => booking.id == id);
     useBookingsStore().updateBooking(booking.id, {dateFrom: booking.dateFrom, dateTo: booking.dateTo})
         .then(() => {
-            getTodaysBookings();
+            getBookings(length.value);
             document.getElementById('bookingError').innerText = '';
         })
         .catch((err) => {
@@ -142,7 +150,7 @@ function removeBooking(id) {
     let booking = bookingTimes.value.find((booking) => booking.id == id);
     useBookingsStore().removeBooking(booking.id)
         .then(() => {
-            getTodaysBookings();
+            getBookings(length.value);
             document.getElementById('bookingError').innerText = '';
             router.push({query: {...route.query, id: undefined}});
         })
@@ -166,7 +174,6 @@ function handlePromptClick(isYes) {
 
 <template>
     <div class="booking-container">
-
         <ConfirmationDialog confirmText="Avboka" :message="promptMessage" :isOpen="!promptMessage == ''" @confirm="handlePromptClick(true)" @cancel="handlePromptClick(false)" />
         <h2>Boka tid</h2>
         <div class="pickResource" v-if="bookingId < 1">
@@ -174,8 +181,8 @@ function handlePromptClick(isYes) {
                 <option v-for="resource in loadedResources" :key="resource" :value="resource" :style="{backgroundColor: resource?.color}" :selected="resource?.id == selectedResource.id">{{ resource?.name }}</option>
             </select>
         </div>
-        <div v-if="selectedResource.id">
-            <BookingsComponent :date="date" :bookedTimes="booked" :bookingId="bookingId" :resource="selectedResource" @bookingTimes="(bookings) => {bookingTimes = bookings}"/>
+        <div v-if="selectedResource.id" class="booking-component" id="booking-component">
+            <BookingsComponent :date="date" :bookedTimes="booked" :bookingId="bookingId" :resource="selectedResource" @bookingTimes="(bookings) => {bookingTimes = bookings}" @length=""/>
         </div>
         <div class="description">
             {{ selectedResource.description }}
@@ -196,6 +203,9 @@ function handlePromptClick(isYes) {
     border-radius: 12px;
     box-shadow: 0 6px 10px rgba(0, 0, 0, 0.1);
     font-family: Arial, sans-serif;
+}
+.booking-component {
+    height: 70vh;
 }
 h2 {
     text-align: center;
