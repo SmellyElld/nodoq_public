@@ -1,9 +1,9 @@
 <script setup>
 import { useFunctionsStore } from '@/stores/functionsStore';
-import { computed, onMounted, ref, toRef, watch } from 'vue';
+import { onMounted, ref, toRaw, toRef, watch } from 'vue';
 
 const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource']);
-const emits = defineEmits(['bookingTimes', 'length']);
+const emits = defineEmits(['bookingTimes', 'loadedDays']);
 const funcs = useFunctionsStore();
 
 const date = ref(new Date(props.date));
@@ -16,8 +16,8 @@ const snapping = ref(300000 * 3);
 const resource = toRef(props, 'resource');
 const bookedTimes = toRef(props, 'bookedTimes');
 const updateBookingId = toRef(props, 'bookingId');
-
 const hours = ref(generateHoursArr());
+const loadedDays = ref(1);
 
 const buttonPressed = ref({
     touch: false,
@@ -36,8 +36,25 @@ const resizingBooking = ref({
 });
 
 watch(bookedTimes, () => {
+    console.log(bookedTimes.value);
     bookings.value = bookings.value.filter((booking) => {
-        return booking.type.substring(0, 2) == 'old';
+        if (booking.type == 'new') {
+            let keepBooking = true;
+            props.bookedTimes.forEach((bookedTime) => {
+                const BTFrom = new Date(bookedTime.dateFrom).getTime();
+                const BTTo = new Date(bookedTime.dateTo).getTime();
+                const from = new Date(booking.dateFrom).getTime();
+                const to = new Date(booking.dateTo).getTime();
+
+                console.log(BTFrom == from && BTTo == to);
+
+                if (BTFrom == from && BTTo == to) {
+                    keepBooking = false;
+                }
+            });
+            return keepBooking;
+        }
+        return booking.type.substring(0, 3) != 'old' && booking.type != 'update';
     });
     props.bookedTimes.forEach((bookedTime) => {
         bookings.value.push({
@@ -50,8 +67,7 @@ watch(bookedTimes, () => {
             id: bookedTime.id
         });
     });
-    console.log(bookings.value);
-}, {immediate: true});
+});
 
 watch(bookings, () => {
     /*
@@ -84,7 +100,6 @@ watch(resource, () => {
         }
         bookings.value[index].dateFrom = funcs.getIso8601(new Date(timeFrom));
         bookings.value[index].dateTo = funcs.getIso8601(new Date(timeTo));
-        console.log(bookings.value[index]);
     });
 });
 
@@ -107,9 +122,9 @@ function generateDay(relativeDate) {
 }
 
 function extendLoadedHours() {
-    const day = hours.value.length / 24;
-    hours.value = [...hours.value, ...generateDay(day)];
-    emits('length', day);
+    loadedDays.value = hours.value.length / 24 + 1;
+    hours.value = [...hours.value, ...generateDay(loadedDays.value)];
+    emits('loadedDays', loadedDays.value);
 }
 
 function validateTime(timeFrom, timeTo, index = -1) {
@@ -127,11 +142,10 @@ function validateTime(timeFrom, timeTo, index = -1) {
     if (timeFrom < new Date(date.value).getTime()) {
         isValid = false;
     }
-    /*
-    if (timeTo > new Date(date.value).getTime() + 86400000) {
+
+    if (timeTo > new Date(date.value).getTime() + 86400000 * loadedDays.value) {
         isValid = false;
     }
-    */
 
     let from = Math.round(timeFrom / snapping.value) * snapping.value;
     let to = Math.round(timeTo / snapping.value) * snapping.value;
@@ -218,7 +232,11 @@ function placeBooking(e) {
     const relativePlacement = (e.clientY -  rect.top) / rect.height;
     const dateStartUnix = new Date(date.value).getTime();
     const time = validateTime(Math.round(dateStartUnix + relativePlacement * 24 * 3600000), Math.round(dateStartUnix + relativePlacement * 24 * 3600000 + 3600000));
-    if (time) bookings.value.push({dateFrom: funcs.getIso8601(new Date(time.from)), dateTo: funcs.getIso8601(new Date(time.to)), type: 'new'});
+    if (time) bookings.value.push({
+        dateFrom: funcs.getIso8601(new Date(time.from)), 
+        dateTo: funcs.getIso8601(new Date(time.to)), 
+        type: 'new',
+    });
 }
 
 
@@ -276,23 +294,42 @@ function handlePointerDown(e, index, type) {
         resizingBooking.value.index = index;
     }
 }
+
+
+function getBookingStyle(booking) {
+    let height = ((new Date(booking.dateTo).getTime() - new Date(booking.dateFrom).getTime()) / 3600000 / 24 * 100);
+    let top = ((new Date(booking.dateFrom).getTime() - new Date(date.value).getTime()) / 3600000 / 24 * 100);
+    let maxHeight = 100 * loadedDays.value - top;
+
+    if (top <= 0) {
+        height = height + top;
+        top = 0;
+        maxHeight = 100 * loadedDays.value;
+    }
+
+    return {
+        height: height + 'vh',
+        top: top + 'vh',
+        maxHeight: maxHeight + 'vh',
+        borderColor: booking.type !== 'old' ? resource.value.color : '',
+    }
+}
+
 </script>
 
 <template>
     <div class="scroll-container">
         <div class="bookingComponentContainer" id="bookingComponentContainer">
-            <div class="labelsContainer">
+            <div class="labelsContainer" :style="{height: loadedDays * 100 + 'vh'}">
                 <div class="label" v-for="hour in hours" :key="hour">
                     {{ hour.hour }}<div></div><div v-if="hour.date" class="date">{{ hour.date }}</div><div v-if="hour.date"></div>
                 </div>
                 <button class="load-more-button" @click="extendLoadedHours">Ladda in mera</button>
             </div>
-            <div class="bookingsContainer" id="bookingComponent">
-                <div class="booking" v-for="(booking, index) in bookings" :key="booking" :style="{
-                        height: ((new Date(booking.dateTo).getTime() - new Date(booking.dateFrom).getTime()) / 3600000 / 24 * 100) + '%',
-                        top: ((new Date(booking.dateFrom).getTime() - new Date(date).getTime()) / 3600000 / 24 * 100) + '%',
-                        borderColor: booking.type !== 'old' ? resource.color : ''
-                        }"
+            <div class="bookingsContainer" id="bookingComponent"
+                :style="{height: loadedDays * 100 + 'vh'}"
+            >
+                <div class="booking" v-for="(booking, index) in bookings" :key="booking" :style="getBookingStyle(booking)"
                         :data-index="index"
                         :class="[booking.type]">
                     <div class="bookingContent"
@@ -322,6 +359,7 @@ function handlePointerDown(e, index, type) {
         overflow-y: scroll;
     }
     .bookingComponentContainer {
+        user-select: none;
         position: relative;
         height: 100vh;
         margin-top: 1rem;
@@ -337,7 +375,7 @@ function handlePointerDown(e, index, type) {
     .label {
         display: flex;
         align-items: center;
-        height: calc(100%/24);
+        height: calc(100vh/24);
         user-select: none;
         white-space: nowrap;
     }
@@ -418,6 +456,12 @@ function handlePointerDown(e, index, type) {
         width: 1rem;
         aspect-ratio: 1/1;
         cursor: pointer;
+    }
+    .load-more-button {
+        margin-top: calc((100vh/24)/2 + 0.2rem);
+        margin-bottom: 0.2rem;
+        width: 100%;
+        height: 3rem;
     }
     .status {
         width: 1rem;
