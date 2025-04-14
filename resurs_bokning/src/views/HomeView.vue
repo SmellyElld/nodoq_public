@@ -98,8 +98,7 @@ const handleBookClick = (id) => {
             <p v-else>Inga bokningar för denna dag.</p>
         </div>
 
-        <button @click="handleBookButtonClick" class="book-button">Boka (Endast demo)</button>
-        <button @click="handleBookButtonClickTemp" class="book-button">Boka (Temporär lösning)</button>
+        <button @click="handleBookButtonClick" class="book-button">Boka</button>
     </div>
 </template>
 
@@ -108,7 +107,8 @@ const handleBookClick = (id) => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 30px;
+    padding: 2rem;
+    padding-top: 1rem;
     max-width: 500px;
     margin: 0 auto;
     background: #ffffff;
