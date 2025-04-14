@@ -4,10 +4,11 @@
   max-width: 1280px;
   height: 100vh;
   margin: 0 auto;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
   font-weight: normal;
   overflow-y: scroll;
 }
-
 a,
 .green {
   text-decoration: none;
@@ -34,14 +35,29 @@ a,
 }
 
 body {
-  background-color: var(--background-color);
+  background-image: 
+    linear-gradient(0, rgb(82, 217, 84), rgb(224, 255, 231)),
+    radial-gradient(red, blue);
   color: var(--text-color);
   transition: background-color 0.3s, color 0.3s;
 }
 
+button {
+  color: white;
+  border-radius: 0.3rem;
+  border: 1px solid black;
+  background-color: var(--color-secondary-dark);
+  cursor: pointer;
+}
+button:hover {
+  background-color: var(--color-secondary-light);
+}
+
 @media screen and (max-width: 600px) {
   #app {
-    padding-left: 0;
-    padding-right: 0;
+    padding: 0;
+  }
+  body {
+    background-image: none;
   }
 }
