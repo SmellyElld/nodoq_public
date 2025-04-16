@@ -74,12 +74,6 @@ const router = createRouter({
       }
     },
     {
-      path: '/adminFaktura/:id',
-      name: 'adminFaktura',
-      component: () => import('@/views/AdminFakturaView.vue'),
-      meta: { requiresAuth: true, roles: ['administrator'] }
-    },
-    {
       path: '/bookingsOversight',
       name: 'bookingsOversight',
       component: () => import('@/views/BookingsOversightView.vue'),
