@@ -61,7 +61,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 
@@ -100,17 +100,22 @@ const filteredBookings = computed(() => {
 });
 
 const dayBlocks = computed(() => {
-  const blocks = filteredBookings.value.map((booking) => {
-    const startMinutes = new Date(booking.dateFrom).getHours() * 60 + new Date(booking.dateFrom).getMinutes();
-    const endMinutes = new Date(booking.dateTo).getHours() * 60 + new Date(booking.dateTo).getMinutes();
-    const resource = resources.value.find(r => r.id === booking.resourceId);
-    return {
-      startMinutes,
-      durationMinutes: endMinutes - startMinutes,
-      color: resource?.color || '#ccc',
-      ...booking,
-    };
-  });
+  const now = new Date();
+  const blocks = filteredBookings.value
+    .filter(booking => new Date(booking.dateTo) > now) // Filtrera bort avslutade bokningar
+    .map((booking) => {
+      const startMinutes = new Date(booking.dateFrom).getHours() * 60 + new Date(booking.dateFrom).getMinutes();
+      const endMinutes = new Date(booking.dateTo).getHours() * 60 + new Date(booking.dateTo).getMinutes();
+      const resource = resources.value.find(r => r.id === booking.resourceId);
+      return {
+        startMinutes,
+        durationMinutes: endMinutes - startMinutes,
+        color: resource?.color || '#ccc',
+        ...booking,
+      };
+    });
+
+  console.log("Day blocks (filtered and mapped):", blocks); // Logga alla block
   return blocks;
 });
 
@@ -125,6 +130,8 @@ const sortedDayBlocks = computed(() => {
     return aStart - bStart;
   });
 
+  console.log("Sorted day blocks (before next booking logic):", sortedBlocks); // Logga sorterade block
+
   // Flytta nästa bokning till toppen
   const nextBookingIndex = sortedBlocks.findIndex(block => {
     const bookingStart = new Date(block.dateFrom);
@@ -136,7 +143,18 @@ const sortedDayBlocks = computed(() => {
     sortedBlocks.unshift(nextBooking);
   }
 
-  return sortedBlocks;
+  // Sortera resterande bokningar efter nästa bokning
+  const ongoingAndNext = sortedBlocks.slice(0, 2); // Pågående och nästa bokning
+  const remainingBlocks = sortedBlocks.slice(2).sort((a, b) => {
+    const aStart = new Date(a.dateFrom);
+    const bStart = new Date(b.dateFrom);
+    return aStart - bStart;
+  });
+
+  const finalSortedBlocks = [...ongoingAndNext, ...remainingBlocks];
+
+  console.log("Sorted day blocks (final):", finalSortedBlocks); // Logga block efter slutlig sortering
+  return finalSortedBlocks;
 });
 
 // Kontrollera om en bokning är pågående
@@ -152,14 +170,25 @@ const isNextBooking = (block) => {
   const now = new Date();
   const bookingStart = new Date(block.dateFrom);
 
+  console.log("Checking if block is next booking:", block);
+
   // Kontrollera att bokningen börjar efter nuvarande tid
-  if (bookingStart <= now) return false;
+  if (bookingStart <= now) {
+    console.log("Block is not next because it starts before or at the current time.");
+    return false;
+  }
 
   // Hitta den bokning som börjar närmast nuvarande tid
   const upcomingBookings = dayBlocks.value.filter(b => new Date(b.dateFrom) > now);
-  const nextBooking = upcomingBookings.sort((a, b) => new Date(a.dateFrom) - new Date(b.dateFrom))[0];
+  console.log("Upcoming bookings:", upcomingBookings);
 
-  return nextBooking && block.id === nextBooking.id;
+  const nextBooking = upcomingBookings.sort((a, b) => new Date(a.dateFrom) - new Date(b.dateFrom))[0];
+  console.log("Next booking:", nextBooking);
+
+  const isNext = nextBooking && block.id === nextBooking.id;
+  console.log("Is block next booking:", isNext);
+
+  return isNext;
 };
 
 // Formatera tiden korrekt från `dateFrom` och `dateTo`
@@ -191,6 +220,16 @@ const formatDate = (isoString) => {
 // Kontrollera om det finns en pågående bokning
 const hasOngoingBooking = computed(() => {
   return sortedDayBlocks.value.some(isOngoingBooking);
+});
+
+// Logga dayBlocks för att se alla bokningar
+watch(dayBlocks, (newVal) => {
+  console.log("Updated dayBlocks:", newVal);
+});
+
+// Logga sortedDayBlocks för att se sorterade bokningar
+watch(sortedDayBlocks, (newVal) => {
+  console.log("Updated sortedDayBlocks:", newVal);
 });
 </script>
 

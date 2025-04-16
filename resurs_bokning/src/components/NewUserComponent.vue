@@ -222,22 +222,25 @@
   }
   
   input, select {
-    width: 100%;
+    width: 55%;
     padding: 10px;
     margin: 5px 0;
     border: 1px solid #ccc;
     border-radius: 4px;
     font-size: 1rem;
+  
+    box-sizing: border-box; /* Säkerställ att padding inkluderas i bredden */
   }
 
   .password-input {
-    width: 100%; /* Säkerställ att lösenordsfältet har samma bredd */
-    padding: 10px; /* Säkerställ att padding matchar */
-    margin: 5px 0; /* Säkerställ att marginalerna matchar */
-    border: 1px solid #ccc; /* Säkerställ att gränsen matchar */
-    border-radius: 4px; /* Säkerställ att hörnen matchar */
-    font-size: 1rem; /* Säkerställ att textstorleken matchar */
-  }
+    width: 100% !important;
+    padding: 10px !important;
+    margin: 5px 0 !important;
+    border: 1px solid #ccc !important;
+    border-radius: 4px !important;
+    font-size: 1rem !important;
+    box-sizing: border-box !important;
+}
   
   .action-buttons {
     display: flex;
