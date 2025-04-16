@@ -51,23 +51,6 @@ const handleBookButtonClick = () => {
     router.push({ name: 'book', query: { date: selectedDate.value } });
 };
 
-const handleBookButtonClickTemp = () => {
-    let resourcesString = loadedResources.value.reduce((str, booking) => {
-        return str += booking.name + ':' + booking.id + ', '
-    }, '');
-    let resourceId = prompt('Vilket resursId?\nAlternativen är (resurs:id): ' + resourcesString);
-    let userId = JSON.parse(localStorage.getItem('user')).id
-    useBookingsStore().newBooking({
-        dateFrom: prompt('Datum från (YYYY-MM-DDTHH:MM:SS+HH:MM)'),
-        dateTo: prompt('Datum från (YYYY-MM-DDTHH:MM:SS+HH:MM)'),
-        userId: userId,
-        resourceId: resourceId
-    }, loadedResources.value.find((resource) => resource.id == resourceId))
-        .then(() => confirm('Bookning lyckades!'))
-        .catch((err) => confirm('Kunde inte booka\nFelmeddelande: ' + err));
-    window.location.reload();
-};
-
 const handleBookClick = (id) => {
     router.push({ name: 'book', query: { date: selectedDate.value, id: id } });
 }
