@@ -1,8 +1,8 @@
 <script setup>
 import { useFunctionsStore } from '@/stores/functionsStore';
-import { onMounted, ref, toRaw, toRef, watch } from 'vue';
+import { onMounted, ref, toRef, watch } from 'vue';
 
-const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource']);
+const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource', 'isLoading']);
 const emits = defineEmits(['bookingTimes', 'loadedDays']);
 const funcs = useFunctionsStore();
 
@@ -12,7 +12,15 @@ date.value = funcs.getIso8601(date.value);
 
 const user = JSON.parse(localStorage.getItem('user'));
 const bookings = ref([]);
-const snapping = ref(300000 * 3);
+
+//Snapping in ms
+const snappingOptions = [60000, 60000 * 5, 60000 * 15, 60000 * 30, 60000 * 60];
+let snappingIndex = 2;
+const snapping = ref(snappingOptions[snappingIndex]);
+
+//zoom in vh
+const zoomLevel = ref(100);
+
 const resource = toRef(props, 'resource');
 const bookedTimes = toRef(props, 'bookedTimes');
 const updateBookingId = toRef(props, 'bookingId');
@@ -36,7 +44,6 @@ const resizingBooking = ref({
 });
 
 watch(bookedTimes, () => {
-    console.log(bookedTimes.value);
     bookings.value = bookings.value.filter((booking) => {
         if (booking.type == 'new') {
             let keepBooking = true;
@@ -45,8 +52,6 @@ watch(bookedTimes, () => {
                 const BTTo = new Date(bookedTime.dateTo).getTime();
                 const from = new Date(booking.dateFrom).getTime();
                 const to = new Date(booking.dateTo).getTime();
-
-                console.log(BTFrom == from && BTTo == to);
 
                 if (BTFrom == from && BTTo == to) {
                     keepBooking = false;
@@ -248,6 +253,23 @@ function removeBooking(index) {
     }
 }
 
+function changeSnapping() {
+    if (snappingIndex >= snappingOptions.length - 1) {
+        snappingIndex = 0;
+    } else {
+        snappingIndex += 1;
+    }
+    snapping.value = snappingOptions[snappingIndex];
+    console.log(snapping.value);
+}
+
+function changeZoom(by) {
+    if (zoomLevel.value + by < 50) {
+        return;
+    }
+    zoomLevel.value += by;
+}
+
 onMounted(() => {
     const bookingComponent = document.getElementById('bookingComponentContainer');
     bookingComponent.addEventListener("pointermove", (e) => {
@@ -297,14 +319,14 @@ function handlePointerDown(e, index, type) {
 
 
 function getBookingStyle(booking) {
-    let height = ((new Date(booking.dateTo).getTime() - new Date(booking.dateFrom).getTime()) / 3600000 / 24 * 100);
-    let top = ((new Date(booking.dateFrom).getTime() - new Date(date.value).getTime()) / 3600000 / 24 * 100);
+    let height = ((new Date(booking.dateTo).getTime() - new Date(booking.dateFrom).getTime()) / 3600000 / 24 * zoomLevel.value);
+    let top = ((new Date(booking.dateFrom).getTime() - new Date(date.value).getTime()) / 3600000 / 24 * zoomLevel.value);
     let maxHeight = 100 * loadedDays.value - top;
 
     if (top <= 0) {
         height = height + top;
         top = 0;
-        maxHeight = 100 * loadedDays.value;
+        maxHeight = zoomLevel.value * loadedDays.value;
     }
 
     return {
@@ -318,16 +340,38 @@ function getBookingStyle(booking) {
 </script>
 
 <template>
+    <div class="controls-container">
+        <button @click="changeSnapping" class="snapping-button">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-magnet-fill" viewBox="0 0 16 16">
+                <path d="M15 12h-4v3h4zM5 12H1v3h4zM0 8a8 8 0 1 1 16 0v8h-6V8a2 2 0 1 0-4 0v8H0z"/>
+            </svg>
+            {{ Math.round(snapping / 60000) }} m
+        </button>
+        <button @click="changeZoom(-20)" class="zoom-button">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-zoom-out" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11M13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0"/>
+                <path d="M10.344 11.742q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1 6.5 6.5 0 0 1-1.398 1.4z"/>
+                <path fill-rule="evenodd" d="M3 6.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5"/>
+            </svg>
+        </button>
+        <button @click="changeZoom(20)" class="zoom-button">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-zoom-in" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11M13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0"/>
+                <path d="M10.344 11.742q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1 6.5 6.5 0 0 1-1.398 1.4z"/>
+                <path fill-rule="evenodd" d="M6.5 3a.5.5 0 0 1 .5.5V6h2.5a.5.5 0 0 1 0 1H7v2.5a.5.5 0 0 1-1 0V7H3.5a.5.5 0 0 1 0-1H6V3.5a.5.5 0 0 1 .5-.5"/>
+            </svg>
+        </button>
+    </div>
     <div class="scroll-container">
-        <div class="bookingComponentContainer" id="bookingComponentContainer">
-            <div class="labelsContainer" :style="{height: loadedDays * 100 + 'vh'}">
-                <div class="label" v-for="hour in hours" :key="hour">
+        <div class="bookingComponentContainer" id="bookingComponentContainer" :style="{height: zoomLevel + 'vh'}">
+            <div class="labelsContainer" :style="{height: loadedDays * zoomLevel + 'vh', top: zoomLevel / 48 * -1 + 'vh'}">
+                <div class="label" v-for="hour in hours" :key="hour" :style="{height: zoomLevel / 24 + 'vh'}">
                     {{ hour.hour }}<div></div><div v-if="hour.date" class="date">{{ hour.date }}</div><div v-if="hour.date"></div>
                 </div>
                 <button class="load-more-button" @click="extendLoadedHours">Ladda in mera</button>
             </div>
             <div class="bookingsContainer" id="bookingComponent"
-                :style="{height: loadedDays * 100 + 'vh'}"
+                :style="{height: loadedDays * zoomLevel + 'vh'}"
             >
                 <div class="booking" v-for="(booking, index) in bookings" :key="booking" :style="getBookingStyle(booking)"
                         :data-index="index"
@@ -355,7 +399,7 @@ function getBookingStyle(booking) {
 
 <style scoped>
     .scroll-container {
-        height: 100%;
+        height: calc(100% - 2rem);
         overflow-y: scroll;
     }
     .bookingComponentContainer {
@@ -462,6 +506,26 @@ function getBookingStyle(booking) {
         margin-bottom: 0.2rem;
         width: 100%;
         height: 3rem;
+    }
+
+    .controls-container {
+        display: flex;
+    }
+    .snapping-button {
+        width: 15%;
+        min-width: 4rem;
+        text-align: left;
+        padding-left: 0.4rem;
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
+        margin-right: auto;
+    }
+    .zoom-button {
+        aspect-ratio: 1/1;
+        padding-left: 0.4rem;
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
+        margin-left: 0.3rem;
     }
     .status {
         width: 1rem;
