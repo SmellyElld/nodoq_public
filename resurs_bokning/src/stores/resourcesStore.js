@@ -1,9 +1,11 @@
 import APIService from "@/services/APIService";
 import { defineStore } from "pinia";
 import { useFunctionsStore } from "./functionsStore";
+import { ref } from "vue";
 
 export const useResourcesStore = defineStore('resourceStore', () => {
     const funcs = useFunctionsStore();
+    const loadedResources = ref([]);
 
     function updateLoaded(data) {
         if (!Array.isArray(data)) {
@@ -175,6 +177,7 @@ export const useResourcesStore = defineStore('resourceStore', () => {
         getResources,
         newResource,
         updateResource,
-        deleteResource
+        deleteResource,
+        loadedResources
     }
 });
