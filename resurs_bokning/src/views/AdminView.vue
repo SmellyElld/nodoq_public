@@ -68,6 +68,8 @@
       </div>
     </div>
 
+    <WaveBackground />
+
     <!-- Confirmation Dialog for User deletion -->
     <ConfirmationDialog 
       v-if="showUserDeleteConfirmation" 
@@ -101,9 +103,10 @@ import { useRouter } from 'vue-router';
 import { useUserStore } from '@/stores/userStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 import ConfirmationDialog from '@/components/ConfirmationDialog.vue';
-import NewresourceComponent from '@/components/NewresourceComponent.vue';
+import NewresourceComponent from '@/components/NewResourceComponent.vue';
 import NewUserComponent from '@/components/NewUserComponent.vue';
 import InvoiceComponent from '@/components/InvoiceComponent.vue';
+import WaveBackground from '@/components/WaveBackground.vue';
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -114,10 +117,8 @@ const resources = ref([]);
 
 const newResource = ref({
   name: '',
-  price: '',
+  price: 0,
   description: '',
-  interval: '15',
-  limit: '',
   color: '#ffaa00'
 });
 
@@ -164,8 +165,6 @@ const showResourceFormView = () => {
     name: '',
     price: '',
     description: '',
-    interval: '15',
-    limit: '',
     color: '#ffaa00'
   };
   currentForm.value = 'resource'; // Visa resursformuläret
@@ -273,23 +272,20 @@ const editResource = async (resource) => {
 
 // Spara resurs
 const saveResource = async (updatedResource) => {
+  console.log("Försöker spara resurs:", updatedResource); // Logga data som skickas
   try {
     if (selectedResourceId.value !== null) {
-      // Uppdatera resurs
+      console.log("Uppdaterar resurs med ID:", selectedResourceId.value);
       await resourcesStore.updateResource(selectedResourceId.value, updatedResource);
-      const index = resources.value.findIndex(resource => resource.id === selectedResourceId.value);
-      if (index !== -1) {
-        resources.value[index] = { ...updatedResource, id: selectedResourceId.value };
-      }
     } else {
-      // Skapa ny resurs
-      const createdResource = await resourcesStore.newResource(updatedResource);
-      resources.value.push(createdResource);
+      console.log("Skapar ny resurs...");
+      await resourcesStore.newResource(updatedResource);
     }
+    console.log("Resurs sparad framgångsrikt.");
     selectedResourceId.value = null;
     resetForm();
   } catch (error) {
-    console.error('Error saving resource:', error);
+    console.error("Fel vid sparande av resurs:", error.message || error);
   }
 };
 
@@ -308,22 +304,6 @@ const deleteResource = async () => {
   }
 };
 
-// Lägga till ny resurs
-const addResource = () => {
-  if (newResource.value.name.trim()) {
-    resources.value.push({
-      id: resources.value.length + 1,
-      name: newResource.value.name,
-      price: newResource.value.price,
-      description: newResource.value.description,
-      bookingTime: newResource.value.bookingTime,
-      interval: newResource.value.interval,
-      limit: newResource.value.limit,
-      color: newResource.value.color
-    });
-    resetForm();
-  }
-};
 
 // Återställ formulär
 const resetForm = () => {
@@ -331,9 +311,9 @@ const resetForm = () => {
     name: '',
     price: 0,
     description: '',
-    bookingTimeMin: '00:30:00',
-    bookingTimeMax: '03:00:00',
-    bookingInterval: '00:15:00',
+    bookingTimeMin: '00:00:00',
+    bookingTimeMax: '00:00:00',
+    bookingInterval: '00:00:00',
     color: '#ffaa00',
   };
 };
@@ -353,11 +333,7 @@ const updateBookingTime = () => {
   } else {
     bookingTimeError.value = ''; // Rensa felmeddelande
   }
-
-  const bookingMinutes = convertToMinutes(newResource.value.bookingTime);
-  availableIntervals.value = generateAvailableIntervals(bookingMinutes);
-};
-
+}
 // Prevent invalid input
 const preventInvalidInput = (event) => {
   // Tillåt endast siffror och kolon
@@ -373,16 +349,7 @@ const convertToMinutes = (time) => {
   return (parseInt(parts[0]) * 60) + parseInt(parts[1]);
 };
 
-// Generera tillgängliga bokningsintervall
-const generateAvailableIntervals = (bookingMinutes) => {
-  const intervals = [];
-  if (bookingMinutes >= 15) intervals.push(15);
-  if (bookingMinutes >= 30) intervals.push(30);
-  if (bookingMinutes >= 60) intervals.push(60);
-  if (bookingMinutes >= 90) intervals.push(90);
-  if (bookingMinutes >= 120) intervals.push(120);
-  return intervals;
-};
+
 
 // Uppdatera newResource från barnkomponenten
 const updateNewResource = (updatedResource) => {
