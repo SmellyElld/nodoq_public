@@ -25,49 +25,7 @@ const user = JSON.parse(localStorage.getItem('user'));
 const bookingId = ref(route.query.id ?? -1);
 const promptMessage = ref('');
 const loadedDays = ref(1);
-
-/*booked.value = [
-    {
-        id: 1,
-        resourceId: 1,
-        dateFrom: '2025-04-04T10:15:00+03:00',
-        dateTo: '2025-04-04T11:15:00+03:00',
-        userId: 1,
-        price: null,
-    },
-    {
-        id: 2,
-        resourceId: 1,
-        dateFrom: '2025-04-04T11:15:00+03:00',
-        dateTo: '2025-04-04T12:30:00+03:00',
-        userId: null,
-        price: null,
-    },
-    {
-        id: 3,
-        resourceId: 1,
-        dateFrom: '2025-04-04T00:15:00+03:00',
-        dateTo: '2025-04-04T01:15:00+03:00',
-        userId: null,
-        price: null,
-    },
-    {
-        id: 4,
-        resourceId: 1,
-        dateFrom: '2025-04-04T05:00:00+03:00',
-        dateTo: '2025-04-04T07:15:00+03:00',
-        userId: null,
-        price: null,
-    },
-    {
-        id: 5,
-        resourceId: 1,
-        dateFrom: '2025-04-04T19:00:00+03:00',
-        dateTo: '2025-04-04T21:30:00+03:00',
-        userId: null,
-        price: null,
-    },
-]*/
+const loading = ref(false);
 
 watch(route, () => {
     date.value = funcs.getIso8601(new Date(route.query.date || new Date()));
@@ -102,12 +60,17 @@ watch([selectedResource, loadedDays], () => {
 
 
 function getBookings(days = 1) {
+    loading.value = true;
     let from = new Date(date.value);
     let to = new Date(date.value);
     from.setHours(-1,0,0);
     to.setHours(25,0,0);
     to.setDate(to.getDate() + days - 1);
-    useBookingsStore().getBookings('', funcs.getIso8601(from), funcs.getIso8601(to), selectedResource.value.id).then(() => booked.value = loadedBookings.value);
+    useBookingsStore().getBookings('', funcs.getIso8601(from), funcs.getIso8601(to), selectedResource.value.id)
+        .then(() => {
+            booked.value = loadedBookings.value;
+            loading.value = false;
+        });
 }
 
 function book() {
@@ -171,9 +134,18 @@ function handlePromptClick(isYes) {
         <ConfirmationDialog confirmText="Avboka" :message="promptMessage" :isOpen="!promptMessage == ''" @confirm="handlePromptClick(true)" @cancel="handlePromptClick(false)"/>
         <h2>Boka tid</h2>
         <div class="pickResource" v-if="bookingId < 1">
-            <DroppDown :options="loadedResources.map(resource => ({...resource, selected: resource.id === selectedResource.id, text: resource.name}))" @choice="(resource) => selectedResource = resource" :search="true"/>
+            <DroppDown 
+                :options="loadedResources.map(resource => ({...resource, selected: resource.id === selectedResource.id, text: resource.name}))" 
+                :search="true"
+                placeholder="Välj en resurs..."
+                @choice="(resource) => selectedResource = resource"
+            />
         </div>
-        <div v-if="selectedResource.id" class="booking-component" id="booking-component">
+        <div class="booking-component" id="booking-component">
+            <div v-if="selectedResource?.id == undefined" class="content-block"><h2>Välj vad du vill boka</h2></div>
+            <div v-if="loading" class="content-block">
+                <div class="loading-icon"></div>
+            </div>
             <BookingsComponent :date="date" :bookedTimes="loadedBookings.filter((booking) => {
                     const bFrom = new Date(booking.dateFrom);
                     const bTo = new Date(booking.dateTo);
@@ -181,7 +153,7 @@ function handlePromptClick(isYes) {
                     let to = new Date(date);
                     to.setDate(to.getDate() + loadedDays);
                     
-                    return bFrom.getTime() < to.getTime() && bTo.getTime() > from.getTime();
+                    return bFrom.getTime() < to.getTime() && bTo.getTime() > from.getTime() && booking.resourceId == selectedResource?.id;
                 })"
                 :bookingId="bookingId" 
                 :resource="selectedResource"
@@ -191,16 +163,21 @@ function handlePromptClick(isYes) {
         <div class="description">
             {{ selectedResource.description }}
         </div>
+        <div class="bookingError" id="bookingError"></div>
         <button @click="book" v-if="bookingId < 1" class="book-button">Boka</button>
         <button @click="updateBooking(bookingId)" v-if="bookingId > 0" class="update-button">Updatera bokning</button>
         <button @click="handleRemoveBookingClick" v-if="bookingId > 0" class="delete-button">Avboka</button>
-        <div class="bookingError" id="bookingError"></div>
     </div>
 </template>
 
 <style scoped>
 .booking-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
     max-width: 500px;
+    height: 100vh;
     margin: auto;
     padding: 20px;
     background: #ffffff;
@@ -209,14 +186,34 @@ function handlePromptClick(isYes) {
     font-family: Arial, sans-serif;
 }
 
-.booking-component {
-    height: 70vh;
-}
-
 h2 {
     text-align: center;
     margin-bottom: 15px;
     color: #333;
+}
+
+.booking-component {
+    position: relative;
+    height: 65%;
+}
+.booking-component .content-block {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: -2%;
+    left: -2%;
+    bottom: -2%;
+    right: -2%;
+    backdrop-filter: blur(2px);
+    z-index: 10;
+    user-select: none;
+    opacity: 1;
+    transition: opacity 2s ease;
+}
+.booking-component .content-block h2 {
+    font-weight: 550;
+    cursor: pointer;
 }
 
 .resource-selector {
@@ -244,7 +241,6 @@ h2 {
 .bookingError {
     display: flex;
     justify-content: center;
-    height: 3vh;
     color: var(--color-warning-dark);
     font-weight: 600;
 }
