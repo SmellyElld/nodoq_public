@@ -1,7 +1,7 @@
 <script setup>
-import { ref, toRaw, watch } from 'vue';
+import { onMounted, onUnmounted, ref, toRaw, watch } from 'vue';
 
-const props = defineProps(['options', 'search']);
+const props = defineProps(['options', 'search', 'placeholder']);
 const emits = defineEmits(['choice']);
 const shownOptions = ref(props.options);
 const open = ref(false);
@@ -24,17 +24,32 @@ function select (id) {
         return opt.id == id;
     });
     open.value = false;
-    console.log(choice.value);
     emits('choice', toRaw(choice.value));
 }
+
+onMounted(() => {
+    const droppDown = document.getElementById('droppdown-container');
+    document.addEventListener('click', handleClickOutside);
+    onUnmounted(() => {
+        document.removeEventListener('click', handleClickOutside);
+    });
+
+    function handleClickOutside(e) {
+        if (!droppDown.contains(e.target)) {
+            open.value = false;
+        }
+    }
+});
+
+
 </script>
 
 <template>
-    <div class="droppdown-container">
+    <div class="droppdown-container" id="droppdown-container">
         <div class="button">
-            <div @click="open=!open" class="closed" :style="{borderColor: choice?.color ?? 'black'}">{{ choice?.text }}</div>
+            <div @click="open=!open" class="closed" :style="{borderColor: choice?.color ?? 'gray'}">{{ choice?.text ?? props.placeholder }}</div>
         </div>
-        <div v-if="open" class="droppDown">
+        <div v-if="open" class="droppDown" id="droppDown">
             <div class="search-container" v-if="props.search">
                 <div class="search">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
@@ -54,6 +69,7 @@ function select (id) {
     .droppdown-container {
         position: relative;
         width: 100%;
+        height: fit-content;
     }
     .droppDown:not(.button){
         resize: vertical;
