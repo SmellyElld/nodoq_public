@@ -49,14 +49,14 @@ const localResource = ref({}); // Lokal kopia av newResource
 
 // Kopiera props.newResource till localResource vid redigering
 watch(
-() => props.newResource,
+  () => props.newResource,
   (newVal) => {
     if (newVal) {
       localResource.value = {
         ...newVal,
-        bookingTimeMin: newVal.BookingTimeMin || "",
-        bookingTimeMax: newVal.BookingTimeMax || "",
-        bookingInterval: newVal.bookingInterval || "",
+        bookingTimeMin: newVal.bookingTimeMin?.slice(0, 5) || "", // Visa endast HH:MM
+        bookingTimeMax: newVal.bookingTimeMax?.slice(0, 5) || "", // Visa endast HH:MM
+        bookingInterval: newVal.bookingInterval?.slice(0, 5) || "", // Visa endast HH:MM
       };
     }
   },
@@ -65,11 +65,11 @@ watch(
 
 const saveResource = () => {
   emit('save-resource', {
-    ...localResource.value, 
-    bookingTimeMin: localResource.value.bookingTimeMin + ':00',
-    bookingTimeMax: localResource.value.bookingTimeMax + ':00',
-    bookingInterval: localResource.value.bookingInterval + ':00'
-  }); // Skicka tillbaka de uppdaterade värdena
+    ...localResource.value,
+    bookingTimeMin: localResource.value.bookingTimeMin + ':00', // Lägg till sekunder
+    bookingTimeMax: localResource.value.bookingTimeMax + ':00', // Lägg till sekunder
+    bookingInterval: localResource.value.bookingInterval + ':00', // Lägg till sekunder
+  });
 };
 </script>
 

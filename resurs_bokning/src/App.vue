@@ -1,7 +1,8 @@
 <script setup>
-import { RouterView, useRoute, useRouter } from 'vue-router'
-import Menu from './components/MenuComponent.vue' // Importera menyn
+import { RouterView, useRoute, useRouter } from 'vue-router';
+import Menu from './components/MenuComponent.vue'; // Importera menyn
 import { watch } from 'vue';
+import WaveBackground from './components/WaveBackground.vue'; // Ändra till standardimport
 
 const route = useRoute();
 const router = useRouter();
@@ -9,7 +10,7 @@ const router = useRouter();
 watch(route, () => {
     if (route.fullPath !== '/login') {
         const user = localStorage.getItem('user');
-        if (user == null || JSON.parse(user).tokenExp.refresh*1000 < Date.now()) {
+        if (user == null || JSON.parse(user).tokenExp.refresh * 1000 < Date.now()) {
             router.replace('/login');
         }
     }
@@ -23,6 +24,8 @@ watch(route, () => {
 
         <!-- Här visas innehållet för olika sidor -->
         <RouterView />
+
+        <WaveBackground />
     </div>
 </template>
 
