@@ -552,25 +552,24 @@ watch(bookingBlocks, newVal => {
 
 .booking-block {
   position: absolute;
-  border: 2px solid #0056b3;
+  border: 2px solid; /* Dynamisk ramfärg */
+  border-radius: 8px; /* Rundade hörn */
   cursor: move;
   overflow: hidden;
   user-select: none;
-  border-radius: 4px;
   box-sizing: border-box;
   touch-action: manipulation;
 }
 
 .booking-block.user-booking {
-  background: #286ea7; /* Blå färg */
-  border: 2px solid #286ea7; /* Matchande blå kant */
+  background: #286ea7;
+  border-color: var(--resource-color, #286ea7); /* Använd resursens färgkod */
 }
 
 .booking-block.others-booking {
   background: rgba(128, 128, 128, 0.5);
-  border: 2px solid #666;
+  border-color: var(--resource-color, #666); /* Använd resursens färgkod */
   cursor: not-allowed;
-  left: 0px; /* Justera positionen för att matcha tidslinjen */
 }
 
 .block-label {

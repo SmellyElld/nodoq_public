@@ -1,12 +1,9 @@
 import APIService from "@/services/APIService";
 import { defineStore } from "pinia";
 import { useFunctionsStore } from "./functionsStore";
-import { ref } from "vue";
-
 
 export const useResourcesStore = defineStore('resourceStore', () => {
     const funcs = useFunctionsStore();
-    const loadedResources = ref([]);
 
     function updateLoaded(data) {
         if (!Array.isArray(data)) {
@@ -78,6 +75,7 @@ export const useResourcesStore = defineStore('resourceStore', () => {
             const max = funcs.timeToSec(data.bookingTimeMax);
             const min = funcs.timeToSec(data.bookingTimeMin);
             const interval = funcs.timeToSec(data.bookingInterval);
+            
             if (max < min) {
                 reject('Minsta bokningsbara tid får inte vara störe än största bokningsbara tid');
                 isRejected = true;
@@ -177,7 +175,6 @@ export const useResourcesStore = defineStore('resourceStore', () => {
         getResources,
         newResource,
         updateResource,
-        deleteResource,
-        loadedResources
+        deleteResource
     }
 });
