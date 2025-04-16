@@ -53,6 +53,21 @@ button:hover {
   background-color: var(--color-secondary-light);
 }
 
+.loading-icon {
+  position: relative;
+  display: block;
+  border: 0.7rem solid rgba(0, 0, 0, 0.088);
+  border-top: 0.7rem solid var(--color-secondary-dark);
+  border-radius: 100%;
+  width: 4rem;
+  aspect-ratio: 1/1;
+  animation: spin 1.3s cubic-bezier(0.8, 0.4, 0.4, 0.7) infinite;
+}
+@keyframes spin {
+  0% {transform: rotate(0deg);}
+  100% {transform: rotate(360deg);}
+}
+
 @media screen and (max-width: 600px) {
   #app {
     padding: 0;
