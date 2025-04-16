@@ -1,3 +1,6 @@
+<Limit GET POST PUT DELETE>
+Require all granted
+</Limit>
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^(.+)$ index.php

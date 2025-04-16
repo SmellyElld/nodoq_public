@@ -1,18 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
-import ChangePassView from '@/views/ChangePassView.vue'
-import KioskView from '@/views/KioskView.vue'
-import InvoiceView from '@/views/InvoiceView.vue'
-import BookingsView from '@/views/BookingsView.vue'
-import PickResourceView from '@/views/PickResourceView.vue'
-import AdminView from '@/views/AdminView.vue' // Uppdaterad import
-import BookResourceView from '@/views/BookResourceView.vue'
-import AdminFakturaView from '@/views/AdminFakturaView.vue'
-import BookingsOversightView from '@/views/BookingsOversightView.vue'
-import AdminDashBoard from '@/components/AdminDashBoard.vue'
-import ConfirmationExample from '@/views/ConfirmationExample.vue'
 
+const appName = 'Nodoq';
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   //history: createWebHistory('~60914/resursbokning'),
@@ -21,80 +11,93 @@ const router = createRouter({
       path: '/home',
       name: 'home',
       component: HomeView,
-      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
+      meta: { 
+        requiresAuth: true, 
+        roles: ['user', 'administrator'],
+        title: 'Hem',
+      },
     },
     {
-      path: '/Login',
-      name: 'Login',
+      path: '/login',
+      name: 'login',
       component: LoginView,
+      meta: {
+        title: 'Inloggning'
+      }
     },
     {
       path: '/ChangePass',
       name: 'ChangePass',
-      component: ChangePassView,
-      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
+      component: () => import('@/views/ChangePassView.vue'),
+      meta: { 
+        requiresAuth: true, 
+        roles: ['user', 'administrator'],
+      }
     },
     {
-      path: '/KioskView',
-      name: 'KioskView',
-      component: KioskView,
-      meta: { requiresAuth: true, roles: ['kiosk'] }
+      path: '/kiosk',
+      name: 'kiosk',
+      component: () => import('@/views/KioskView.vue'),
+      meta: { 
+        requiresAuth: true,
+        roles: ['kiosk'],
+        title: 'Kiosk'
+      }
     },
     {
-      path: '/Invoice/:id',
-      name: 'Invoice',
-      component: InvoiceView,
-      meta: { requiresAuth: true, roles: ['user', 'administrator', 'kiosk'] }
-    },
-   
-    {
-      path: '/Bookings',
-      name: 'Bookings',
-      component: BookingsView,
-      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
+      path: '/invoice',
+      name: 'invoice',
+      component: () => import('@/views/InvoiceView.vue'),
+      meta: { 
+        requiresAuth: true,
+        roles: ['user', 'administrator', 'kiosk'],
+      }
     },
     {
-      path: '/PickResource',
-      name: 'PickResource',
-      component: PickResourceView,
-      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
+      path: '/book',
+      name: 'book',
+      component: () => import('@/views/BookingView.vue'),
+      meta: { 
+        requiresAuth: true, 
+        roles: ['user', 'administrator'],
+        title: 'Booka'
+      }
     },
     {
-      path: '/Admin',
-      name: 'Admin',
-      component: AdminView, // Uppdaterad komponent
+      path: '/admin',
+      name: 'admin',
+      component: () => import('@/views/AdminView.vue'),
+      meta: {
+        requiresAuth: true, 
+        roles: ['administrator'],
+        title: 'Adminpanel'
+      }
+    },
+    {
+      path: '/adminFaktura/:id',
+      name: 'adminFaktura',
+      component: () => import('@/views/AdminFakturaView.vue'),
       meta: { requiresAuth: true, roles: ['administrator'] }
     },
     {
-      path: '/BookResource/:id',
-      name: 'BookResource',
-      component: BookResourceView,
-      meta: { requiresAuth: true, roles: ['user', 'administrator'] }
-    },
-    {
-      path: '/AdminFaktura/:id',
-      name: 'AdminFaktura',
-      component: AdminFakturaView,
-      meta: { requiresAuth: true, roles: ['administrator'] }
-    },
-    {
-      path: '/BookingsOversight',  // Removed the ":id" parameter
-      name: 'BookingsOversight',
-      component: BookingsOversightView,
-      // Remove props: true since no param is needed
-      meta: { requiresAuth: true, roles: ['administrator'] }
+      path: '/bookingsOversight',
+      name: 'bookingsOversight',
+      component: () => import('@/views/BookingsOversightView.vue'),
+      meta: {
+        requiresAuth: true,
+        roles: ['administrator'],
+        title: 'Boknings översikt'
+      }
     },
 
     {
-      path: '/AdminDashboard',
-      name: 'AdminDashboard',
-      component: AdminDashBoard,
-      meta: { requiresAuth: true, roles: ['administrator'] }
-    },
-    {
-      path: '/ConfirmationExample',
-      name: 'ConfirmationExample',
-      component: ConfirmationExample,
+      path: '/adminDashboard',
+      name: 'adminDashboard',
+      component: () => import('@/components/AdminDashBoard.vue'),
+      meta: {
+        requiresAuth: true, 
+        roles: ['administrator'],
+      }
     },
     {
       path: '/test',
@@ -102,22 +105,12 @@ const router = createRouter({
       component: () => import('@/views/TestView.vue')
     }
   ],
-})
-
-/*
-router.beforeEach((to, from, next) => {
-  if (to.matched.some(record => record.meta.requiresAuth)) {
-    if (!currentUser.value) {
-      next('/login');
-    } else if (to.meta.roles && !to.meta.roles.includes(currentUser.role)) {
-      next('/login');
-    } else {
-      next();
-    }
-  } else {
-    next();
-  }
 });
-*/
+
+router.beforeEach((to, from, next) => {
+  const pageTitle = to.meta.title ? ' | ' + to.meta.title : ''
+  document.title = appName + pageTitle;
+  next();
+});
 
 export default router

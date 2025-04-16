@@ -14,13 +14,36 @@ export const useFunctionsStore = defineStore('functions', () => {
 
     function timeToSec(time) {
         let timeArr = time.split(':');
-        return timeArr[0]*3600 + timeArr[1]*60 + timeArr[2];
+        return Number(timeArr[0])*3600 + Number(timeArr[1]*60) + Number(timeArr[2]);
     }
 
     function validateEmail(email) {
         const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
         return regex.test(email);
     }
+
+    /**
+     * 
+     * @param {string} intervalStart 
+     * @param {string} intervalEnd 
+     * @param {string} dateStart 
+     * @param {string} dateEnd 
+     * @return {bool} returns true if date is between, false otherwise
+     */
+    function isDateBetween(intervalStart, intervalEnd, dateStart, dateEnd) {
+        const iFrom = new Date(intervalStart).getTime();
+        const iTo = new Date(intervalEnd).getTime();
+        const dFrom = new Date(dateStart).getTime();
+        const dTo = new Date(dateEnd).getTime();
+
+        //Validate dateStart and dateEnd
+        if (dFrom > dTo) {
+            console.error('dateStart must be before dateEnd');
+        }
+
+        return iFrom <= dFrom && iTo <= dTo;
+    }
+
 
     function hexToHCL(hex) {
         hex = hex.replace(/^#/, "");
@@ -91,6 +114,7 @@ export const useFunctionsStore = defineStore('functions', () => {
     }
 
     return {
+        isDateBetween,
         isValidISO8601WithTimezone,
         isValidTime,
         timeToSec,

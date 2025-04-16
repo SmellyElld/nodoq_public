@@ -108,13 +108,13 @@ function getBookings($args) {
 
     //Set dateFrom
     if ($validatedData['dateFrom']) {
-        $sqlWhere[] = 'date_from >= :dateFrom';
+        $sqlWhere[] = 'date_to >= :dateFrom';
         $prepareParams['dateFrom'] = $validatedData['dateFrom'];
     }
     
     //set dateTo
     if ($validatedData['dateTo']) {
-        $sqlWhere[] = 'date_to <= :dateTo';
+        $sqlWhere[] = 'date_from <= :dateTo';
         $prepareParams['dateTo'] = $validatedData['dateTo'];
     }
     

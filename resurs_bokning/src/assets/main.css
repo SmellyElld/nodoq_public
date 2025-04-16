@@ -2,11 +2,13 @@
 
 #app {
   max-width: 1280px;
+  height: 100vh;
   margin: 0 auto;
-  padding: 2rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
   font-weight: normal;
+  overflow-y: scroll;
 }
-
 a,
 .green {
   text-decoration: none;
@@ -33,14 +35,44 @@ a,
 }
 
 body {
-  background-color: var(--background-color);
+  background-image: 
+    linear-gradient(0, rgb(82, 217, 84), rgb(224, 255, 231)),
+    radial-gradient(red, blue);
   color: var(--text-color);
   transition: background-color 0.3s, color 0.3s;
 }
 
+button {
+  color: white;
+  border-radius: 0.3rem;
+  border: 1px solid black;
+  background-color: var(--color-secondary-dark);
+  cursor: pointer;
+}
+button:hover {
+  background-color: var(--color-secondary-light);
+}
+
+.loading-icon {
+  position: relative;
+  display: block;
+  border: 0.7rem solid rgba(0, 0, 0, 0.088);
+  border-top: 0.7rem solid var(--color-secondary-dark);
+  border-radius: 100%;
+  width: 4rem;
+  aspect-ratio: 1/1;
+  animation: spin 1.3s cubic-bezier(0.8, 0.4, 0.4, 0.7) infinite;
+}
+@keyframes spin {
+  0% {transform: rotate(0deg);}
+  100% {transform: rotate(360deg);}
+}
+
 @media screen and (max-width: 600px) {
   #app {
-    padding-left: 0;
-    padding-right: 0;
+    padding: 0;
+  }
+  body {
+    background-image: none;
   }
 }

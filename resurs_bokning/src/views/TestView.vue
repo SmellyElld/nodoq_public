@@ -1,9 +1,11 @@
 <script setup>
+import BookingComponentTest from '@/components/BookingComponentTest.vue';
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 import { useUserStore } from '@/stores/userStore';
 </script>
 
+<!--
 <template>
     <button @click="console.log(useResourcesStore().getResources())">Get resources</button>
     <button @click="console.log(useResourcesStore().newResource({
@@ -72,7 +74,11 @@ import { useUserStore } from '@/stores/userStore';
     <button @click="useUserStore().deleteUser(13).then((data) => console.log(data))">Delete user</button>
     <button @click="useUserStore().setCurrentUserPassword('Abcd1234').then((data) => console.log(data))">Set current user's password</button>
 </template>
+-->
 
+<template>
+    <BookingComponentTest />
+</template>
 <style scoped>
 
 </style>-

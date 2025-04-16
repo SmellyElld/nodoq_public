@@ -5,6 +5,31 @@ import { useFunctionsStore } from "./functionsStore";
 export const useResourcesStore = defineStore('resourceStore', () => {
     const funcs = useFunctionsStore();
 
+    function updateLoaded(data) {
+        if (!Array.isArray(data)) {
+            data = [data];
+        }
+        
+        let newResourceIds = data.reduce((arr, resource) => {
+            arr.push(resource.id);
+            return arr;
+        }, []);
+    
+        let oldResources = loadedResources.value.filter((resource) => {
+            return !newResourceIds.includes(resource.id);
+        })
+
+        loadedResources.value = [...oldResources, ...data];
+        loadedResources.value.sort((a, b) => {
+            let x = a.name.toLowerCase();
+            let y = b.name.toLowerCase();
+            if (x < y) {return -1;}
+            if (x > y) {return 1;}
+            return 0;
+        });
+    }
+
+
     function getResources(id = '') {
         if (id != '') {
             id = '/' + id;
@@ -12,6 +37,7 @@ export const useResourcesStore = defineStore('resourceStore', () => {
         return new Promise((resolve, reject) => {
             APIService.get('resources' + id)
                 .then((data) => {
+                    updateLoaded(data);
                     resolve(data);
                 })
                 .catch((err) => {

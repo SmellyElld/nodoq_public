@@ -2,6 +2,7 @@
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useFunctionsStore } from '@/stores/functionsStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
+import { storeToRefs } from 'pinia';
 import { ref, computed, defineProps, defineEmits, watch } from 'vue';
 
 const props = defineProps({
@@ -11,9 +12,12 @@ const props = defineProps({
     }
 });
 
+const loading = ref(false);
+const loadedMonths = ref([]);
 const currentMonth = ref(new Date(props.selectedDate).getMonth());
 const currentYear = ref(new Date(props.selectedDate).getFullYear());
 const bookingsStore = useBookingsStore();
+const { loadedBookings } = storeToRefs(bookingsStore);
 const funcs = useFunctionsStore();
 const user = computed(() => {
     return JSON.parse(localStorage.getItem('user'));
@@ -77,8 +81,13 @@ watch([props, bookings], () => {
 });
 
 function getBookings() {
+    if (!loadedMonths.value.includes(funcs.getIso8601(calenderFromDate.value)+funcs.getIso8601(calenderToDate.value))) {
+        loading.value = true;
+    }
+    loadedMonths.value.push(funcs.getIso8601(calenderFromDate.value)+funcs.getIso8601(calenderToDate.value));
     bookingsStore.getBookings('', funcs.getIso8601(calenderFromDate.value), funcs.getIso8601(calenderToDate.value), '', user.value.id)
-        .then((data) => {
+        .then(() => {
+            let data = loadedBookings.value;
             bookings.value = data.reduce((bookingsArr, booking) => {
                 const dateFrom = new Date(booking.dateFrom);
                 const dateTo = new Date(booking.dateTo);
@@ -111,9 +120,11 @@ function getBookings() {
                 }
                 return bookingsArr;
             }, {});
-        });
+        })
+        .catch((err) => console.error(err));
         useResourcesStore().getResources()
             .then((data) => {
+                loading.value = false;
                 resourceColors.value = data.reduce((resources, resource) => {
                     resources[resource.id] = resource.color;
                     return resources;
@@ -153,13 +164,13 @@ function onDayClick(date) {
             <button class="nav-button" @click="changeMonth('next')">&gt;</button>
         </div>
 
-    <div class="weekdays">
-        <div v-for="day in weekDays" :key="day" class="weekday">
-            {{ day }}
+        <div class="weekdays">
+            <div v-for="day in weekDays" :key="day" class="weekday">
+                {{ day }}
+            </div>
         </div>
-    </div>
-
         <div class="calendar-grid">
+            <div v-if="loading" class="content-block"><div class="loading-icon"></div></div>
             <div 
                 v-for="(day, index) in calendarDays" 
                 :key="day ? day.date : `empty-${index}`"
@@ -200,6 +211,39 @@ function onDayClick(date) {
     border-radius: 12px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     box-sizing: content-box;
+}
+
+.content-block {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    border-radius: 5%;
+    top: -3%;
+    left: -5%;
+    bottom: -5%;
+    right: -5%;
+    backdrop-filter: blur(8px);
+    background-size: 200% 200%;
+    background-image: linear-gradient(
+        45deg,
+        rgba(236, 236, 236, 0.451) 0%,
+        rgba(129, 129, 129, 0.519) 25%, 
+        rgba(239, 239, 239, 0.7) 50%,
+        rgba(129, 129, 129, 0.519) 75%,
+        rgba(236, 236, 236, 0.451) 100%
+    );
+    z-index: 10;
+    user-select: none;
+    animation: moveGradient 2s linear infinite, fadeIn 0.1s ease-in normal;
+}
+@keyframes moveGradient {
+    0% {background-position: 100% 0%;}
+  100% {background-position: 0% 100%;}
+}
+@keyframes fadeIn {
+    0% {opacity: 0;}
+    100% {opacity: 1;}
 }
 
 .calendar-nav {
@@ -243,6 +287,7 @@ function onDayClick(date) {
 }
 
 .calendar-grid {
+    position: relative;
     display: grid;
     box-sizing: border-box;
     grid-template-columns: repeat(7, calc(100%/7 - 5px));

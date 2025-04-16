@@ -8,23 +8,35 @@ export const useBookingsStore = defineStore('bookings', () => {
     const loadedBookings = ref([]);
 
     /**
-     * 
-     * @param {string} mode 
-     * @param {{bookings?: [...Object], id?: Number}} data 
+     *  
+     * @param {Object} data
+     * @param {String} [dateFrom=null]
+     * @param {String} [dateTo=null] 
      */
-    function updateLoadedBookings(mode, data) {
-        if (mode === 'add') {
-            const newBookingIds = data.bookings.reduce((ids, booking) => {
-                ids.push(booking.id);
-                return ids;
-            }, []);
-            loadedBookings.value = loadedBookings.value.filter((booking) => {
-                return !newBookingIds.includes(booking.id);
-            });
-            loadedBookings.value.push(...data.bookings);
-        } else if (mode === 'delete') {
-            confirm('')
+    function updateLoadedBookings(data, dateFrom = null, dateTo = null) {
+        if (!Array.isArray(data)) {
+            data = [data];
         }
+
+        let newBookingIds = data.reduce((arr, booking) => {
+            arr.push(booking.id);
+            return arr;
+        }, []);
+    
+        let oldBookings = loadedBookings.value.filter((booking) => {
+            return !newBookingIds.includes(booking.id);
+        });
+        
+        if (dateFrom && dateTo) {
+            oldBookings = oldBookings.filter((booking) => {
+                const bookingDate = new Date(booking.dateFrom).getTime();
+                const from = new Date(dateFrom).getTime();
+                const to = new Date(dateTo).getTime();
+                return bookingDate < from || bookingDate > to;
+            });
+        }
+
+        loadedBookings.value = [...oldBookings, ...data];
     }
 
 
@@ -33,6 +45,7 @@ export const useBookingsStore = defineStore('bookings', () => {
             if (id !== '') {
                 APIService.get('bookings/' + id)
                 .then((data) => {
+                    updateLoadedBookings([data]);
                     resolve(data);
                 })
                 .catch((data) => {
@@ -47,10 +60,11 @@ export const useBookingsStore = defineStore('bookings', () => {
             } else {
                 APIService.get('bookings', { dateFrom, dateTo, resourceId, userId })
                     .then((data) => {
+                        updateLoadedBookings(data, dateFrom, dateTo);
                         resolve(data);
-                        updateLoadedBookings('add', {bookings: data});
                     })
                     .catch((data) => {
+                        console.error(data);
                         reject(data.msg);
                     })
             }
@@ -69,7 +83,7 @@ export const useBookingsStore = defineStore('bookings', () => {
                 })
                 .catch((data) => {
                     if ('errors' in data && Array.isArray(data.errors)) {
-                        let minTimeArr = resource.BookingTimeMin.split(':');
+                        let minTimeArr = resource.bookingTimeMin.split(':');
                         reject(data.errors.reduce((errs, err) => {
                                 switch (err) {
                                     case 'toLong':
@@ -121,7 +135,7 @@ export const useBookingsStore = defineStore('bookings', () => {
                 })
                 .catch((data) => {
                     if ('errors' in data) {
-                        let minTimeArr = resource.BookingTimeMin.split(':');
+                        let minTimeArr = resource.bookingTimeMin.split(':');
                         resolve(data.errors.reduce((errs, err) => {
                                 switch (err) {
                                     case 'toLong':
@@ -178,8 +192,8 @@ export const useBookingsStore = defineStore('bookings', () => {
                 return 'Datum från får inte vara efter datum till';
             }
             let bookingTimeMs = dateToMs - dateFromMs;
-            let minTimeMs = funcs.timeToSec(resource.BookingTimeMin) * 1000;
-            let maxTimeMs = funcs.timeToSec(resource.BookingTimeMax) * 1000;
+            let minTimeMs = funcs.timeToSec(resource.bookingTimeMin) * 1000;
+            let maxTimeMs = funcs.timeToSec(resource.bookingTimeMax) * 1000;
             let intervalMs = funcs.timeToSec(resource.bookingInterval) * 1000;
             if (minTimeMs > bookingTimeMs) {
                 return 'Bookningen är för kort';
@@ -204,6 +218,7 @@ export const useBookingsStore = defineStore('bookings', () => {
                     reject(err.msg);
                 });
         });
+
     }
 
     return {
