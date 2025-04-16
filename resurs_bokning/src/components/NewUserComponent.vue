@@ -52,14 +52,7 @@
         </div>
       </div>
   
-      <!-- Modal för BookingsComponent -->
-      <div v-if="showBookingComponent" class="modal">
-        <div class="modal-content">
-          <!-- Skicka userId som prop -->
-          <BookingsComponent :userId="user.id" />
-          <button @click="closeBookingComponent">Stäng</button>
-        </div>
-      </div>
+   
 
       <!-- Modal for BookingsOversightComponent -->
       <div v-if="showBookingsOversight" class="modal">
@@ -75,7 +68,6 @@
   import { ref, watch, defineProps, defineEmits } from 'vue';
   import { useRouter } from 'vue-router';
   import ResetPasswordComponent from "@/components/ResetPasswordComponent.vue";
-  import BookingsComponent from "@/components/BookingsComponent.vue";
   import BookingsOversightComponent from "@/components/BookingsOversightComponent.vue"; // Import the component
   
   const props = defineProps({
@@ -98,7 +90,6 @@
   const originalEmail = ref('');
   
   const showResetPassword = ref(false);
-  const showBookingComponent = ref(false);
   const showBookingsOversight = ref(false); // State for showing BookingsOversightComponent
   
   watch(
@@ -162,14 +153,6 @@
   
   const closeResetPasswordModal = () => {
     showResetPassword.value = false;
-  };
-  
-  const openBookingComponent = () => {
-    showBookingComponent.value = true; // Öppna bokningsmodulen
-  };
-  
-  const closeBookingComponent = () => {
-    showBookingComponent.value = false; // Stäng bokningsmodulen
   };
   
   const navigateToPickResource = () => {
