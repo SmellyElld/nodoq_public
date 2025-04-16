@@ -58,7 +58,7 @@ export const useBookingsStore = defineStore('bookings', () => {
             } else if (userId !== '' && parseInt(userId) != userId && userId < 1) {
                 reject('Användar id kan inte vara negativt');
             } else {
-                APIService.get('bookings', {'dateFrom': dateFrom, 'dateTo': dateTo, 'resourceId': resourceId, 'userId': userId})
+                APIService.get('bookings', { dateFrom, dateTo, resourceId, userId })
                     .then((data) => {
                         updateLoadedBookings(data, dateFrom, dateTo);
                         resolve(data);
