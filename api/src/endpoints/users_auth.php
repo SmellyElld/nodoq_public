@@ -22,17 +22,25 @@ function login(){
     }
 
     $user = $db -> query(
-        'SELECT user_id, password_hash
+        'SELECT user_id, password_hash, is_active
         FROM users
         WHERE email=:email',
         function($row) {
-            return ['passwordHash' => $row['password_hash'], 'id' => $row['user_id']];
+            return [
+                'passwordHash' => $row['password_hash'],
+                'id' => $row['user_id'],
+                'isActive' => $row['is_active'],
+            ];
         },
         ['email' => $email]
     );
 
     if (!isset($user['passwordHash'])) {
         ResponseError::badRequest('user or password incorrect');
+    }
+
+    if (!$user['isActive']) {
+        ResponseError::forbidden('Account is disabled');
     }
 
     if (!Validate::password($data['password'], $user['passwordHash'])) {
@@ -79,17 +87,25 @@ function loginKiosk($args) {
     $validatedData = $validatedData['export'];
 
     $kioskUser = $db -> query(
-        'SELECT user_id, role
+        'SELECT user_id, role, is_active
         FROM users
         WHERE email=:email',
         function($row) {
-            return ['role' => $row['role'], 'id' => $row['user_id']];
+            return [
+                'role' => $row['role'],
+                'id' => $row['user_id'],
+                'isActive' => $row['is_active'],
+            ];
         },
         ['email' => $validatedData['email']]
     );
 
-    if ($kioskUser['role'] !== 'kiosk') {
+    if (!(isset($kioskUser['role']) && $kioskUser['role'] === 'kiosk')) {
         ResponseError::forbidden('Not allowed to login to acount other than kiosk');
+    }
+
+    if (!$kioskUser['isActive']) {
+        ResponseError::forbidden('Account is disabled');
     }
 
     //JWT

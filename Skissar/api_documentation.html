@@ -185,7 +185,8 @@ Status: 200
         "email": (string, email),
         "apartment": (string),
         "role": (string, 'administrator', 'user', 'kiosk'),
-        "temporaryPassword": (bool)
+        "temporaryPassword": (bool),
+        "is_active": (bool)
     }
 ]</pre>
             </td>
@@ -207,7 +208,8 @@ Status: 200
     "email": (string, email),
     "apartment": (string),
     "role": (string, 'administrator', 'user', 'kiosk'),
-    "temporaryPassword": (bool)
+    "temporaryPassword": (bool),
+    "is_active": (bool)
 }</pre>
             </td>
         </tr>
@@ -283,7 +285,7 @@ Status: 200
         </tr>
 
         <!--Disable user-->
-        <tr class="endpoint users disabled">
+        <tr class="endpoint users">
             <td>/api/users/{id}/disable</td>
             <td>POST</td>
             <td>Disable user</td>
@@ -292,13 +294,13 @@ Status: 200
                 <pre>
 Status: 200
 {
-    "message": "User successfully disabled"
+    "message": "Succesfully disabled user"
 }</pre>
             </td>
         </tr>
 
         <!--Enable user-->
-        <tr class="endpoint users disabled">
+        <tr class="endpoint users">
             <td>/api/users/{id}/enable</td>
             <td>POST</td>
             <td>Enable user</td>
@@ -307,7 +309,7 @@ Status: 200
             <pre>
 Status: 200
 {
-    "message": "User successfully enabled"
+    "message": "Succesfully enabled user"
 }</pre>
         </td>
         </tr>

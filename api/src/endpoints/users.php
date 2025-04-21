@@ -22,6 +22,10 @@ function users($args){
 
 
 function usersId($args) {
+    if ((int) $args['params']['id'] != $args['params']['id']) {
+        ResponseError::badRequest('parameter id is not an integer');
+    }
+
     switch((new Request) -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::USER, $args['user']);
@@ -65,7 +69,7 @@ function getUser($args) {
 
     //Get data from db
     $response = $db -> query(
-        'SELECT user_id, firstname, lastname, email, apartment, role, is_password_temporary
+        'SELECT user_id, firstname, lastname, email, apartment, role, is_password_temporary, is_active
         FROM users
         WHERE user_id = :id',
 
@@ -78,6 +82,7 @@ function getUser($args) {
                 'apartment' => $row['apartment'],
                 'role' => $row['role'],
                 'temporaryPassword' => boolval($row['is_password_temporary']),
+                'isActive' => boolval($row['is_active']),
             ];
         },
         ['id' => $selectedUId],
@@ -91,7 +96,7 @@ function getAllUsers() {
     $db = new DB();
 
     $response = $db -> query(
-        'SELECT user_id, firstname, lastname, email, apartment, role, is_password_temporary
+        'SELECT user_id, firstname, lastname, email, apartment, role, is_password_temporary, is_active
         FROM users',
 
         function($row) {  
@@ -103,6 +108,7 @@ function getAllUsers() {
                 'apartment' => $row['apartment'],
                 'role' => $row['role'],
                 'temporaryPassword' => boolval($row['is_password_temporary']),
+                'isActive' => boolval($row['is_active']),
             ];
         },
         [],[DB::ALWAYS_ARRAY]
@@ -342,4 +348,88 @@ function deleteUser($args) {
     }
 
     new Response([], 204, true);
+}
+
+
+function disable($args) {
+    Validate::requestMethod('POST', (new Request) -> getMethod());
+    if ((int) $args['params']['id'] != $args['params']['id']) {
+        ResponseError::badRequest('parameter id is not an integer');
+    }
+
+    $currentUId = (int) $args['user'] -> getId();
+    $selectedUId = (int) $args['params']['id'];
+    $db = new DB();
+
+    if (!($currentUId !== $selectedUId)) {
+        ResponseError::badRequest('Cannot disable currently logged in user');
+    }
+
+    //Check that user exists
+    $userExists = $db -> itemExists(
+        'SELECT user_id
+        FROM users
+        WHERE user_id = :id',
+        ['id' => $selectedUId]
+    );
+    if(!$userExists) {
+        ResponseError::badRequest('User does not exist');
+    }
+
+    $err = $db -> try(
+        'UPDATE users
+        SET is_active = false, refresh_token = ""
+        WHERE user_id = :userId',
+        ['userId' => $selectedUId]
+    );
+    if ($err !== true) {
+        throw $err;
+        ResponseError::internalError();
+    }
+
+    $response = new stdClass();
+    $response -> message = 'Succesfully disabled user';
+    new Response($response, 200);
+}
+
+
+function enable($args) {
+    Validate::requestMethod('POST', (new Request) -> getMethod());
+    if ((int) $args['params']['id'] != $args['params']['id']) {
+        ResponseError::badRequest('parameter id is not an integer');
+    }
+
+    $currentUId = (int) $args['user'] -> getId();
+    $selectedUId = (int) $args['params']['id'];
+    $db = new DB();
+
+    if (!($currentUId !== $selectedUId)) {
+        ResponseError::badRequest('Cannot disable currently logged in user');
+    }
+
+    //Check that user exists
+    $userExists = $db -> itemExists(
+        'SELECT user_id
+        FROM users
+        WHERE user_id = :id',
+        ['id' => $selectedUId]
+    );
+    if(!$userExists) {
+        ResponseError::badRequest('User does not exist');
+    }
+
+    $err = $db -> try(
+        'UPDATE users
+        SET is_active = true
+        WHERE user_id = :userId',
+        ['userId' => $selectedUId]
+    );
+    if ($err !== true) {
+        throw $err;
+        ResponseError::internalError();
+    }
+
+    $response = new stdClass();
+    $response -> message = 'Succesfully enabled user';
+    new Response($response, 200);
 }
