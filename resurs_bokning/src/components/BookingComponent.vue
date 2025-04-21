@@ -158,9 +158,6 @@ function validateTime(timeFrom, timeTo, index = -1) {
     if ((to - from) % bookingInterval !== 0) {
         to = from + Math.round((to - from) / bookingInterval) * bookingInterval;
     }
-
-    //console.log(new Date(to).getHours().toString().padStart(2, '0') + ':' + new Date(to).getMinutes().toString().padStart(2, '0'));
-
     checkBookings()
 
     return isValid ? {from: from, to: to} : false;
@@ -260,7 +257,6 @@ function changeSnapping() {
         snappingIndex += 1;
     }
     snapping.value = snappingOptions[snappingIndex];
-    console.log(snapping.value);
 }
 
 function changeZoom(by) {
