@@ -20,6 +20,7 @@ function users($args){
     }
 }
 
+
 function usersId($args) {
     switch((new Request) -> getMethod()) {
         case 'GET':
@@ -38,6 +39,7 @@ function usersId($args) {
             ResponseError::methodNotAllowed();
     }
 }
+
 
 function getUser($args) {
     $currentUId = (int) $args['user'] -> getId();
@@ -84,6 +86,7 @@ function getUser($args) {
     new Response($response);
 }
 
+
 function getAllUsers() {
     $db = new DB();
 
@@ -107,6 +110,7 @@ function getAllUsers() {
 
     new Response($response);
 }
+
 
 function newUser() {
     $db = new DB();
@@ -172,6 +176,7 @@ function newUser() {
     $response -> message = 'User added successfully';
     new Response($response, 201);
 }
+
 
 function updateUser($args){
     $db = new DB();
@@ -272,6 +277,7 @@ function updateUser($args){
     new Response($response);
 }
 
+
 function updatePassword($args) {
     $db = new DB();
     $request = new Request();
@@ -302,6 +308,7 @@ function updatePassword($args) {
     $response -> message = 'password changed successfully';
     new Response($response);
 }
+
 
 function deleteUser($args) {
     $currentUId = (int) $args['user'] -> getId();
