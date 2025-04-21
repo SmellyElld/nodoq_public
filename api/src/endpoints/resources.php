@@ -19,6 +19,10 @@ function resources($args){
 
 
 function resourcesId($args) {
+    if ((int) $args['params']['id'] != $args['params']['id']) {
+        ResponseError::badRequest('parameter id is not an integer');
+    }
+
     switch((new Request) -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::KIOSK, $args['user']);

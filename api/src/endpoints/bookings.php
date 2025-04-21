@@ -17,6 +17,10 @@ function bookings($args){
 }
 
 function bookingsId($args) {
+    if ((int) $args['params']['id'] != $args['params']['id']) {
+        ResponseError::badRequest('parameter id is not an integer');
+    }
+
     switch((new Request) -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::KIOSK, $args['user']);
@@ -276,6 +280,10 @@ function validateBooking($args, $data, $db, $pattern) {
 
     $validatedData = $validatedData['export'];
 
+    //Do not allow user to change or book
+    if (!Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
+        
+    }
 
     //Check userId
     if (Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false) && $validatedData['userId']) {
@@ -310,19 +318,13 @@ function validateBooking($args, $data, $db, $pattern) {
             FROM bookings
             WHERE booking_id = :id',
             function ($row) {
-                if(isset($row['resource_id'])) {
-                    return [
-                        'resourceId' => $row['resource_id'],
-                    ];
-                } else {
-                    return [
-                        'resourceId' => null,
-                    ];
-                }
+                return [
+                    'resourceId' => $row['resource_id'],
+                ];
             },
             ['id' => $validatedData['bookingId']]
         )['resourceId'];
-        if (!$validatedData['resourceId']) {
+        if (!is_int($validatedData['resourceId'])) {
             ResponseError::badRequest('booking could not be found');
         }
         $bookingIdSql = ' AND booking_id != :bookingId';
@@ -348,7 +350,7 @@ function validateBooking($args, $data, $db, $pattern) {
         ['id' => $validatedData['resourceId']]
     );
 
-    
+
     //check if booking time is valid
     if (!isset($validatedData['dateFrom'])) {
         $getDateSql = 'date_from';
