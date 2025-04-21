@@ -50,10 +50,9 @@ function getBookings($args) {
             FROM bookings';
     } elseif (Validate::authorization(Constant::KIOSK, $args['user'], false)) {
         $sqlSelect = 
-            'SELECT resource_id, date_from, date_to, 
+            'SELECT resource_id, date_from, date_to, booking_id,
                 CASE WHEN user_id = :userId THEN user_id ELSE NULL END AS user_id,
-                CASE WHEN user_id = :userId THEN price ELSE NULL END AS price,
-                CASE WHEN user_id = :userId THEN booking_id ELSE NULL END AS booking_id
+                CASE WHEN user_id = :userId THEN price ELSE NULL END AS price
             FROM bookings';
         $prepareParams['userId'] = $args['user'] -> getId();
     } else {
@@ -90,7 +89,7 @@ function getBookings($args) {
     }
     
     //Validate user id if provided
-    if ($validatedData['userId'] !== null && Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
+    if ($validatedData['userId'] !== null) {
         if ($validatedData['userId'] !== $args['user'] -> getId()) {
             $userIdExists = $db -> itemExists(
                 'SELECT user_id
@@ -146,6 +145,7 @@ function getBookings($args) {
     new Response($response);
 }
 
+
 function getBooking($args) {
     $db = new DB();
     $bookingId = $args['params']['id'];
@@ -195,6 +195,7 @@ function getBooking($args) {
     new Response($response);
 }
 
+
 function newBooking($args) {
     $request = new Request();
     $data = $request -> getPostData();
@@ -230,6 +231,7 @@ function newBooking($args) {
     new Response($response, 201);
 }
 
+
 function updateBooking($args) {
     $request = new Request();
     $data = $request -> getPutData();
@@ -263,6 +265,7 @@ function updateBooking($args) {
     $response -> message = 'Booking updated successfully';
     new Response($response);
 }
+
 
 function validateBooking($args, $data, $db, $pattern) {
     $validatedData = Validate::inputArray($pattern, $data);
@@ -468,6 +471,7 @@ function validateBooking($args, $data, $db, $pattern) {
     return $validatedData;
 }
 
+
 function deleteBooking($args) {
     $db = new DB();
 
@@ -481,7 +485,7 @@ function deleteBooking($args) {
     $validatedData = $validatedData['export'];
     
     if (!Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
-        $userSql = 'AND user_id = :userId';
+        $userSql = ' AND user_id = :userId';
         $userParams = ['userId' => $args['user'] -> getId()];
     } else {
         $userSql = '';
