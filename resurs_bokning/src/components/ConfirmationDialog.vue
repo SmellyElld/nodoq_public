@@ -89,7 +89,7 @@ const handleCancel = () => {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 50;
+  z-index: 3000;
   overflow-y: auto;
 }
 
@@ -110,6 +110,7 @@ const handleCancel = () => {
   justify-content: center;
   padding: 1rem;
   text-align: center;
+  z-index: 3000;
 }
 
 .modal-content {
@@ -222,6 +223,13 @@ const handleCancel = () => {
 
 .danger-button:hover {
   background-color: #dc2626;
+}
+
+.warning-button {
+  background-color: rgb(255, 166, 0);
+}
+.warning-button:hover {
+  background-color: rgb(231, 150, 0);
 }
 
 .success-button {
