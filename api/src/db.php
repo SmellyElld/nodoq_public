@@ -19,10 +19,11 @@ class DB {
         $return = [];
         $res = $stmt -> fetchAll();
         if (count($res) <= 1 && !in_array($this::ALWAYS_ARRAY, $options)) {
-            if (!isset($res[0])) {
-                $res[0] = [];
+            if (isset($res[0])) {
+                $return = $cb($res[0]);
+            } else {
+                $return = [];
             }
-            $return = $cb($res[0]);
         } else {
             foreach ($res as $col) {
                 $return[] = $cb($col);
