@@ -1,197 +1,134 @@
-<template>
-  <div :class="['kiosk-container', { 'ongoing-booking': hasOngoingBooking }]">
-    <!-- Resource Selection -->
-    <div v-if="!selectedResource" class="resource-selection">
-      <h2>Kiosk vy</h2>
-      <h3>Välj resurs</h3>
-      <div class="search-container">
-        <input 
-          v-model="searchQuery" 
-          type="text" 
-          placeholder="Sök resurs..." 
-          class="search-input" 
-        />
-      </div>
-      <div class="dropdown-container">
-        <select v-model="selectedResource" class="resource-dropdown">
-          <option :value="null" disabled>Välj en resurs</option>
-          <option 
-            v-for="resource in filteredResources" 
-            :key="resource.id" 
-            :value="resource"
-          >
-            {{ resource.name }}
-          </option>
-        </select>
-      </div>
-    </div>
-
-    <!-- Booking Schedule -->
-    <div v-else class="booking-section">
-      <h3>Bokningsläge för {{ selectedResource.name }}</h3>
-      <div class="booking-list">
-        <div class="full-day">
-          <template v-for="(block, index) in sortedDayBlocks" :key="index">
-            <div 
-              class="booking-card"
-              :class="{ 
-                'ongoing-booking': isOngoingBooking(block),
-                'next-booking': isNextBooking(block)
-              }"
-              :style="{
-                top: index === 0 ? '0px' : block.startMinutes + 'px',
-                height: block.durationMinutes + 'px',
-                borderColor: block.color, // Dynamisk ramfärg baserat på resursens färgkod
-                backgroundColor: isNextBooking(block) ? '#e8f5e9' : '#ffffff' // Bakgrundsfärg för nästa bokning
-              }"
-            >
-              <div class="time-bar" :style="{ backgroundColor: block.color }"></div>
-              <div class="time">
-                {{ formatBookingTime(block.dateFrom, block.dateTo) }}
-              </div>
-              <div class="booking-title">{{ block.title || 'Bokning' }}</div>
-              <div v-if="isOngoingBooking(block)" class="ongoing-label">PÅGÅENDE</div>
-              <div v-if="isNextBooking(block)" class="next-label">NÄSTA</div>
-            </div>
-          </template>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
+import { useFunctionsStore } from '@/stores/functionsStore';
+import DroppDown from '@/components/DroppDown.vue';
 
-const bookingsStore = useBookingsStore();
-const resourcesStore = useResourcesStore();
+const funcs = useFunctionsStore();
 
-const resources = ref([]);
+useResourcesStore().getResources();
+const { loadedResources } = storeToRefs(useResourcesStore());
 const selectedResource = ref(null);
-const bookings = ref([]);
-const searchQuery = ref('');
-
-onMounted(async () => {
-  try {
-    resources.value = await resourcesStore.getResources();
-    resources.value = resources.value.sort((a, b) => a.name.localeCompare(b.name));
-    bookings.value = await bookingsStore.getBookings();
-  } catch (error) {
-    console.error('Failed to fetch data:', error);
-  }
-});
-
-const filteredResources = computed(() => {
-  return resources.value.filter(resource =>
-    resource.name.toLowerCase().includes(searchQuery.value.toLowerCase())
-  );
-});
-
-const filteredBookings = computed(() => {
-  if (!selectedResource.value) return [];
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return bookings.value.filter(booking => {
-    const bookingDate = new Date(booking.dateFrom);
-    return booking.resourceId === selectedResource.value.id && bookingDate >= today;
-  });
-});
+const { loadedBookings } = storeToRefs(useBookingsStore());
+const bookingZoom = ref(0.03);
+const weekdays = ref([
+    'Söndag',
+    'Måndag',
+    'Tisdag',
+    'Onsdag',
+    'Torsdag',
+    'Fredag',
+    'Lördag',
+]);
 
 const dayBlocks = computed(() => {
-  const now = new Date();
-  const blocks = filteredBookings.value
-    .filter(booking => new Date(booking.dateTo) > now) // Filtrera bort avslutade bokningar
-    .map((booking) => {
-      const startMinutes = new Date(booking.dateFrom).getHours() * 60 + new Date(booking.dateFrom).getMinutes();
-      const endMinutes = new Date(booking.dateTo).getHours() * 60 + new Date(booking.dateTo).getMinutes();
-      const resource = resources.value.find(r => r.id === booking.resourceId);
-      return {
-        startMinutes,
-        durationMinutes: endMinutes - startMinutes,
-        color: resource?.color || '#ccc',
-        ...booking,
-      };
-    });
+    const now = new Date();
+    const blocks = [...loadedBookings.value]
+        .filter(booking => new Date(booking.dateTo).getTime() > now.getTime() && booking.resourceId == selectedResource.value?.id) // Filtrera bort avslutade bokningar
+        .map((booking) => {
+            const startTime = new Date(booking.dateFrom).getTime();
+            const endTime = new Date(booking.dateTo).getTime();
+            const resource = loadedResources.value.find(r => r.id === booking.resourceId);
+            return {
+                startTime,
+                durationMinutes: Math.round(endTime / 60000) - Math.round(startTime / 60000),
+                color: resource?.color || '#ccc',
+                ...booking,
+            };
+        });
 
-  console.log("Day blocks (filtered and mapped):", blocks); // Logga alla block
-  return blocks;
+        const sortedBlocks = blocks.sort((a, b) => {
+            const aStart = new Date(a.dateFrom).getTime();
+            const bStart = new Date(b.dateFrom).getTime();
+            return aStart - bStart;
+        });
+
+    return sortedBlocks;
 });
 
-// Sortera bokningar: pågående först, sedan nästa bokning, följt av resten i kronologisk ordning
-const sortedDayBlocks = computed(() => {
-  const now = new Date();
+watch(dayBlocks, () => {
+    let timeoutTime;
+    if (isOngoingBooking(dayBlocks.value[0])) {
+        timeoutTime = new Date(dayBlocks.value[0].dateTo).getTime() - new Date().getTime();
+    } else {
+        timeoutTime = new Date(dayBlocks.value[0].dateFrom).getTime() - new Date().getTime();
+    }
 
-  // Sortera alla bokningar efter starttid
-  const sortedBlocks = [...dayBlocks.value].sort((a, b) => {
-    const aStart = new Date(a.dateFrom);
-    const bStart = new Date(b.dateFrom);
-    return aStart - bStart;
-  });
-
-  console.log("Sorted day blocks (before next booking logic):", sortedBlocks); // Logga sorterade block
-
-  // Flytta nästa bokning till toppen
-  const nextBookingIndex = sortedBlocks.findIndex(block => {
-    const bookingStart = new Date(block.dateFrom);
-    return bookingStart > now;
-  });
-
-  if (nextBookingIndex > 0) {
-    const [nextBooking] = sortedBlocks.splice(nextBookingIndex, 1);
-    sortedBlocks.unshift(nextBooking);
-  }
-
-  // Sortera resterande bokningar efter nästa bokning
-  const ongoingAndNext = sortedBlocks.slice(0, 2); // Pågående och nästa bokning
-  const remainingBlocks = sortedBlocks.slice(2).sort((a, b) => {
-    const aStart = new Date(a.dateFrom);
-    const bStart = new Date(b.dateFrom);
-    return aStart - bStart;
-  });
-
-  const finalSortedBlocks = [...ongoingAndNext, ...remainingBlocks];
-
-  console.log("Sorted day blocks (final):", finalSortedBlocks); // Logga block efter slutlig sortering
-  return finalSortedBlocks;
+    setTimeout(() => {
+        getBookings();
+    }, timeoutTime)
 });
 
 // Kontrollera om en bokning är pågående
-const isOngoingBooking = (block) => {
-  const now = new Date();
-  const bookingStart = new Date(block.dateFrom);
-  const bookingEnd = new Date(block.dateTo);
-  return now >= bookingStart && now < bookingEnd;
+function isOngoingBooking(block) {
+    const now = new Date();
+    const bookingStart = new Date(block.dateFrom);
+    const bookingEnd = new Date(block.dateTo);
+    return now >= bookingStart && now < bookingEnd;
 };
 
 // Kontrollera om detta är nästa bokning (efter pågående)
-const isNextBooking = (block) => {
-  const now = new Date();
-  const bookingStart = new Date(block.dateFrom);
+function isNextBooking(block) {
+    const now = new Date();
+    const bookingStart = new Date(block.dateFrom);
 
-  console.log("Checking if block is next booking:", block);
+    // Kontrollera att bokningen börjar efter nuvarande tid
+    if (bookingStart <= now) {
+        return false;
+    }
 
-  // Kontrollera att bokningen börjar efter nuvarande tid
-  if (bookingStart <= now) {
-    console.log("Block is not next because it starts before or at the current time.");
-    return false;
-  }
+    // Hitta den bokning som börjar närmast nuvarande tid
+    const upcomingBookings = dayBlocks.value.filter(b => new Date(b.dateFrom) > now);
 
-  // Hitta den bokning som börjar närmast nuvarande tid
-  const upcomingBookings = dayBlocks.value.filter(b => new Date(b.dateFrom) > now);
-  console.log("Upcoming bookings:", upcomingBookings);
+    const nextBooking = upcomingBookings.sort((a, b) => new Date(a.dateFrom) - new Date(b.dateFrom))[0];
 
-  const nextBooking = upcomingBookings.sort((a, b) => new Date(a.dateFrom) - new Date(b.dateFrom))[0];
-  console.log("Next booking:", nextBooking);
+    const isNext = nextBooking && block.id === nextBooking.id;
 
-  const isNext = nextBooking && block.id === nextBooking.id;
-  console.log("Is block next booking:", isNext);
-
-  return isNext;
+    return isNext;
 };
 
-// Formatera tiden korrekt från `dateFrom` och `dateTo`
+let getBookingsTimoutId = -1;
+function getBookings() {
+    let dateTo = new Date();
+    let dateFrom = new Date();
+    dateFrom.setDate();
+    dateTo.setDate(dateTo.getDate() + 7);
+
+    useBookingsStore().getBookings('', funcs.getIso8601(new Date()), funcs.getIso8601(dateTo), selectedResource.value.id)
+        .then(() => prepareAutoScrollToTop());
+
+    if (getBookingsTimoutId) {
+        clearTimeout(getBookingsTimoutId);
+    }
+    getBookingsTimoutId = setTimeout(() => {
+        getBookings();
+    }, 5000);
+}
+
+function prepareAutoScrollToTop() { 
+    let autoScrollTimeout = -1;
+    const bookingList = document.getElementById('booking-list');
+
+    bookingList.addEventListener('scroll', () => {
+        if (autoScrollTimeout) {
+            clearTimeout(autoScrollTimeout);
+        }
+        autoScrollTimeout = setTimeout(() => {
+            autoScrollToTop();
+        }, 5000);
+    });
+
+    function autoScrollToTop() {
+        const bookingList = document.getElementById('booking-list');
+        if (bookingList.scrollTop != 0) {
+            bookingList.scrollTo({top: 0, behavior: 'smooth'});
+        }
+    }
+}
+
+//Formatera tiden korrekt från `dateFrom` och `dateTo`
 const formatBookingTime = (dateFrom, dateTo) => {
   const start = new Date(dateFrom);
   const end = new Date(dateTo);
@@ -206,81 +143,109 @@ const formatBookingTime = (dateFrom, dateTo) => {
   return `${formatTime(start)} - ${formatTime(end)}`;
 };
 
-const formatTime = (minutes) => {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
-};
+function getWeekday(dateFrom, dateTo) {
+    const from = new Date(dateFrom);
+    const to = new Date(dateTo);
+    const wFrom = from.getDay();
+    const wTo = to.getDay();
+    const dFrom = from.getDate();
+    const dTo = to.getDate();
 
-const formatDate = (isoString) => {
-  const date = new Date(isoString);
-  return date.toLocaleDateString('sv-SE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-};
+    if (dFrom == dTo) {
+        if (dFrom == new Date().getDate()) {
+            return 'Idag';
+        }
+        return weekdays.value[wFrom];
+    }
+    return weekdays.value[wFrom] + ' - ' + weekdays.value[wTo];
+}
 
 // Kontrollera om det finns en pågående bokning
 const hasOngoingBooking = computed(() => {
-  return sortedDayBlocks.value.some(isOngoingBooking);
-});
-
-// Logga dayBlocks för att se alla bokningar
-watch(dayBlocks, (newVal) => {
-  console.log("Updated dayBlocks:", newVal);
-});
-
-// Logga sortedDayBlocks för att se sorterade bokningar
-watch(sortedDayBlocks, (newVal) => {
-  console.log("Updated sortedDayBlocks:", newVal);
+  return dayBlocks.value.some(isOngoingBooking);
 });
 </script>
+
+<template>
+    <div class="kiosk-container">
+        <div class="status-container" v-if="selectedResource" :class="{ 'ongoing-booking': hasOngoingBooking }"></div>
+        <!-- Resource Selection -->
+        <div v-if="!selectedResource" class="resource-selection">
+            <h2>Kiosk vy</h2>
+            <div class="dropdown-container">
+                <div class="pickResource" v-if="!selectedResource?.bookingId">
+                    <DroppDown 
+                        :options="loadedResources.map(resource => ({...resource, selected: resource.id === selectedResource?.id, text: resource.name}))" 
+                        :search="true"
+                        placeholder="Välj en resurs..."
+                        @choice="(resource) => {selectedResource = resource; getBookings()}"
+                    />
+                </div>
+            </div>
+        </div>
+
+        <!-- Booking Schedule -->
+        <div v-else class="booking-section">
+            <h3>Bokningsläge för {{ selectedResource.name }}</h3>
+            <div class="booking-list" id="booking-list">
+                <TransitionGroup name="booking-animation">
+                    <div
+                        v-for="(block) in dayBlocks" :key="block.id"
+                        class="booking-card"
+                        :class="{ 
+                            'ongoing-booking': isOngoingBooking(block),
+                            'next-booking': isNextBooking(block)
+                        }"
+                        :style="{
+                            height: Math.round(block.durationMinutes * bookingZoom) + 'rem',
+                            outlineColor: block.color, // Dynamisk ramfärg baserat på resursens färgkod
+                        }"
+                    >
+                        <div class="weekday">
+                            {{ getWeekday(block.dateFrom, block.dateTo) }}
+                        </div>
+                        <div class="time">
+                            {{ formatBookingTime(block.dateFrom, block.dateTo) }}
+                        </div>
+                        <div 
+                            v-if="isOngoingBooking(block) || isNextBooking(block)" 
+                            class="label"
+                            :class="{ongoing: isOngoingBooking(block), next: isNextBooking(block)}"
+                        >
+                            {{ isOngoingBooking(block) ? 'PÅGÅENDE' : 'NÄSTA' }}
+                        </div>
+                    </div>
+                </TransitionGroup>
+            </div>
+        </div>
+    </div>
+</template>
 
 <style scoped>
 .kiosk-container {
   position: relative;
-  padding: 40px;
+  margin: auto;
+  padding: 1.5rem;
+  padding-top: 2rem;
   background: #ffffff;
   font-family: 'Inter', sans-serif;
   text-align: center;
   color: #333;
-  overflow-y: auto;
-  height: 100vh;
+  height: calc(100vh);
 }
 
-.kiosk-container::before {
-  content: '';
-  position: fixed; /* Fäst ramen till webbläsarens kanter */
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  border: 10px solid green; /* Rund ram */
-  border-radius: 15px; /* Rundade hörn */
-  pointer-events: none;
-  z-index: 2; /* Placera ovanpå den kantiga ramen */
-  background-color: transparent;
-  box-sizing: border-box;
+.status-container {
+  position: absolute;
+  left: 0.625rem;
+  bottom: 0.625rem;
+  width: calc(100% - 1.25rem);
+  height: calc(100% - 1.25rem);
+  outline: green solid 2.5rem;
+  border-radius: 2rem;
+  transition: outline-color 0.5s linear;
 }
-
-.kiosk-container::after {
-  content: '';
-  position: fixed; /* Fäst ramen till webbläsarens kanter */
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  border: 10px solid green; /* Kantig ram, standard grön */
-  border-radius: 0; /* Ingen rundning */
-  pointer-events: none;
-  z-index: 1; /* Placera under den runda ramen */
-  background-color: transparent;
-  box-sizing: border-box;
-}
-
-.kiosk-container.ongoing-booking::before {
-  border-color: red; /* Röd rund ram vid pågående bokning */
-}
-
-.kiosk-container.ongoing-booking::after {
-  border-color: red; /* Röd kantig ram vid pågående bokning */
+.status-container.ongoing-booking {
+    outline-color: red;
 }
 
 h2 {
@@ -293,7 +258,7 @@ h2 {
 h3 {
   font-size: 1.8rem;
   font-weight: 600;
-  margin-bottom: 30px;
+  margin-bottom: 1.5rem;
   color: #34495e;
 }
 
@@ -310,20 +275,27 @@ h3 {
 }
 
 .booking-section {
-  margin-top: 30px;
-  position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    position: relative;
 }
 
 .booking-list {
-  height: 1440px;
-  position: relative;
-  margin-bottom: 30px;
-  padding: 10px;
-  border-radius: 12px;
-  background-color: #f8f9fa;
+    margin: auto;
+    max-width: 1000px;
+    width: 100%;
+    flex: 1;
+    padding: 10px;
+    border-radius: 12px;
+    background-color: #f8f9fa;
+    overflow-y: scroll;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
-
-
+.booking-list::-webkit-scrollbar {
+  display: none;
+}
 
 .full-day {
   position: relative;
@@ -331,19 +303,33 @@ h3 {
 }
 
 .booking-card {
-  position: absolute;
-  width: calc(100% - 20px);
-  left: 10px;
-  background-color: #ffffff;
-  border-radius: 8px; /* Rundade hörn */
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  border: 2px solid; /* Dynamisk ramfärg */
-  padding: 5px;
+    display: flex;
+    overflow: hidden;
+    flex-direction: row;
+    justify-content: space-between;
+    position: relative;
+    width: calc(100% - 20px);
+    margin-bottom: 0.9rem;
+    left: 10px;
+    background-color: #ffffff;
+    border-radius: 8px; /* Rundade hörn */
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    outline: 2px solid; /* Dynamisk ramfärg */
+    padding: 5px;
+    min-height: 3rem;
+    max-height: 40rem;
+    transition: all 1s ease, opacity 0.2s ease;
+    box-sizing: border-box;
+    opacity: 1;
+}
+
+.booking-animation-enter-from, .booking-animation-leave-to {
+    height: 0;
+}
+.booking-animation-leave-active {
+    min-height: 0rem;
+    max-height: 0rem;
 }
 
 .booking-card.ongoing-booking {
@@ -361,10 +347,18 @@ h3 {
 }
 
 .time {
-  font-size: 0.9rem;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 2px;
+    margin-right: 6rem;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 2px;
+}
+.weekday {
+    margin-left: 2rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 2px;
 }
 
 .booking-title {
@@ -377,28 +371,22 @@ h3 {
   width: 100%;
 }
 
-.ongoing-label {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  background-color: #007bff;
-  color: white;
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 0.7rem;
-  font-weight: bold;
+.label {
+    position: absolute;
+    right: 0.5rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    font-weight: bold;
+    color: white;
+    transition: all 1s ease;
 }
 
-.next-label {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  background-color: #28a745;
-  color: white;
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 0.7rem;
-  font-weight: bold;
+.label.ongoing {
+    background-color: #007bff;
+}
+.label.next {
+    background-color: #28a745;
 }
 
 .search-container {
@@ -421,43 +409,5 @@ h3 {
   max-width: 500px;
   margin-left: auto;
   margin-right: auto;
-}
-
-.resource-dropdown {
-  width: 100%;
-  padding: 12px;
-  font-size: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 1em;
-}
-
-@media (max-width: 768px) {
-  .kiosk-container {
-    padding: 20px;
-  }
-
-  h2 {
-    font-size: 2rem;
-  }
-
-  h3 {
-    font-size: 1.5rem;
-  }
-
-  .back-button {
-    top: 20px;
-    left: 20px;
-  }
-
-  .booking-list {
-    height: 720px; /* Mindre höjd för mobila enheter */
-  }
-
-
 }
 </style>
