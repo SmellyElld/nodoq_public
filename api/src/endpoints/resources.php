@@ -17,6 +17,7 @@ function resources($args){
     }
 }
 
+
 function resourcesId($args) {
     switch((new Request) -> getMethod()) {
         case 'GET':
@@ -62,6 +63,7 @@ function getAllResources() {
     new Response($response);
 }
 
+
 function getResource($args) {
     $resourceId = $args['params']['id'];
     $db = new DB();
@@ -98,6 +100,7 @@ function getResource($args) {
 
     new Response($response);
 }
+
 
 function newResource() {
     $request = New Request();
@@ -182,6 +185,7 @@ function newResource() {
     $response -> message = 'Resource added successfully';
     new Response($response, 201);
 }
+
 
 function updateResource($args) {
     $request = New Request();
@@ -290,6 +294,7 @@ function updateResource($args) {
     $response -> message = 'Resource updated successfully';
     new Response($response, 200);
 }
+
 
 function deleteResource($args) {
     $resourceId = $args['params']['id'];
