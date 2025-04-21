@@ -60,6 +60,7 @@ function login(){
     };
 }
 
+
 function loginKiosk($args) {
     Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
 
@@ -97,10 +98,10 @@ function loginKiosk($args) {
     ];
     $response = new stdClass();
     $response -> accessToken = JWT::encode($payload, Settings::JWT_ACCESS_EXPERATION_TIME);
-    $response -> refreshTokenExp = time() + Settings::JWT_REFRESH_EXPERATION_TIME;
+    $response -> refreshTokenExp = time() + Settings::JWT_REFRESH_EXPERATION_TIME_KIOSK;
     $response -> message = 'Kiosk login successful';
     
-    $refreshToken = JWT::encode($payload, SETTINGS::JWT_REFRESH_EXPERATION_TIME);
+    $refreshToken = JWT::encode($payload, SETTINGS::JWT_REFRESH_EXPERATION_TIME_KIOSK);
 
     if ($db -> try(
         'UPDATE users
@@ -109,7 +110,7 @@ function loginKiosk($args) {
         ',
         ['refreshToken' => $refreshToken, 'userId' => $kioskUser['id']]
     )){
-        setcookie('refreshToken', $refreshToken, date('U') + Settings::JWT_REFRESH_EXPERATION_TIME, '/', '', true, true);
+        setcookie('refreshToken', $refreshToken, date('U') + Settings::JWT_REFRESH_EXPERATION_TIME_KIOSK, '/', '', true, true);
     };
     $db -> try(
         'UPDATE users
@@ -120,6 +121,7 @@ function loginKiosk($args) {
     
     new Response($response);
 }
+
 
 function logout($args) {
     Validate::requestMethod('POST', (new Request) -> getMethod());
@@ -136,6 +138,7 @@ function logout($args) {
     $response -> message = 'Logged out successfully';
     new Response($response);
 }
+
 
 function refreshToken() {
     include_once 'src/jwt.php';
