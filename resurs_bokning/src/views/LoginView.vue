@@ -19,9 +19,9 @@ function login() {
         .then((user) => {
             if (!user.temporaryPassword) {
                 if (user.role === 'administrator') {
-                    router.push('/AdminDashboard');
+                    router.push('/adminDashboard');
                 } else if (user.role === 'kiosk') {
-                    router.push('/KioskView');
+                    router.push('/kiosk');
                 } else {
                     router.push('/home');
                 }

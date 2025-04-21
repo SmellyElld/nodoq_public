@@ -208,7 +208,6 @@ export default new (class APIService {
         });
     }
 
-
     login(email, password) {
         return new Promise((resolve, reject) => {
             fetch(this.apiBase + "login", {
