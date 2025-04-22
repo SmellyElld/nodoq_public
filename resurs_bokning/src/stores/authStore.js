@@ -60,7 +60,7 @@ export const useAuthStore = defineStore('authStore', () => {
                 reject('logged in account does not have administrator privlages');
                 return;
             }
-            APIService.post('login/kiosk/', {email: email})
+            APIService.post('login/kiosk/', {email: email}, {credentials: 'include'})
                 .then((data) => {
                     localStorage.setItem('accessToken', data.accessToken);
                     let accessTokenPayload = JSON.parse(atob(data.accessToken.split('.')[1]));
