@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import BookingsComponent from "@/components/BookingComponent.vue";
 import { useBookingsStore } from "@/stores/bookingsStore";
@@ -18,7 +18,11 @@ useResourcesStore().getResources();
 const { loadedResources } = storeToRefs(useResourcesStore());
 const { loadedBookings } = storeToRefs(useBookingsStore());
 const selectedResource = ref({});
-const date = ref(funcs.getIso8601(new Date(route.query.date || new Date())));
+const date = computed(() => {
+    let date = new Date(route.query.date || new Date());
+    date.setHours(0,0,0);
+    return funcs.getIso8601(date);
+});
 const booked = ref([]);
 const bookingTimes = ref([]);
 const user = JSON.parse(localStorage.getItem('user'));
@@ -28,7 +32,7 @@ const loadedDays = ref(1);
 const loading = ref(false);
 
 watch(route, () => {
-    date.value = funcs.getIso8601(new Date(route.query.date || new Date()));
+    //date.value = funcs.getIso8601(new Date(route.query.date || new Date()));
     bookingId.value = route.query.id ?? -1;
 });
 
@@ -157,6 +161,7 @@ function handlePromptClick(isYes) {
                 })"
                 :bookingId="bookingId" 
                 :resource="selectedResource"
+                :allowNew="bookingId < 1"
                 @bookingTimes="(bookings) => {bookingTimes = bookings}"
                 @loadedDays="(d) => loadedDays = d"/>
         </div>
@@ -164,9 +169,16 @@ function handlePromptClick(isYes) {
             {{ selectedResource.description }}
         </div>
         <div class="bookingError" id="bookingError"></div>
-        <button @click="book" v-if="bookingId < 1" class="book-button">Boka</button>
-        <button @click="updateBooking(bookingId)" v-if="bookingId > 0" class="update-button">Updatera bokning</button>
-        <button @click="handleRemoveBookingClick" v-if="bookingId > 0" class="delete-button">Avboka</button>
+        <div class="buttons-container">
+            <button @click="router.replace({path: '/home', query: {date: route.query.date ?? ''}})" class="return-button">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-return-left" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M14.5 1.5a.5.5 0 0 1 .5.5v4.8a2.5 2.5 0 0 1-2.5 2.5H2.707l3.347 3.346a.5.5 0 0 1-.708.708l-4.2-4.2a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 8.3H12.5A1.5 1.5 0 0 0 14 6.8V2a.5.5 0 0 1 .5-.5"/>
+                </svg>
+            </button>
+            <button @click="book" v-if="bookingId < 1" class="book-button">Boka</button>
+            <button @click="updateBooking(bookingId)" v-if="bookingId > 0" class="update-button">Updatera bokning</button>
+            <button @click="handleRemoveBookingClick" v-if="bookingId > 0" class="delete-button">Avboka</button>
+        </div>
     </div>
 </template>
 
@@ -201,9 +213,9 @@ h2 {
     justify-content: center;
     align-items: center;
     position: absolute;
-    top: -2%;
+    top: -1%;
     left: -2%;
-    bottom: -2%;
+    bottom: -1%;
     right: -2%;
     backdrop-filter: blur(2px);
     z-index: 10;
@@ -244,14 +256,24 @@ h2 {
     color: var(--color-warning-dark);
     font-weight: 600;
 }
-.book-button, .update-button, .delete-button {
+
+.buttons-container {
+    display: flex;
+    flex-wrap: nowrap;
+    flex-direction: row;
+}
+.book-button, .update-button, .delete-button, .return-button {
     margin-top: 0.3rem;
     margin-bottom: 0.2rem;
     font-size: medium;
     height: 3rem;
 }
+.return-button {
+    aspect-ratio: 1/1;
+    margin-right: 0.3rem;
+}
 .book-button {
-    width: 100%;
+    width: calc(100% -  3.3rem);
 }
 .update-button {
     width: calc(70% - 0.3rem);

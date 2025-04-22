@@ -2,7 +2,7 @@
 import { useFunctionsStore } from '@/stores/functionsStore';
 import { onMounted, ref, toRef, watch } from 'vue';
 
-const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource', 'isLoading']);
+const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource', 'isLoading', 'allowNew']);
 const emits = defineEmits(['bookingTimes', 'loadedDays']);
 const funcs = useFunctionsStore();
 
@@ -230,15 +230,17 @@ function resizeBooking(e, index) {
 
 
 function placeBooking(e) {
-    const rect = document.getElementById('bookingComponentContainer').getBoundingClientRect();
-    const relativePlacement = (e.clientY -  rect.top) / rect.height;
-    const dateStartUnix = new Date(date.value).getTime();
-    const time = validateTime(Math.round(dateStartUnix + relativePlacement * 24 * 3600000), Math.round(dateStartUnix + relativePlacement * 24 * 3600000 + 3600000));
-    if (time) bookings.value.push({
-        dateFrom: funcs.getIso8601(new Date(time.from)), 
-        dateTo: funcs.getIso8601(new Date(time.to)), 
-        type: 'new',
-    });
+    if (props.allowNew) {
+        const rect = document.getElementById('bookingComponentContainer').getBoundingClientRect();
+        const relativePlacement = (e.clientY -  rect.top) / rect.height;
+        const dateStartUnix = new Date(date.value).getTime();
+        const time = validateTime(Math.round(dateStartUnix + relativePlacement * 24 * 3600000), Math.round(dateStartUnix + relativePlacement * 24 * 3600000 + 3600000));
+        if (time) bookings.value.push({
+            dateFrom: funcs.getIso8601(new Date(time.from)), 
+            dateTo: funcs.getIso8601(new Date(time.to)), 
+            type: 'new',
+        });
+    }
 }
 
 
