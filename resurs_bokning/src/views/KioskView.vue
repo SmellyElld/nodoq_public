@@ -50,15 +50,16 @@ const dayBlocks = computed(() => {
 
 watch(dayBlocks, () => {
     let timeoutTime;
-    if (isOngoingBooking(dayBlocks.value[0])) {
+    if(dayBlocks.value.length > 0) {
+        if (isOngoingBooking(dayBlocks.value[0])) {
         timeoutTime = new Date(dayBlocks.value[0].dateTo).getTime() - new Date().getTime();
-    } else {
-        timeoutTime = new Date(dayBlocks.value[0].dateFrom).getTime() - new Date().getTime();
+        } else {
+            timeoutTime = new Date(dayBlocks.value[0].dateFrom).getTime() - new Date().getTime();
+        }
+        setTimeout(() => {
+            getBookings();
+        }, timeoutTime)
     }
-
-    setTimeout(() => {
-        getBookings();
-    }, timeoutTime)
 });
 
 // Kontrollera om en bokning är pågående

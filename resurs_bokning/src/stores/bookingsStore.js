@@ -30,10 +30,10 @@ export const useBookingsStore = defineStore('bookings', () => {
         if (dateFrom && dateTo) {
             oldBookings = oldBookings.filter((booking) => {
                 const bFrom = new Date(booking.dateFrom).getTime();
-                const bTo = new Date(booking.dateFrom).getTime();
+                const bTo = new Date(booking.dateTo).getTime();
                 const from = new Date(dateFrom).getTime();
                 const to = new Date(dateTo).getTime();
-                return bTo < from && bFrom > to;
+                return bTo <= from || bFrom >= to;
             });
         }
 
