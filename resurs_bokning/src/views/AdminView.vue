@@ -29,7 +29,7 @@
           <NewUserComponent
             v-if="currentForm === 'user'"
             :selectedUser="selectedUser"
-            @save-user="saveUser"
+            @save-user="handleSaveUser"
             @delete-user="requestDeleteUser"
             @show-invoice="showInvoice"
           />
@@ -37,8 +37,6 @@
             v-if="currentForm === 'resource'"
             :newResource="newResource"
             :selectedResourceId="selectedResourceId"
-            :availableIntervals="availableIntervals"
-            :bookingTimeError="bookingTimeError"
             @update:newResource="updateNewResource"
             @save-resource="saveResource"
             @show-confirmation-dialog="showConfirmationDialog = $event"
@@ -79,7 +77,7 @@
       @cancel="showUserDeleteConfirmation = false"
     />
     
-    <!-- Confirmation Dialog for Resources (unchanged) -->
+    <!-- Confirmation Dialog for Resources -->
     <ConfirmationDialog 
       v-if="showConfirmationDialog" 
       :isOpen="showConfirmationDialog"
@@ -99,7 +97,6 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
 import { useUserStore } from '@/stores/userStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 import ConfirmationDialog from '@/components/ConfirmationDialog.vue';
@@ -108,13 +105,11 @@ import NewUserComponent from '@/components/NewUserComponent.vue';
 import InvoiceComponent from '@/components/InvoiceComponent.vue';
 import WaveBackground from '@/components/WaveBackground.vue';
 
-const router = useRouter();
 const userStore = useUserStore();
 const resourcesStore = useResourcesStore();
 
-const users = ref([]); // Säkerställ att detta är en tom array som standard
+const users = ref([]);
 const resources = ref([]);
-
 const newResource = ref({
   name: '',
   price: 0,
@@ -126,63 +121,50 @@ const selectedResourceId = ref(null);
 const selectedUser = ref(null);
 const searchUserQuery = ref('');
 const searchResourceQuery = ref('');
-
 const sortAscendingUsers = ref(true);
 const sortAscendingResources = ref(true);
-
-const bookingTimeError = ref('');
-const availableIntervals = ref([]);
 const showConfirmationDialog = ref(false);
-const currentForm = ref('resource'); 
-
+const currentForm = ref('resource');
 const showUserDeleteConfirmation = ref(false);
 const userToDelete = ref(null);
-
 const showInvoiceModal = ref(false);
 const selectedUserId = ref(null);
 
-// Hämta användare och resurser vid montering
 onMounted(async () => {
   try {
     users.value = await userStore.getUsers();
     resources.value = await resourcesStore.getResources();
   } catch (error) {
     console.error('Error fetching data:', error);
-    users.value = []; // Fallback till tom array om API-anropet misslyckas
   }
 });
 
-// Visa användarformulär
 const showUserFormView = () => {
-  selectedUser.value = null; // Återställ användarformäret
-  currentForm.value = 'user'; // Visa användarformuläret
+  selectedUser.value = null;
+  currentForm.value = 'user';
 };
 
-// Visa resursformulär
 const showResourceFormView = () => {
-  selectedResourceId.value = null; // Återställ resursformuläret
+  selectedResourceId.value = null;
   newResource.value = {
     name: '',
-    price: '',
+    price: 0,
     description: '',
     color: '#ffaa00'
   };
-  currentForm.value = 'resource'; // Visa resursformuläret
+  currentForm.value = 'resource';
 };
 
-// Funktion för att toggla sorteringsriktningen för användare
 const toggleSortOrderUsers = () => {
   sortAscendingUsers.value = !sortAscendingUsers.value;
 };
 
-// Funktion för att toggla sorteringsriktningen för resurser
 const toggleSortOrderResources = () => {
   sortAscendingResources.value = !sortAscendingResources.value;
 };
 
-// Filtrering och sortering av användare
 const filteredUsers = computed(() => {
-  if (!users.value || users.value.length === 0) return []; // Kontrollera att users.value inte är tomt
+  if (!users.value.length) return [];
   const filtered = users.value.filter(user =>
     `${user.firstname} ${user.lastname}`.toLowerCase().includes(searchUserQuery.value.toLowerCase()) ||
     user.email.toLowerCase().includes(searchUserQuery.value.toLowerCase())
@@ -190,111 +172,71 @@ const filteredUsers = computed(() => {
   return filtered.sort((a, b) => {
     const nameA = `${a.firstname || ''} ${a.lastname || ''}`.trim() || a.email;
     const nameB = `${b.firstname || ''} ${b.lastname || ''}`.trim() || b.email;
-    if (sortAscendingUsers.value) {
-      return nameA.localeCompare(nameB);
-    } else {
-      return nameB.localeCompare(nameA);
-    }
+    return sortAscendingUsers.value ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
   });
 });
 
-// Filtrering och sortering av resurser
 const filteredResources = computed(() => {
-  if (!resources.value || resources.value.length === 0) return []; // Kontrollera att resources.value inte är tomt
+  if (!resources.value.length) return [];
   const filtered = resources.value.filter(resource =>
     resource.name?.toLowerCase().includes(searchResourceQuery.value.toLowerCase())
   );
   return filtered.sort((a, b) => {
-    if (sortAscendingResources.value) {
-      return a.name.localeCompare(b.name);
-    } else {
-      return b.name.localeCompare(a.name);
-    }
+    return sortAscendingResources.value ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
   });
 });
 
-// Skapa ny användare
-const createNewUser = () => {
-  selectedUser.value = null; // Återställ formuläret
-  showUserForm.value = true; // Visa formuläret
-};
-
-// Redigera användare
 const editUser = (user) => {
-  selectedUser.value = { ...user }; // Ladda användarens data
-  currentForm.value = 'user'; // Visa användarformuläret
+  selectedUser.value = { ...user };
+  currentForm.value = 'user';
 };
 
-// Spara användare
-const saveUser = async (user) => {
+const handleSaveUser = async (userData) => {
   try {
-    if (user.id) {
-      // Uppdatera användare
-      await userStore.updateUser(user, user.id);
+    if (selectedUser.value) {
+      await userStore.updateUser(userData, selectedUser.value.id);
     } else {
-      // Skapa ny användare
-      await userStore.newUser(user);
+      await userStore.newUser(userData);
     }
-    users.value = await userStore.getUsers(); // Uppdatera användarlistan
-    currentForm.value = null; // Dölj formuläret
+    users.value = await userStore.getUsers();
+    selectedUser.value = null;
+    currentForm.value = 'user';
   } catch (error) {
     console.error('Error saving user:', error);
   }
 };
 
-// Ta bort användare
-const deleteUser = async (userId) => {
-  try {
-    await userStore.deleteUser(userId);
-    users.value = await userStore.getUsers(); // Uppdatera användarlistan
-    currentForm.value = null; // Dölj formuläret
-  } catch (error) {
-    console.error('Error deleting user:', error);
-  }
-};
-
-// Navigera till ManageUser sidan för en specifik användare
-const goToManageUser = (userId) => {
-  router.push({ name: 'ManageUser', params: { userId } });
-};
-
-// Redigera resurs
 const editResource = async (resource) => {
   try {
     selectedResourceId.value = resource.id;
-    const fetchedResource = await resourcesStore.getResources(resource.id); // Hämta uppdaterad data från API
-    newResource.value = { ...fetchedResource }; // Uppdatera `newResource` med den hämtade datan
-    currentForm.value = 'resource'; // Visa resursformuläret
+    const fetchedResource = await resourcesStore.getResources(resource.id);
+    newResource.value = { ...fetchedResource };
+    currentForm.value = 'resource';
   } catch (error) {
     console.error('Error fetching resource:', error);
   }
 };
 
-// Spara resurs
 const saveResource = async (updatedResource) => {
-  console.log("Försöker spara resurs:", updatedResource); // Logga data som skickas
   try {
     if (selectedResourceId.value !== null) {
-      console.log("Uppdaterar resurs med ID:", selectedResourceId.value);
       await resourcesStore.updateResource(selectedResourceId.value, updatedResource);
     } else {
-      console.log("Skapar ny resurs...");
       await resourcesStore.newResource(updatedResource);
     }
-    console.log("Resurs sparad framgångsrikt.");
+    resources.value = await resourcesStore.getResources();
     selectedResourceId.value = null;
     resetForm();
   } catch (error) {
-    console.error("Fel vid sparande av resurs:", error.message || error);
+    console.error('Error saving resource:', error);
   }
 };
 
-// Ta bort resurs
 const deleteResource = async () => {
   try {
     if (selectedResourceId.value !== null) {
       await resourcesStore.deleteResource(selectedResourceId.value);
-      resources.value = await resourcesStore.getResources(); // Uppdatera resurslistan
+      resources.value = await resourcesStore.getResources();
       selectedResourceId.value = null;
       resetForm();
       showConfirmationDialog.value = false;
@@ -304,90 +246,45 @@ const deleteResource = async () => {
   }
 };
 
-
-// Återställ formulär
 const resetForm = () => {
   newResource.value = {
     name: '',
     price: 0,
     description: '',
-    bookingTimeMin: '00:00:00',
-    bookingTimeMax: '00:00:00',
-    bookingInterval: '00:00:00',
-    color: '#ffaa00',
+    color: '#ffaa00'
   };
 };
 
-// Validera bokningstid
-const isValidBookingTime = (time) => {
-  const regex = /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/;
-  return regex.test(time);
-};
-
-// Uppdatera bokningstid och tillgängliga intervaller
-const updateBookingTime = () => {
-  if (!isValidBookingTime(newResource.value.bookingTime)) {
-    bookingTimeError.value = 'Ange en giltig tid i formatet HH:MM:SS.';
-    availableIntervals.value = []; // Rensa tillgängliga intervaller om tiden är ogiltig
-    return;
-  } else {
-    bookingTimeError.value = ''; // Rensa felmeddelande
-  }
-}
-// Prevent invalid input
-const preventInvalidInput = (event) => {
-  // Tillåt endast siffror och kolon
-  const allowedKeys = ['Backspace', 'ArrowLeft', 'ArrowRight', 'Tab'];
-  if (!allowedKeys.includes(event.key) && !/^[0-9:]$/.test(event.key)) {
-    event.preventDefault(); // Förhindra inmatning av ogiltiga tecken
-  }
-};
-
-// Konvertera HH:MM:SS till minuter
-const convertToMinutes = (time) => {
-  const parts = time.split(':');
-  return (parseInt(parts[0]) * 60) + parseInt(parts[1]);
-};
-
-
-
-// Uppdatera newResource från barnkomponenten
 const updateNewResource = (updatedResource) => {
   newResource.value = updatedResource;
 };
 
-function requestDeleteUser(userId) {
+const requestDeleteUser = (userId) => {
   userToDelete.value = userId;
   showUserDeleteConfirmation.value = true;
-}
+};
 
-async function confirmDeleteUser() {
+const confirmDeleteUser = async () => {
   try {
     await userStore.deleteUser(userToDelete.value);
     users.value = await userStore.getUsers();
+    selectedUser.value = null;
+    currentForm.value = 'user';
   } catch (error) {
     console.error('Error deleting user:', error);
   } finally {
     showUserDeleteConfirmation.value = false;
   }
-}
-
-// Function to open the invoice modal
-const openInvoiceModal = (userId) => {
-  selectedUserId.value = userId;
-  showInvoiceModal.value = true;
 };
 
-// Function to close the invoice modal
-const closeInvoiceModal = () => {
-  showInvoiceModal.value = false;
-  selectedUserId.value = null;
-};
-
-// Function to show invoice
 const showInvoice = (userId) => {
   selectedUserId.value = userId;
   showInvoiceModal.value = true;
+};
+
+const closeInvoiceModal = () => {
+  showInvoiceModal.value = false;
+  selectedUserId.value = null;
 };
 </script>
 
@@ -448,7 +345,7 @@ const showInvoice = (userId) => {
 }
 
 .panel-title {
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: bold;
   color: #34495e;
   margin-bottom: 20px;
@@ -458,12 +355,13 @@ const showInvoice = (userId) => {
 .action-button {
   background-color: #3498db;
   color: white;
-  padding: 15px 20px;
+  padding: clamp(10px, 2vw, 15px) clamp(15px, 3vw, 20px);
   border: none;
   border-radius: 8px;
-  font-size: 1.2rem;
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   cursor: pointer;
   margin-bottom: 15px;
+  width: 100%;
   transition: background-color 0.3s ease;
 }
 
@@ -474,12 +372,13 @@ const showInvoice = (userId) => {
 .sort-button {
   background-color: #95a5a6;
   color: white;
-  padding: 12px 16px;
+  padding: clamp(8px, 1.5vw, 12px) clamp(12px, 2vw, 16px);
   border: none;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: clamp(0.8rem, 1.2vw, 1rem);
   cursor: pointer;
   margin-bottom: 15px;
+  width: 100%;
   transition: background-color 0.3s ease;
 }
 
@@ -488,10 +387,11 @@ const showInvoice = (userId) => {
 }
 
 .search-input {
-  padding: 12px;
+  padding: clamp(8px, 1.5vw, 12px);
   border: 1px solid #ccc;
   border-radius: 8px;
-  font-size: 1.2rem;
+  
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   margin-bottom: 15px;
   width: 100%;
   box-sizing: border-box;
@@ -506,13 +406,17 @@ const showInvoice = (userId) => {
 .item-button {
   background-color: #ecf0f1;
   color: #2c3e50;
-  padding: 15px;
+  padding: clamp(10px, 2vw, 15px);
   border: 1px solid #bdc3c7;
   border-radius: 8px;
   text-align: left;
-  font-size: 1.2rem;
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   cursor: pointer;
   transition: background-color 0.3s ease;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .item-button:hover {
@@ -568,5 +472,53 @@ const showInvoice = (userId) => {
 
 .close-button:hover {
   background: #e60000;
+}
+
+@media (max-width: 1400px) {
+  .side-panel {
+    min-width: 280px;
+    max-width: 350px;
+  }
+
+  .panel-title {
+    font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+  }
+
+  .item-button {
+    padding: clamp(8px, 1.5vw, 12px);
+  }
+}
+
+@media (max-width: 1200px) {
+  .side-panel {
+    min-width: 250px;
+    max-width: 300px;
+  }
+}
+
+@media (max-width: 768px) {
+  .side-panel {
+    min-width: 200px;
+    max-width: 100%;
+  }
+
+  .panel-title {
+    font-size: clamp(1.2rem, 2vw, 1.5rem);
+  }
+
+  .action-button, .sort-button {
+    padding: 8px 12px;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+  }
+
+  .search-input {
+    padding: 8px;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+  }
+
+  .item-button {
+    padding: 8px;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+  }
 }
 </style>

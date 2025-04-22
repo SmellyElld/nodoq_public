@@ -1,55 +1,104 @@
 <script setup>
-// Importera nödvändiga moduler och funktioner
 import { ref, computed, onMounted } from 'vue';
 import APIService from '@/services/APIService';
 
-// Props to determine if the component is in admin mode
+const WEEKDAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
+
 const props = defineProps({
-  isAdmin: {
-    type: Boolean,
-    default: false
-  }
+  isAdmin: { type: Boolean, default: false }
 });
 
-// Variabler för att lagra bokningar, resurser och användarval
-const bookings = ref([]); // Alla bokningar
-const resources = ref([]); // Alla resurser
-const selectedResource = ref('all'); // Vald resurs (standard: alla)
-const selectedDate = ref(new Date()); // Valt datum (standard: idag)
+const bookings = ref([]);         // Alla bokningar
+const resources = ref([]);        // Alla resurser
+const selectedResource = ref('all'); // Vald resurs
+const selectedDate = ref(new Date()); // Valt datum
+const selectedBooking = ref(null);    // Vald bokning för detaljer
 
-// Funktion för att hämta bokningar och resurser från API
-const fetchBookingsAndResources = async () => {
-  try {
-    bookings.value = await APIService.get('bookings'); // Hämta bokningar
-    resources.value = await APIService.get('resources'); // Hämta resurser
-
-    // Assign a random resource if the user is not an admin
-    if (!props.isAdmin && resources.value.length > 0) {
-      const randomIndex = Math.floor(Math.random() * resources.value.length);
-      selectedResource.value = resources.value[randomIndex].id;
-    }
-  } catch (err) {
-    console.error('Failed to fetch data:', err); // Logga fel vid misslyckande
-  }
-};
-
-// Körs när komponenten monteras
 onMounted(fetchBookingsAndResources);
 
-// Ordning för veckodagar
-const orderedDays = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 
-// Funktion för att navigera till föregående vecka
-const goToPreviousWeek = () => {
-  selectedDate.value = new Date(selectedDate.value.setDate(selectedDate.value.getDate() - 7));
+ // Hämtar bokningar och resurser från API
+ 
+async function fetchBookingsAndResources() {
+  try {
+    const [bookingsData, resourcesData] = await Promise.all([
+      APIService.get('bookings'),
+      APIService.get('resources')
+    ]);
+    bookings.value = bookingsData;
+    resources.value = resourcesData;
+
+    // Tilldela en slumpmässig resurs om användaren inte är admin
+    if (!props.isAdmin && resources.value.length > 0) {
+      selectedResource.value = resources.value[Math.floor(Math.random() * resources.value.length)].id;
+    }
+  } catch (error) {
+    console.error('Fel vid hämtning av data:', error);
+  }
+}
+
+
+ // Formaterar tid enligt 24-timmarsformat
+ 
+const formatTime = (date) => {
+  return date.toLocaleTimeString('sv-SE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
 };
 
-// Funktion för att navigera till nästa vecka
-const goToNextWeek = () => {
-  selectedDate.value = new Date(selectedDate.value.setDate(selectedDate.value.getDate() + 7));
+ // Formaterar bokningstid med stöd för flerdagsbokningar
+
+const formatBookingTime = (dateFrom, dateTo) => {
+  const start = new Date(dateFrom);
+  const end = new Date(dateTo);
+  
+  if (start.toDateString() !== end.toDateString()) {
+    const startStr = start.toLocaleDateString('sv-SE') + ' ' + formatTime(start);
+    const endStr = end.toLocaleDateString('sv-SE') + ' ' + formatTime(end);
+    return `${startStr} - ${endStr}`;
+  }
+  return `${formatTime(start)} - ${formatTime(end)}`;
 };
 
-// Transformerar bokningar för att inkludera extra information
+/**
+ * Hämtar den fullständiga bokningstiden för en bokning
+ * @param {Object} booking - Den aktuella bokningsdelen
+ * @returns {string} Formaterad tidsperiod för hela bokningen
+ */
+const getFullBookingTime = (booking) => {
+  // Hitta originalbokningen från bookings array
+  const originalBooking = bookings.value.find(b => b.id === booking.id);
+  if (!originalBooking) return booking.time;
+
+  // Formatera hela bokningsperioden
+  return formatBookingTime(originalBooking.dateFrom, originalBooking.dateTo);
+};
+
+/**
+ * Hämtar bokningens fullständiga datum
+ * @param {Object} booking - Den aktuella bokningsdelen
+ * @returns {string} Formaterat datumintervall
+ */
+const getFullBookingDates = (booking) => {
+  const originalBooking = bookings.value.find(b => b.id === booking.id);
+  if (!originalBooking) return booking.date;
+
+  const startDate = new Date(originalBooking.dateFrom);
+  const endDate = new Date(originalBooking.dateTo);
+  
+  if (startDate.toDateString() === endDate.toDateString()) {
+    return startDate.toLocaleDateString('sv-SE');
+  }
+  
+  return `${startDate.toLocaleDateString('sv-SE')} - ${endDate.toLocaleDateString('sv-SE')}`;
+};
+
+// ---- COMPUTED PROPERTIES ----
+/**
+ * Bearbetar och transformerar bokningar för visning
+ */
 const transformedBookings = computed(() => {
   return bookings.value.flatMap(booking => {
     if (!booking.dateFrom || !booking.dateTo) return []; // Ignorera bokningar utan datum
@@ -60,13 +109,6 @@ const transformedBookings = computed(() => {
     if (isNaN(dateFrom.getTime()) || isNaN(dateTo.getTime())) return []; // Ignorera ogiltiga datum
 
     const resource = resources.value.find(r => r.id === booking.resourceId); // Hitta resurs för bokningen
-    const formatTime = (date) => {
-      return date.toLocaleTimeString('sv-SE', { 
-        hour: '2-digit', 
-        minute: '2-digit',
-        hour12: false
-      });
-    };
 
     const bookingsForDays = [];
     let currentDate = new Date(dateFrom);
@@ -82,9 +124,9 @@ const transformedBookings = computed(() => {
         resource: resource?.name || `Res ${booking.resourceId}`,
         color: resource?.color || '#ccc',
         date: currentDate.toISOString().split('T')[0],
-        time: formatTime(currentDate),
+        time: formatBookingTime(currentDate, nextDay < dateTo ? nextDay : dateTo),
         endTime: formatTime(nextDay < dateTo ? nextDay : dateTo),
-        day: orderedDays[(currentDate.getDay() + 6) % 7],
+        day: WEEKDAYS[(currentDate.getDay() + 6) % 7],
         resourceId: booking.resourceId,
         startMinutes: currentDate.getHours() * 60 + currentDate.getMinutes(),
         durationMinutes: Math.max(1, Math.floor(((nextDay < dateTo ? nextDay : dateTo) - currentDate) / 60000)),
@@ -99,7 +141,7 @@ const transformedBookings = computed(() => {
   });
 });
 
-// Filtrerar bokningar för den valda veckan
+// Filtrerar bokningar för vald vecka
 const weekBookings = computed(() => {
   const dayIndex = (selectedDate.value.getDay() + 6) % 7;
   const startOfWeek = new Date(selectedDate.value);
@@ -121,52 +163,87 @@ const weekBookings = computed(() => {
   }
 });
 
-// Beräknar topposition för en bokning i kalendern
-const calculateTopPosition = (booking) => {
-  return booking.startMinutes + 'px';
+//Navigerar till föregående vecka
+ 
+const goToPreviousWeek = () => {
+  selectedDate.value = new Date(selectedDate.value.setDate(selectedDate.value.getDate() - 7));
 };
 
-// Beräknar höjden för en bokning i kalendern
-const calculateHeight = (booking) => {
-  return booking.durationMinutes + 'px';
+
+//Navigerar till nästa vecka
+
+const goToNextWeek = () => {
+  selectedDate.value = new Date(selectedDate.value.setDate(selectedDate.value.getDate() + 7));
 };
 
-// Hanterar val av bokning
-const selectedBooking = ref(null);
-const selectBooking = booking => { selectedBooking.value = booking; };
-const closePopup = () => { selectedBooking.value = null; };
 
-// Hämtar bokningar för en specifik resurs och dag
-const getBookingsForResourceAndDay = (resourceId, day) => {
-  return weekBookings.value.filter(booking => booking.resourceId === resourceId && booking.day === day);
-};
+ //Beräknar position från toppen för en bokning
+ 
+const calculateTopPosition = (booking) => booking.startMinutes + 'px';
 
-// Kontrollerar om en bokning pågår just nu
+  //Beräknar höjd för en bokning
+
+const calculateHeight = (booking) => booking.durationMinutes + 'px';
+
+
+ // Kontrollerar om en bokning pågår just nu
+ 
 const isOngoingBooking = (booking) => {
   const now = new Date();
-  const bookingStart = new Date(booking.utcDateFrom);
-  const bookingEnd = new Date(booking.utcDateTo);
-  return now >= bookingStart && now <= bookingEnd;
+  const start = new Date(booking.utcDateFrom);
+  const end = new Date(booking.utcDateTo);
+  return now >= start && now <= end;
+};
+
+ // Hämtar bokningar för specifik resurs och dag
+ 
+const getBookingsForResourceAndDay = (resourceId, day) => {
+  return weekBookings.value.filter(booking => 
+    booking.resourceId === resourceId && booking.day === day
+  );
+};
+
+
+ // Hanterar val av bokning
+
+const selectBooking = (booking) => {
+  selectedBooking.value = booking;
+};
+
+
+ // Stänger detaljvyn för bokning
+ 
+const closePopup = () => {
+  selectedBooking.value = null;
+};
+
+
+ // Beräknar veckonumret för ett givet datum
+ 
+const getWeekNumber = (date) => {
+  const tempDate = new Date(date.getTime());
+  tempDate.setHours(0, 0, 0, 0);
+  tempDate.setDate(tempDate.getDate() + 3 - ((tempDate.getDay() + 6) % 7));
+  const week1 = new Date(tempDate.getFullYear(), 0, 4);
+  return 1 + Math.round(((tempDate - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
 };
 </script>
 
 <template>
-  <!-- Bokningsöversikt -->
   <div :class="['admin-booking-overview', { 'admin-small': isAdmin }]">
-    <!-- Rubrik -->
     <div class="header">
     </div>
     <!-- Navigering för veckor -->
     <div class="week-navigation">
       <button @click="goToPreviousWeek">&lt;</button>
-      <span>{{ selectedDate.toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' }) }}</span>
+      <span>Vecka {{ getWeekNumber(selectedDate) }}</span>
       <button @click="goToNextWeek">&gt;</button>
     </div>
     
     <!-- Dropdown för resurser -->
     <div class="dropdown-container">
       <select v-model="selectedResource" class="resource-dropdown">
-        <!-- Show "Alla bokningar" only if the user is an admin -->
+        <!-- ska bara kunna se alla bokningar om man är admin -->
         <option v-if="isAdmin" value="all">Alla bokningar</option>
         <option v-for="resource in resources" :key="resource.id" :value="resource.id">
           {{ resource.name }}
@@ -190,12 +267,12 @@ const isOngoingBooking = (booking) => {
         <!-- Dagar och bokningar -->
         <div class="days-container">
           <div class="days-header">
-            <div v-for="(day, index) in orderedDays" :key="index" class="day-header">
+            <div v-for="(day, index) in WEEKDAYS" :key="index" class="day-header">
               {{ day }}
             </div>
           </div>
           <div class="days">
-            <div v-for="(day, index) in orderedDays" :key="index" class="day-column">
+            <div v-for="(day, index) in WEEKDAYS" :key="index" class="day-column">
               <div class="resource-columns">
                 <template v-for="resource in resources" :key="resource.id">
                   <div 
@@ -226,54 +303,53 @@ const isOngoingBooking = (booking) => {
       </div>
     </div>
 
-    <!-- Popup för bokningsdetaljer -->
-    <div v-if="selectedBooking" class="popup-overlay" @click.self="closePopup">
-      <div class="popup">
-        <button class="close-button" @click="closePopup">Stäng</button>
-        <h3>Detaljer om bokning</h3>
-        <p><strong>Resurs:</strong> {{ selectedBooking.resource }}</p>
-        <p><strong>Tid:</strong> {{ selectedBooking.time }} - {{ selectedBooking.endTime }}</p>
-        <p><strong>Datum:</strong> {{ selectedBooking.date }}</p>
-        <p><strong>Bokad av:</strong> User {{ selectedBooking.userId }}</p>
-      </div>
+    <!-- Uppdaterad Popup med mindre storlek -->
+    <div v-if="selectedBooking" class="booking-popup-overlay" @click.self="closePopup">
+  <div class="booking-popup">
+    <button class="booking-close-button" @click="closePopup" title="Stäng">×</button>
+    <h3>Detaljer om bokning</h3>
+    <p><strong>Resurs:</strong> {{ selectedBooking.resource }}</p>
+    <p><strong>Tid:</strong> {{ getFullBookingTime(selectedBooking) }}</p>
+    <p><strong>Datum:</strong> {{ getFullBookingDates(selectedBooking) }}</p>
+    <p><strong>Bokad av:</strong> User {{ selectedBooking.userId }}</p>
+  </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Ensure the page fully fills the viewport */
 html, body {
   height: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden; /* Disable page scrolling */
+  overflow: hidden;
 }
 
 .admin-booking-overview {
   display: flex;
   flex-direction: column;
-  height: 100%; /* Take full height of the viewport */
-  width: 100%; /* Take full width of the viewport */
-  margin: 0; /* Remove any margin */
-  padding: 0; /* Remove padding */
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   background: #ffffff;
   font-family: Arial, sans-serif;
-  box-sizing: border-box; /* Include padding and borders in dimensions */
+  box-sizing: border-box;
 }
 
 .admin-booking-overview.admin-small {
   height: 90vh;
-  width: 50vh; /* Smaller width for admin view */
-  margin: auto; /* Center the component */
+  width: 50vh;
+  margin: auto;
   border: 1px solid #ddd;
   border-radius: 8px;
-  overflow: hidden; /* Prevent content overflow */
+  overflow: hidden;
 }
 
 .admin-booking-overview.admin-full {
-  height: 100vh; /* Ensure full height for admin view */
-  width: 100%; /* Full width */
-  overflow: hidden; /* Prevent content overflow */
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
 }
 
 .header {
@@ -324,11 +400,10 @@ html, body {
   width: 50%;
 }
 
-/* Allow scrolling only within the calendar container */
 .calendar-container {
-  flex: 1; /* Take up remaining space */
+  flex: 1;
   overflow-x: auto;
-  overflow-y: auto; /* Enable vertical scrolling */
+  overflow-y: auto;
   border: 1px solid #ddd;
   background-color: #ffffff;
 }
@@ -342,7 +417,7 @@ html, body {
   display: flex;
   flex-direction: column;
   width: 45px;
-  overflow-y: auto; /* Allow scrolling for the time column */
+  overflow-y: auto;
 }
 
 .time-header {
@@ -372,7 +447,7 @@ html, body {
   flex-direction: column;
   flex: 1;
   min-width: 315px;
-  overflow-y: auto; /* Allow scrolling for the days */
+  overflow-y: auto;
 }
 
 .days-header {
@@ -397,7 +472,7 @@ html, body {
 
 .days {
   display: flex;
-  overflow-x: auto; /* Allow horizontal scrolling for the days */
+  overflow-x: auto;
 }
 
 .day-column {
@@ -406,13 +481,13 @@ html, body {
   width: 45px;
   position: relative;
   border-right: 1px solid #ddd;
-  overflow-y: auto; /* Allow scrolling for each day */
+  overflow-y: auto;
 }
 
 .resource-columns {
   display: flex;
-  height: 1440px; /* Height to represent 24 hours */
-  overflow-y: auto; /* Allow scrolling for resources */
+  height: 1440px;
+  overflow-y: auto;
 }
 
 .resource-column {
@@ -449,10 +524,11 @@ html, body {
 }
 
 .booking-line.ongoing-booking {
-  border: 2px solid #0056b3; /* Blue border for ongoing bookings */
+  border: 2px solid #0056b3;
 }
 
-.popup-overlay {
+/* Uppdaterade popup-stilar */
+.booking-popup-overlay {
   position: fixed;
   top: 0;
   left: 0;
@@ -462,35 +538,62 @@ html, body {
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 10;
+  z-index: 1000;
 }
 
-.popup {
+.booking-popup {
   background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  width: 90%;
-  max-width: 400px;
+  padding: 15px;
+  border-radius: 6px;
+  width: 250px;
   position: relative;
-  text-align: left;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
 
-.close-button {
+.booking-close-button {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  background: #dc3545;
-  color: white;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  background: none;
   border: none;
-  border-radius: 50%;
-  width: 25px;
-  height: 25px;
   cursor: pointer;
+  color: #999;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.booking-close-button:hover {
+  color: #333;
+}
+
+.booking-popup h3 {
+  margin-top: 5px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.booking-popup p {
+  margin: 5px 0;
+  font-size: 12px;
+}
+
+.booking-card .time {
+  font-size: 0.8rem;
+  white-space: normal;
+  line-height: 1.2;
+  padding: 2px;
 }
 
 @media (max-width: 800px) {
   .admin-booking-overview {
-    padding: 0; /* Ensure no padding in smaller screens */
+    padding: 0;
   }
   
   .time-column {
@@ -507,13 +610,24 @@ html, body {
 
 @media (max-width: 600px) {
   .calendar-container {
-    max-height: 80vh; /* Adjust height to 80% of viewport height */
-    overflow-y: auto; /* Enable vertical scrolling */
+    max-height: 80vh;
+    overflow-y: auto;
   }
 
   .resource-columns {
-    height: 1440px; /* Maintain height for resources */
-    overflow-y: auto; /* Enable scrolling for resources */
+    height: 1440px;
+    overflow-y: auto;
+  }
+
+  .booking-popup {
+    width: 220px;
+    padding: 12px;
+  }
+  
+  .booking-close-button {
+    width: 14px;
+    height: 14px;
+    font-size: 11px;
   }
 }
 </style>
