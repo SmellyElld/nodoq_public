@@ -1,8 +1,8 @@
 <script setup>
 import { useFunctionsStore } from '@/stores/functionsStore';
-import { onMounted, ref, toRef, watch } from 'vue';
+import { computed, onMounted, ref, toRef, watch } from 'vue';
 
-const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource', 'isLoading', 'allowNew']);
+const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource', 'isLoading', 'allowNew', 'userId']);
 const emits = defineEmits(['bookingTimes', 'loadedDays']);
 const funcs = useFunctionsStore();
 
@@ -10,7 +10,7 @@ const date = ref(new Date(props.date));
 date.value.setHours(0,0,0);
 date.value = funcs.getIso8601(date.value);
 
-const user = JSON.parse(localStorage.getItem('user'));
+const userId = computed(() => {return props.userId ?? JSON.parse(localStorage.getItem('user')).id});
 const bookings = ref([]);
 
 //Snapping in ms
@@ -68,7 +68,7 @@ watch(bookedTimes, () => {
             initDateFrom: bookedTime.dateFrom,
             initDateTo: bookedTime.dateTo,
             isInitPosition: true,
-            type: bookedTime.userId === (user?.id ?? -1) ? (updateBookingId.value == bookedTime.id ? 'update' : 'oldOwned') : 'old', 
+            type: bookedTime.userId === (userId.value ?? -1) ? (updateBookingId.value == bookedTime.id ? 'update' : 'oldOwned') : 'old', 
             id: bookedTime.id
         });
     });

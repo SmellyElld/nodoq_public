@@ -1,109 +1,11 @@
-<template>
-  <div class="admin-container">
-    <h1 class="admin-title">Adminpanel</h1>
-    <div class="panel-container admin-sections">
-      <!-- Användare -->
-      <div class="panel side-panel admin-section">
-        <h2 class="panel-title">Användare</h2>
-        <button @click="showUserFormView" class="action-button">Lägg till ny användare</button>
-        <button @click="toggleSortOrderUsers" class="sort-button">
-          Sortera användare: {{ sortAscendingUsers ? 'A-Ö' : 'Ö-A' }}
-        </button>
-        <input type="text" v-model="searchUserQuery" class="search-input" placeholder="Sök användare" />
-        <div class="item-list">
-          <button 
-            v-for="user in filteredUsers" 
-            :key="user.id" 
-            class="item-button" 
-            :class="{ 'selected-item': selectedUser && selectedUser.id === user.id }"
-            @click="editUser(user)"
-          >
-            {{ user.firstname || user.lastname ? `${user.firstname} ${user.lastname}` : user.email }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Formulär -->
-      <div class="panel middle-panel admin-section">
-        <div class="form-container">
-          <NewUserComponent
-            v-if="currentForm === 'user'"
-            :selectedUser="selectedUser"
-            @save-user="handleSaveUser"
-            @delete-user="requestDeleteUser"
-            @show-invoice="showInvoice"
-          />
-          <NewresourceComponent
-            v-if="currentForm === 'resource'"
-            :newResource="newResource"
-            :selectedResourceId="selectedResourceId"
-            @update:newResource="updateNewResource"
-            @save-resource="saveResource"
-            @show-confirmation-dialog="showConfirmationDialog = $event"
-          />
-        </div>
-      </div>
-
-      <!-- Resurser -->
-      <div class="panel side-panel admin-section">
-        <h2 class="panel-title">Resurser</h2>
-        <button @click="showResourceFormView" class="action-button">Lägg till ny resurs</button>
-        <button @click="toggleSortOrderResources" class="sort-button">
-          Sortera resurser: {{ sortAscendingResources ? 'A-Ö' : 'Ö-A' }}
-        </button>
-        <input type="text" v-model="searchResourceQuery" class="search-input" placeholder="Sök resurs" />
-        <div class="item-list">
-          <button 
-            v-for="resource in filteredResources" 
-            :key="resource.id" 
-            class="item-button" 
-            :class="{ 'selected-item': selectedResourceId === resource.id }"
-            @click="editResource(resource)"
-          >
-            {{ resource.name }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <WaveBackground />
-
-    <!-- Confirmation Dialog for User deletion -->
-    <ConfirmationDialog 
-      v-if="showUserDeleteConfirmation" 
-      :isOpen="showUserDeleteConfirmation"
-      message="Är du säker på att du vill radera användaren?"
-      @confirm="confirmDeleteUser" 
-      @cancel="showUserDeleteConfirmation = false"
-    />
-    
-    <!-- Confirmation Dialog for Resources -->
-    <ConfirmationDialog 
-      v-if="showConfirmationDialog" 
-      :isOpen="showConfirmationDialog"
-      @confirm="deleteResource" 
-      @cancel="showConfirmationDialog = false"
-    />
-
-    <!-- Invoice Modal -->
-    <div v-if="showInvoiceModal" class="modal-overlay">
-      <div class="modal-content">
-        <button class="close-button" @click="closeInvoiceModal">Stäng</button>
-        <InvoiceComponent :userId="selectedUserId" />
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useUserStore } from '@/stores/userStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 import ConfirmationDialog from '@/components/ConfirmationDialog.vue';
-import NewresourceComponent from '@/components/NewResourceComponent.vue';
+import NewresourceComponent from '@/components/NewresourceComponent.vue';
 import NewUserComponent from '@/components/NewUserComponent.vue';
-import InvoiceComponent from '@/components/InvoiceComponent.vue';
-import WaveBackground from '@/components/WaveBackground.vue';
+import BookingsOversightComponent from '@/components/BookingsOversightComponent.vue';
 
 // Skapar instanser av användar- och resursbutiker
 const userStore = useUserStore();
@@ -152,12 +54,6 @@ const showUserDeleteConfirmation = ref(false);
 
 // ID för användare som ska tas bort
 const userToDelete = ref(null);
-
-// Visar fakturamodal
-const showInvoiceModal = ref(false);
-
-// ID för användare i faktura
-const selectedUserId = ref(null);
 
 // ---- LIFECYCLE HOOKS ----
 // Hämtar data när komponenten monteras
@@ -227,6 +123,16 @@ const handleSaveUser = async (userData) => {
     console.error('Error saving user:', error);
   }
 };
+
+const enableUser = (userId) => {
+  userStore.enableUser(userId)
+    .then(() => selectedUser.value = userId);
+}
+
+const disableUser = (userId) => {
+  userStore.disableUser(userId)
+    .then(() => selectedUser.value = userId);
+}
 
 // Begär bekräftelse för borttagning av användare
 const requestDeleteUser = (userId) => {
@@ -307,19 +213,6 @@ const updateNewResource = (updatedResource) => {
   newResource.value = updatedResource;
 };
 
-// ---- INVOICE MANAGEMENT ----
-// Visar faktura för vald användare
-const showInvoice = (userId) => {
-  selectedUserId.value = userId;
-  showInvoiceModal.value = true;
-};
-
-// Stänger fakturamodal
-const closeInvoiceModal = () => {
-  showInvoiceModal.value = false;
-  selectedUserId.value = null;
-};
-
 // ---- COMPUTED PROPERTIES ----
 // Filtrerad och sorterad lista av användare
 const filteredUsers = computed(() => {
@@ -347,14 +240,108 @@ const filteredResources = computed(() => {
 });
 </script>
 
+<template>
+  <div class="admin-container">
+    <div class="panel-container admin-sections">
+      <!-- Användare -->
+      <div class="panel side-panel admin-section">
+        <h2 class="panel-title">Användare</h2>
+        <button @click="showUserFormView" class="action-button">Lägg till ny användare</button>
+        <button @click="toggleSortOrderUsers" class="sort-button">
+          Sortera användare: {{ sortAscendingUsers ? 'A-Ö' : 'Ö-A' }}
+        </button>
+        <input type="text" v-model="searchUserQuery" class="search-input" placeholder="Sök användare" />
+        <div class="item-list">
+          <button 
+            v-for="user in filteredUsers" 
+            :key="user.id" 
+            class="item-button" 
+            :class="{ 'selected-item': selectedUser && selectedUser.id === user.id, 'is-inactive': selectedUser && !user.isActive }"
+            @click="editUser(user)"
+          >
+            {{ user.firstname || user.lastname ? `${user.firstname} ${user.lastname}` : user.email }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Formulär -->
+      <div class="panel middle-panel admin-section">
+        <div v-if="currentForm === ''">
+
+        </div>
+        <div class="form-container" v-else>
+          <NewUserComponent
+            v-if="currentForm === 'user'"
+            :selectedUser="selectedUser"
+            @save-user="handleSaveUser"
+            @delete-user="requestDeleteUser"
+            @show-invoice="showInvoice"
+            @enable-user="enableUser"
+            @disable-user="disableUser"
+          />
+          <NewresourceComponent
+            v-if="currentForm === 'resource'"
+            :newResource="newResource"
+            :selectedResourceId="selectedResourceId"
+            @update:newResource="updateNewResource"
+            @save-resource="saveResource"
+            @show-confirmation-dialog="showConfirmationDialog = $event"
+          />
+          <BookingsOversightComponent 
+            v-if="currentForm === 'oversight'"
+            :is-admin="true"
+          />
+        </div>
+      </div>
+
+      <!-- Resurser -->
+      <div class="panel side-panel admin-section">
+        <h2 class="panel-title">Resurser</h2>
+        <button @click="showResourceFormView" class="action-button">Lägg till ny resurs</button>
+        <button @click="toggleSortOrderResources" class="sort-button">
+          Sortera resurser: {{ sortAscendingResources ? 'A-Ö' : 'Ö-A' }}
+        </button>
+        <input type="text" v-model="searchResourceQuery" class="search-input" placeholder="Sök resurs" />
+        <div class="item-list">
+          <button 
+            v-for="resource in filteredResources" 
+            :key="resource.id" 
+            class="item-button" 
+            :class="{ 'selected-item': selectedResourceId === resource.id }"
+            @click="editResource(resource)"
+          >
+            {{ resource.name }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirmation Dialog for User deletion -->
+    <ConfirmationDialog 
+      v-if="showUserDeleteConfirmation" 
+      :isOpen="showUserDeleteConfirmation"
+      message="Är du säker på att du vill radera användaren?"
+      @confirm="confirmDeleteUser" 
+      @cancel="showUserDeleteConfirmation = false"
+    />
+    
+    <!-- Confirmation Dialog for Resources -->
+    <ConfirmationDialog 
+      v-if="showConfirmationDialog" 
+      :isOpen="showConfirmationDialog"
+      @confirm="deleteResource" 
+      @cancel="showConfirmationDialog = false"
+    />
+  </div>
+</template>
+
 <style scoped>
 .admin-container {
   background: none; /* Ta bort grå bakgrund */
   padding: 20px;
-  min-height: 90vh; /* Behåll minsta höjd */
+  height: 100vh;
   font-family: 'Arial', sans-serif;
-  max-width: 1200px; /* Begränsa bredden till admin-blockens bredd */
-  margin: 0 auto; /* Centrera innehållet */
+  margin: auto; /* Centrera innehållet */
   width: 100%; /* Ta upp hela bredden inom max-width */
   box-sizing: border-box;
 }
@@ -364,19 +351,31 @@ const filteredResources = computed(() => {
   font-size: 2rem; 
   font-weight: bold;
   color: #2c3e50;
-  margin-bottom: 20px; 
 }
 
 .panel-container {
+  position: absolute;
   display: flex;
-  gap: 20px;
+  gap: 1rem;
   justify-content: center;
+  top: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  right: 1rem;
+  overflow: hidden;
+}
+
+.admin-section {
+  flex: 1;
+  background-color: #ffffff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .side-panel {
-  flex: 1;
-  min-width: 400px; 
-  max-width: 600px; 
+  width: 20vw;
+  max-width: 20rem;
   background: white;
   border-radius: 12px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
@@ -384,14 +383,11 @@ const filteredResources = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  height: 700px;
   overflow-y: auto;
 }
 
 .middle-panel {
-  flex: 2;
-  min-width: 800px; 
-  max-width: 1200px;
+  width: 40vw;
   background: white;
   border-radius: 12px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
@@ -399,12 +395,10 @@ const filteredResources = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  height: 700px;
   overflow-y: auto;
 }
 
 .panel-title {
-  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: bold;
   color: #34495e;
   margin-bottom: 20px;
@@ -412,20 +406,13 @@ const filteredResources = computed(() => {
 }
 
 .action-button {
-  background-color: #3498db;
   color: white;
   padding: clamp(10px, 2vw, 15px) clamp(15px, 3vw, 20px);
   border: none;
   border-radius: 8px;
-  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   cursor: pointer;
   margin-bottom: 15px;
   width: 100%;
-  transition: background-color 0.3s ease;
-}
-
-.action-button:hover {
-  background-color: #2980b9;
 }
 
 .sort-button {
@@ -434,11 +421,9 @@ const filteredResources = computed(() => {
   padding: clamp(8px, 1.5vw, 12px) clamp(12px, 2vw, 16px);
   border: none;
   border-radius: 8px;
-  font-size: clamp(0.8rem, 1.2vw, 1rem);
   cursor: pointer;
   margin-bottom: 15px;
   width: 100%;
-  transition: background-color 0.3s ease;
 }
 
 .sort-button:hover {
@@ -449,8 +434,6 @@ const filteredResources = computed(() => {
   padding: clamp(8px, 1.5vw, 12px);
   border: 1px solid #ccc;
   border-radius: 8px;
-  
-  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   margin-bottom: 15px;
   width: 100%;
   box-sizing: border-box;
@@ -469,22 +452,33 @@ const filteredResources = computed(() => {
   border: 1px solid #bdc3c7;
   border-radius: 8px;
   text-align: left;
-  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   cursor: pointer;
-  transition: background-color 0.3s ease;
   width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.item-button:hover {
-  background-color: #dfe6e9;
+.item-button.is-inactive {
+  background-color: #c2c2c2;
 }
 
 .selected-item {
   background-color: #7f8c8d;
   color: white;
+}
+
+.item-button:hover {
+  background-color: #dfe6e9;
+}
+
+.selected-item:hover {
+  background-color: #7f8c8d;
+}
+
+.item-button.is-inactive:hover {
+  background-color: #b4b4b4;
+  color: #2c3e50;
 }
 
 .form-container {
@@ -533,29 +527,7 @@ const filteredResources = computed(() => {
   background: #e60000;
 }
 
-@media (max-width: 1400px) {
-  .side-panel {
-    min-width: 280px;
-    max-width: 350px;
-  }
-
-  .panel-title {
-    font-size: clamp(1.3rem, 2.5vw, 1.8rem);
-  }
-
-  .item-button {
-    padding: clamp(8px, 1.5vw, 12px);
-  }
-}
-
-@media (max-width: 1200px) {
-  .side-panel {
-    min-width: 250px;
-    max-width: 300px;
-  }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 750px) {
   .side-panel {
     min-width: 200px;
     max-width: 100%;
@@ -578,31 +550,6 @@ const filteredResources = computed(() => {
   .item-button {
     padding: 8px;
     font-size: clamp(0.8rem, 1.2vw, 1rem);
-  }
-}
-
-.admin-sections {
-  display: flex;
-  gap: 20px;
-  justify-content: space-between;
-}
-
-.admin-section {
-  flex: 1;
-  background-color: #ffffff;
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-/* Responsive styles for small screens */
-@media (max-width: 768px) {
-  .admin-sections {
-    flex-direction: column;
-  }
-  
-  .admin-section {
-    margin-bottom: 20px;
   }
 }
 </style>

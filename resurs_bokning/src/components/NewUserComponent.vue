@@ -1,8 +1,9 @@
 <script setup>
 import { ref, watch, defineProps, defineEmits, computed } from 'vue';
-import { useRouter } from 'vue-router';
 import ResetPasswordComponent from "@/components/ResetPasswordComponent.vue";
-import BookingsOversightComponent from "@/components/BookingsOversightComponent.vue";
+import ModalComponent from './ModalComponent.vue';
+import InvoiceComponent from './InvoiceComponent.vue';
+import AdminBookingComponent from './AdminBookingComponent.vue';
 
 // Definierar props för att ta emot vald användare
 const props = defineProps({
@@ -10,10 +11,7 @@ const props = defineProps({
 });
 
 // Definierar emits för att skicka händelser till föräldrakomponenten
-const emit = defineEmits(['save-user', 'delete-user', 'show-invoice']);
-
-// Använd Vue Router för navigering
-const router = useRouter();
+const emit = defineEmits(['save-user', 'delete-user', 'enable-user', 'disable-user']);
 
 // Flagga för att avgöra om det är en ny användare eller en redigering
 const isNewUser = ref(true);
@@ -24,7 +22,10 @@ const originalEmail = ref('');
 // Kontrollera om lösenordsmodalen ska visas
 const showResetPassword = ref(false);
 // Kontrollera om bokningsöversiktsmodalen ska visas
-const showBookingsOversight = ref(false);
+
+const showInvoice = ref(false);
+
+const showBookingComp = ref(false);
 
 // Beräkna formulärets titel baserat på om det är en ny användare eller redigering
 const formTitle = computed(() => {
@@ -100,60 +101,33 @@ const requestDeleteUser = () => {
   emit('delete-user', user.value.id);
 };
 
-// Visar faktura för användaren
-const goToInvoice = () => {
-  if (!user.value.id) {
-    alert("Användar-id saknas");
-    return;
-  }
-  emit('show-invoice', user.value.id);
-};
-
 // Visar modal för lösenordsåterställning
 const showResetPasswordModal = () => {
   showResetPassword.value = true;
 };
 
-// Stänger modal för lösenordsåterställning
-const closeResetPasswordModal = () => {
-  showResetPassword.value = false;
-};
+const showInvoiceModal = () => {
+  showInvoice.value = true;
+}
 
-// Navigerar till resurssidan för bokning
-const navigateToPickResource = () => {
-  router.push({ name: 'PickResource', query: { userId: user.value.id, returnTo: 'Admin' } });
-};
+const showBookingCompModal = () => {
+  showBookingComp.value = true;
+}
 
 // ---- USER STATUS MANAGEMENT ----
-// Avaktiverar eller aktiverar en användare
-const deactivateUser = () => {
-  console.log("Avaktivera/aktivera-knappen klickad");
-  // TODO: Implementera logik för att avaktivera/aktivera användare
-};
-
-// ---- BOOKINGS OVERSIGHT ----
-// Visar bokningsöversiktsmodal
-const openBookingsOversight = () => {
-  showBookingsOversight.value = true;
-};
-
-// Stänger bokningsöversiktsmodal
-const closeBookingsOversight = () => {
-  showBookingsOversight.value = false;
-};
+const userActivation = (active) => {
+  if (active) {
+    emit('enable-user', props.selectedUser.id);
+  } else {
+    emit('disable-user', props.selectedUser.id);
+  }
+}
 </script>
 
 <template>
   <div class="user-form">
     <div class="header-container">
       <h2 class="form-title">{{ formTitle }}</h2>
-      <button 
-        v-if="!isNewUser" 
-        @click="openBookingsOversight" 
-        class="bookings-oversight-button"
-      >
-        Bokningsöversikt
-      </button>
     </div>
     
     <label>Förnamn</label>
@@ -179,77 +153,59 @@ const closeBookingsOversight = () => {
       <option value="administrator">Administrator</option>
     </select>
     
-    <div class="action-buttons">
-      <button @click="saveUser">{{ isNewUser ? "Lägg till användare" : "Spara ändringar" }}</button>
-      <button v-if="!isNewUser" @click="requestDeleteUser">Ta bort</button>
-    </div>
-    
-    <div class="extra-buttons" v-if="!isNewUser">
-      <button @click="goToInvoice">Fakturera</button>
-      <button @click="showResetPasswordModal">Återställ lösenord</button>
-      <button @click="deactivateUser">Avaktivera/aktivera</button>
-    </div>
-
-    <div class="centered-booking-button" v-if="!isNewUser">
-      <button @click="navigateToPickResource" class="book-button">Boka</button>
-    </div>
-
-    <!-- Modal för ResetPasswordComponent -->
-    <div v-if="showResetPassword" class="modal">
-      <div class="modal-content">
-        <ResetPasswordComponent :userId="user.id" />
-        <button @click="closeResetPasswordModal">Stäng</button>
+    <div class="buttons-container">
+      <div class="extra-buttons" v-if="!isNewUser">
+        <button @click="showInvoiceModal">Fakturera</button>
+        <button @click="showResetPasswordModal">Återställ lösenord</button>
+        <button @click="userActivation(!props.selectedUser.isActive)">{{ props.selectedUser.isActive ? 'Avaktivera' : 'Aktivera' }}</button>
+        <button @click="showBookingCompModal" class="book-button">Boka</button>
+      </div>
+      <div class="action-buttons">
+        <button @click="saveUser">{{ isNewUser ? "Lägg till användare" : "Spara ändringar" }}</button>
+        <button v-if="!isNewUser" @click="requestDeleteUser">Ta bort</button>
       </div>
     </div>
 
-    <!-- Modal for BookingsOversightComponent -->
-    <div v-if="showBookingsOversight" class="modal">
-      <div class="modal-content">
-        <BookingsOversightComponent :isAdmin="true" />
-        <button @click="closeBookingsOversight" class="close-button">Stäng</button>
-      </div>
-    </div>
+    <!--Reset password modal-->
+    <ModalComponent v-model="showResetPassword" modalTitle="Återställ lösenord">
+      <ResetPasswordComponent :userId="user.id" />
+    </ModalComponent>
+
+    <!-- Invoice Modal -->
+    <ModalComponent v-model="showInvoice" modalTitle="Faktura">
+        <InvoiceComponent :userId="user.id" />
+    </ModalComponent>
+
+    <!--Book for user -->
+    <ModalComponent v-model="showBookingComp" modalTitle="Boka">
+      <AdminBookingComponent :userId="user.id"/>
+    </ModalComponent>
   </div>
 </template>
 
 <style scoped>
 .user-form {
-  padding: 20px;
+  min-height: 100%;
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   width: 100%;
-  height: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  overflow-y: auto;
 }
 
 button {
-  display: block;
-  margin: 10px 0;
+  width: calc(50% - 0.5rem);
+  height: 3rem;
   padding: 12px 20px;
-  background-color: #3b82f6;
-  color: white;
+  margin: 10px 0;
   border: none;
-  border-radius: 6px; /* Matchande rundade hörn */
-  cursor: pointer;
-  width: 100%;
-  font-size: 1.3rem;
-  transition: background-color 0.3s ease;
-}
-
-button:hover {
-  background-color: #2563eb;
 }
 
 input, select {
   width: clamp(250px, 55%, 600px); /* Responsiv bredd med min/max gränser */
   padding: 12px;
   margin: 8px 0;
-  font-size: clamp(1rem, 1.5vw, 1.3rem);
   border: 1px solid #ddd;
   border-radius: 6px; /* Matchande rundade hörn */
   box-sizing: border-box;
@@ -259,17 +215,21 @@ input, select {
   width: clamp(250px, 55%, 600px); /* Samma som andra inputs */
   padding: 12px;
   margin: 8px 0;
-  font-size: clamp(1rem, 1.5vw, 1.3rem); /* Samma som andra inputs */
   border: 1px solid #ddd;
   border-radius: 6px;
   box-sizing: border-box;
 }
 
+.buttons-container {
+  margin-top: auto;
+  width: 100%;
+}
+
 .action-buttons {
   display: flex;
   justify-content: space-between;
-  margin-top: 20px;
-  width: clamp(250px, 55%, 600px);
+  margin-top: 0.5rem;
+  width: 100%;
 }
 
 .action-buttons button {
@@ -281,13 +241,13 @@ input, select {
   display: flex;
   justify-content: space-between;
   margin-top: 20px;
-  width: clamp(250px, 55%, 600px);
+  width: 100%;
 }
 
 .extra-buttons button {
   flex: 1;
   margin: 0 5px;
-  min-width: calc(33.33% - 10px); /* Justera bredden för 3 knappar */
+  width: calc(100% / 4 - 10px);
 }
 
 .modal {
@@ -335,18 +295,6 @@ input, select {
   margin-top: 20px;
 }
 
-.book-button {
-  background-color: #10b981;
-  padding: 10px 20px;
-  font-size: 1rem;
-  font-weight: bold;
-  border-radius: 6px; /* Matchande rundade hörn */
-}
-
-.book-button:hover {
-  background-color: #059669;
-}
-
 .Temp label {
   text-align: center; 
   display: inline-block;
@@ -363,11 +311,10 @@ input, select {
 }
 
 .form-title {
-  font-size: 2rem;
   font-weight: bold;
-  margin: 0;
-  color: #2c3e50;
-  margin-bottom: 1.5rem;
+  color: #34495e;
+  margin-bottom: 1rem;
+  text-align: center;
 }
 
 .bookings-oversight-button {
@@ -376,8 +323,7 @@ input, select {
   padding: 8px 15px; /* Mindre padding för en kompakt knapp */
   border: none;
   border-radius: 6px; /* Matchande rundade hörn */
-  cursor: pointer;
-  font-size: 1.1rem; /* Mindre textstorlek */
+  cursor: pointer;  
   font-weight: bold;
   transition: background-color 0.3s ease;
   width: auto; /* Gör knappen så bred som dess innehåll */
@@ -396,43 +342,21 @@ input, select {
 }
 
 label {
-  font-size: 1.3rem;
   color: #333;
   margin-bottom: 0.5rem;
 }
 
 /* Responsiv design */
 @media (max-width: 1200px) {
-  input, select, .action-buttons, .extra-buttons {
-    width: 65%;
-  }
-
-  .password-input {
+  input, select, .password-input {
     width: 65%;
   }
 }
 
-@media (max-width: 768px) {
-  .user-form {
-    padding: 15px;
-  }
-
-  input, select, .action-buttons, .extra-buttons {
-    width: 80%;
-  }
-
-  .password-input {
-    width: 80%;
+@media (max-width: 750px) {
+  input, select, .password-input {
+    width: 100%;
   }
 }
 
-@media (max-width: 480px) {
-  input, select, .action-buttons, .extra-buttons {
-    width: 95%;
-  }
-
-  .password-input {
-    width: 95%;
-  }
-}
 </style>

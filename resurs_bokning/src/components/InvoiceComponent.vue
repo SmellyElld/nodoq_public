@@ -20,6 +20,7 @@ const userStore = useUserStore();
 const resourcesStore = useResourcesStore(); // Lägg till resourcesStore
 
 const invoiceItems = ref([]);
+let resources;
 const selectedUser = ref(null);
 const selectedYear = ref(new Date().getFullYear());
 const selectedMonth = ref(new Date().getMonth() + 1); // Standard är nuvarande månad
@@ -44,7 +45,7 @@ const formatISOWithTimezone = (date) => {
 onMounted(async () => {
   try {
     selectedUser.value = await userStore.getUsers(props.userId);
-    const resources = await resourcesStore.getResources(); // Hämta alla resurser först
+    resources = await resourcesStore.getResources(); // Hämta alla resurser först
 
     // Beräkna start- och slutdatum för den valda månaden
     const startDate = new Date(selectedYear.value, selectedMonth.value - 1, 1);
@@ -61,6 +62,7 @@ onMounted(async () => {
     invoiceItems.value = bookings.map(booking => {
       const resource = resources.find(r => r.id === booking.resourceId);
       return {
+        resourceId: resource.id,
         resource: resource ? resource.name : 'Okänd resurs',
         pricePerHour: booking.price,
         hours: (new Date(booking.dateTo) - new Date(booking.dateFrom)) / (1000 * 60 * 60),
@@ -77,7 +79,7 @@ onMounted(async () => {
 // Uppdatera bokningar när år eller månad ändras
 watch([selectedYear, selectedMonth], async ([newYear, newMonth]) => {
   try {
-    const resources = await resourcesStore.getResources(); // Hämta resurser igen vid uppdatering
+    resources = await resourcesStore.getResources(); // Hämta resurser igen vid uppdatering
     const startDate = new Date(newYear, newMonth - 1, 1);
     const endDate = new Date(newYear, newMonth, 0);
     
@@ -89,6 +91,7 @@ watch([selectedYear, selectedMonth], async ([newYear, newMonth]) => {
     invoiceItems.value = bookings.map(booking => {
       const resource = resources.find(r => r.id === booking.resourceId);
       return {
+        resourceId: resource.id,
         resource: resource ? resource.name : 'Okänd resurs',
         pricePerHour: booking.price,
         hours: (new Date(booking.dateTo) - new Date(booking.dateFrom)) / (1000 * 60 * 60),
@@ -104,13 +107,30 @@ watch([selectedYear, selectedMonth], async ([newYear, newMonth]) => {
 
 // Filtrera fakturaposter baserat på vald månad och år
 const filteredInvoiceItems = computed(() => {
-  return invoiceItems.value.filter(item => {
+  const filteredInvoiceItems = invoiceItems.value.filter(item => {
     const bookingDate = new Date(item.dateFrom);
     return (
       bookingDate.getMonth() + 1 === selectedMonth.value &&
       bookingDate.getFullYear() === selectedYear.value
     );
+  }).sort((a, b) => {
+    if (a.resourceId != b.resourceId) return a.resourceId - b.resourceId;
+    return a.pricePerHour - b.pricePerHour;
   });
+
+  //combine invoice items if they have the same resource id and the same price per hour
+  return filteredInvoiceItems.reduce((arr, booking) => {
+    if (arr.length > 0 && arr[arr.length - 1].resourceId == booking.resourceId && arr[arr.length - 1].pricePerHour == booking.pricePerHour) {
+        arr[arr.length - 1] = {
+          ...arr[arr.length - 1],
+          total: booking.total + arr[arr.length - 1].total,
+          hours: booking.hours + arr[arr.length - 1].hours
+        }
+    } else {
+      arr.push(booking);
+    }
+    return arr;
+  }, []);
 });
 
 // Beräkna totalsumma
@@ -122,51 +142,54 @@ const totalSum = computed(() => {
 const printInvoice = () => {
   const printWindow = window.open('', '_blank');
   const printContent = `
-    <html>
-      <head>
-        <title>Faktura</title>
-        <style>
-          body { font-family: Arial, sans-serif; margin: 20px; }
-          table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-          th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-          th { background-color: #f5f5f5; font-weight: bold; }
-          tfoot td { font-weight: bold; }
-        </style>
-      </head>
-      <body>
-        <h1>Faktura</h1>
-        <p><strong>År:</strong> ${selectedYear.value}</p>
-        <p><strong>Månad:</strong> ${new Date(0, selectedMonth.value - 1).toLocaleString('sv-SE', { month: 'long' })}</p>
-        <table>
-          <thead>
+  <html>
+    <head>
+      <title>Faktura</title>
+      <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f5f5f5; font-weight: bold; }
+        tfoot td { font-weight: bold; }
+      </style>
+    </head>
+    <body>
+      <h1>Faktura</h1>
+      <p><strong>År:</strong> ${selectedYear.value}</p>
+      <p><strong>Månad:</strong> ${new Date(0, selectedMonth.value - 1).toLocaleString('sv-SE', { month: 'long' })}</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Resurs</th>
+            <th>A-pris (€/h)</th>
+            <th>Timmar</th>
+            <th>Summa (€)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filteredInvoiceItems.value.map(item => `
             <tr>
-              <th>Resurs</th>
-              <th>A-pris (€/h)</th>
-              <th>Timmar</th>
-              <th>Summa (€)</th>
+              <td>${item.resource}</td>
+              <td>${item.pricePerHour}€</td>
+              <td>${item.hours.toFixed(2)}h</td>
+              <td>${item.total.toFixed(2)}€</td>
             </tr>
-          </thead>
-          <tbody>
-            ${filteredInvoiceItems.value.map(item => `
-              <tr>
-                <td>${item.resource}</td>
-                <td>${item.pricePerHour}€</td>
-                <td>${item.hours.toFixed(2)}h</td>
-                <td>${item.total.toFixed(2)}€</td>
-              </tr>
-            `).join('')}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colspan="3">Total summa:</td>
-              <td>${totalSum.value.toFixed(2)}€</td>
-            </tr>
-          </tfoot>
-        </table>
-      </body>
-    </html>
+          `).join('')}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">Total summa:</td>
+            <td>${totalSum.value.toFixed(2)}€</td>
+          </tr>
+        </tfoot>
+      </table>
+    </body>
+  </html>
   `;
-  printWindow.document.write(printContent);
+  const domParser = new DOMParser();
+  const doc = domParser.parseFromString(printContent, 'text/html');
+  printWindow.document.open();
+  printWindow.document.appendChild(doc.firstChild);
   printWindow.document.close();
   printWindow.print();
 };
@@ -183,7 +206,6 @@ const months = computed(() => {
 <template>
   <div class="invoice-container">
     <div class="invoice-header">
-      <h1>Faktura</h1>
       <p><strong>Kund:</strong> {{ selectedUser?.firstname }} {{ selectedUser?.lastname }}</p>
       <p><strong>E-post:</strong> {{ selectedUser?.email }}</p>
       <p><strong>Datum:</strong> {{ new Date().toLocaleDateString('sv-SE') }}</p>
@@ -214,7 +236,7 @@ const months = computed(() => {
       <table class="invoice-table">
         <thead>
           <tr>
-            <th>Resurs</th>
+            <th>(ID) Resurs</th>
             <th>A-pris (€/h)</th>
             <th>Timmar</th>
             <th>Summa (€)</th>
@@ -222,7 +244,7 @@ const months = computed(() => {
         </thead>
         <tbody>
           <tr v-for="item in filteredInvoiceItems" :key="item.resource">
-            <td>{{ item.resource }}</td>
+            <td>({{ item.resourceId }}) {{ item.resource }}</td>
             <td>{{ item.pricePerHour }}€</td>
             <td>{{ item.hours.toFixed(2) }}h</td>
             <td>{{ item.total.toFixed(2) }}€</td>
@@ -245,28 +267,22 @@ const months = computed(() => {
 
 <style scoped>
 .invoice-container {
-  max-width: 900px;
-  margin: 40px auto;
-  padding: 30px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
-  font-family: 'Roboto', Arial, sans-serif;
 }
 
 .invoice-header {
+  display: flex;
+  justify-content: space-between;
   text-align: center;
-  margin-bottom: 30px;
-}
-
-.invoice-header h1 {
-  font-size: 2.5rem;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 10px;
+  margin-bottom: 0.5rem;
 }
 
 .invoice-header p {
+  text-align: left;
   font-size: 1rem;
   color: #555;
   margin: 5px 0;
@@ -276,7 +292,7 @@ const months = computed(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 0.5rem;
 }
 
 .year-button {
@@ -288,7 +304,6 @@ const months = computed(() => {
   background-color: #f9f9f9;
   color: #333;
   cursor: pointer;
-  transition: all 0.3s ease;
 }
 
 .year-button:hover {
@@ -321,21 +336,23 @@ const months = computed(() => {
   background-color: #f9f9f9;
   color: #333;
   cursor: pointer;
-  transition: all 0.3s ease;
   flex-shrink: 0;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Lägg till skugga */
 }
 
 .month-button.active {
-  background-color: #007bff;
+  background-color: var(--color-secondary-dark);
   color: white;
-  border-color: #007bff;
+  border-color: var(--color-secondary-dark);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2); /* Starkare skugga för aktiv månad */
 }
 
 .month-button:hover {
   background-color: #e0e0e0;
-  color: #000;
+}
+
+.month-button.active:hover {
+  background-color: var(--color-secondary-light);
 }
 
 .month-row::-webkit-scrollbar {
@@ -352,12 +369,12 @@ const months = computed(() => {
 }
 
 .invoice-scrollable {
-  max-height: 240px; /* Ändra från 400px till 240px för att visa ca 4 rader */
+  flex: 1;
   overflow-y: auto;
   border: 1px solid #ddd;
   border-radius: 8px;
   padding: 10px;
-  margin: 15px 0;
+  margin-bottom: 10px;
 }
 
 .invoice-table {
@@ -424,17 +441,11 @@ const months = computed(() => {
 
 .print-button {
   padding: 12px 25px;
-  background-color: #007bff;
   color: white;
   border: none;
   border-radius: 6px;
   font-size: 1rem;
   font-weight: bold;
   cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-.print-button:hover {
-  background-color: #0056b3;
 }
 </style>

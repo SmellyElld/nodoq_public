@@ -72,7 +72,7 @@ const formatTimeInput = (event, field) => {
     <input v-model="localResource.price" type="number" placeholder="Ange pris" />
     
     <label>Beskrivning</label>
-    <input v-model="localResource.description" type="text" placeholder="Ange beskrivning" />
+    <textarea v-model="localResource.description" style="" placeholder="Ange beskrivning" ></textarea>
     
     <label>Minsta bokningstid</label>
     <input 
@@ -102,88 +102,77 @@ const formatTimeInput = (event, field) => {
     <input v-model="localResource.maxBookings" type="number" placeholder="Ange max antal bokningar" min="1" />
     
     <label>Färgkod</label>
-    <div class="color-picker-container">
-      <input type="color" v-model="localResource.color" class="color-box" />
-      <div class="color-preview" :style="{ backgroundColor: localResource.color }"></div>
-    </div>
+    <input type="color" v-model="localResource.color" class="color-box" />
     
-    <button @click="saveResource">
-      {{ selectedResourceId ? "Spara ändringar" : "Lägg till resurs" }}
-    </button>
-    <button v-if="selectedResourceId" @click="$emit('show-confirmation-dialog', true)">
-      Ta bort
-    </button>
+    <div class="buttons-container">
+      <button v-if="!selectedResourceId" @click="saveResource" class="add-button">Lägg till</button>
+      <button v-if="selectedResourceId" @click="saveResource">Spara ändringar</button>
+      <button v-if="selectedResourceId" @click="$emit('show-confirmation-dialog', true)">Ta bort</button>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .resource-form {
-  padding: 20px;
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   width: 100%;
   height: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  overflow-y: auto;
 }
 
 h2 {
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
-  color: #2c3e50;
-  margin-bottom: 2rem;
+  font-weight: bold;
+  color: #34495e;
+  margin-bottom: 1rem;
   text-align: center;
 }
 
 label {
-  font-size: clamp(1.1rem, 2vw, 1.3rem);
   color: #333;
-  margin-bottom: 0.5rem;
   width: 100%;
   text-align: center;
 }
 
-input, select {
+textarea {
+  font-family: inherit;
+  resize: none;
+  min-height: 20rem;
+}
+
+input, select, textarea {
   width: clamp(250px, 55%, 600px);
   padding: 12px;
-  margin: 8px 0;
-  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  margin-top: 0.3rem;
+  margin-bottom: 1rem;
   border: 1px solid #ddd;
   border-radius: 6px;
   box-sizing: border-box;
 }
 
-button {
-  width: clamp(250px, 55%, 600px);
-  padding: 12px 20px;
-  margin: 10px 0;
-  font-size: clamp(1rem, 1.5vw, 1.2rem);
-  background-color: #3b82f6;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-button:hover {
-  background-color: #2563eb;
-}
-
-.color-picker-container {
+.buttons-container {
+  margin-top: auto;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  width: clamp(250px, 55%, 600px);
-  margin: 8px 0;
+  justify-content: space-between;
+  width: 100%;
+}
+
+button {
+  width: calc(50% - 0.5rem);
+  height: 3rem;
+  margin: 0 5px;
+  padding: 12px 20px;
+  border: none;
+}
+
+.add-button {
+  width: 100%;
 }
 
 .color-box {
-  width: 80%;
-  height: 40px;
+  min-height: 2rem;
   padding: 0;
   border: 1px solid #ddd;
   border-radius: 6px;
@@ -200,18 +189,14 @@ button:hover {
 
 /* Responsive breakpoints */
 @media (max-width: 1200px) {
-  input, select, button, .color-box {
+  input, select, button, .color-box, textarea {
     width: 65%;
   }
 }
 
-@media (max-width: 768px) {
-  .resource-form {
-    padding: 15px;
-  }
-
-  input, select, button, .color-box {
-    width: 80%;
+@media (max-width: 750px) {
+  input, select, button, .color-box, textarea {
+    width: 100%;
   }
 
   h2 {
@@ -219,15 +204,6 @@ button:hover {
   }
 }
 
-@media (max-width: 480px) {
-  input, select, button, .color-box {
-    width: 95%;
-  }
-
-  .resource-form {
-    padding: 15px;
-  }
-}
 
 /* Säkerställ att innehållet inte överlappar */
 .form-group {

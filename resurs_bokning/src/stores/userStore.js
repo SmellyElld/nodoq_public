@@ -99,11 +99,45 @@ export const useUserStore = defineStore('userStore', () => {
         })
     }
 
+    function enableUser(id) {
+        return new Promise((resolve, reject) => {
+            if (Number(id) !== id && id < 1) {
+                reject('Användar id:et är inte giltigt');
+                return;
+            }
+            APIService.post('users/' + id + '/enable')
+                .then((data) => {
+                    resolve(data);
+                })
+                .catch((data) => {
+                    reject(data);
+                });
+        });
+    }
+
+    function disableUser(id) {
+        return new Promise((resolve, reject) => {
+            if (Number(id) !== id && id < 1) {
+                reject('Användar id:et är inte giltigt');
+                return;
+            }
+            APIService.post('users/' + id + '/disable')
+                .then((data) => {
+                    resolve(data);
+                })
+                .catch((data) => {
+                    reject(data);
+                });
+        });
+    }
+
     return {
         getUsers,
         newUser,
         updateUser,
         deleteUser,
         setCurrentUserPassword,
+        enableUser,
+        disableUser
     }
 });
