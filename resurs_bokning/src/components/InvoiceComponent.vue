@@ -22,9 +22,9 @@ const resourcesStore = useResourcesStore(); // Lägg till resourcesStore
 const invoiceItems = ref([]);
 const selectedUser = ref(null);
 const selectedYear = ref(new Date().getFullYear());
-const selectedMonth = ref(new Date().getMonth() + 1); // Default to current month
+const selectedMonth = ref(new Date().getMonth() + 1); // Standard är nuvarande månad
 
-// Helper function to format dates as ISO 8601 with time zone
+// Hjälpfunktion för att formatera datum som ISO 8601 med tidszon
 const formatISOWithTimezone = (date) => {
   const pad = (num) => String(num).padStart(2, '0');
   const year = date.getFullYear();
@@ -40,7 +40,7 @@ const formatISOWithTimezone = (date) => {
   return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${offsetHours}:${offsetMinutes}`;
 };
 
-// Fetch user and bookings data
+// Hämta användar- och bokningsdata
 onMounted(async () => {
   try {
     selectedUser.value = await userStore.getUsers(props.userId);
@@ -70,7 +70,7 @@ onMounted(async () => {
       };
     });
   } catch (error) {
-    console.error('Error fetching data:', error);
+    console.error('Fel vid hämtning av data:', error);
   }
 });
 
@@ -98,11 +98,11 @@ watch([selectedYear, selectedMonth], async ([newYear, newMonth]) => {
       };
     });
   } catch (error) {
-    console.error('Error updating bookings:', error);
+    console.error('Fel vid uppdatering av bokningar:', error);
   }
 });
 
-// Filter invoice items based on selected month and year
+// Filtrera fakturaposter baserat på vald månad och år
 const filteredInvoiceItems = computed(() => {
   return invoiceItems.value.filter(item => {
     const bookingDate = new Date(item.dateFrom);
@@ -113,12 +113,12 @@ const filteredInvoiceItems = computed(() => {
   });
 });
 
-// Calculate total sum
+// Beräkna totalsumma
 const totalSum = computed(() => {
   return filteredInvoiceItems.value.reduce((sum, item) => sum + item.total, 0);
 });
 
-// Print the invoice
+// Skriv ut fakturan
 const printInvoice = () => {
   const printWindow = window.open('', '_blank');
   const printContent = `
@@ -171,7 +171,7 @@ const printInvoice = () => {
   printWindow.print();
 };
 
-// Generate months for the dropdown
+// Genererar månader för dropdown
 const months = computed(() => {
   return Array.from({ length: 12 }, (_, i) => ({
     value: i + 1,
@@ -409,7 +409,7 @@ const months = computed(() => {
 }
 
 .invoice-table tr {
-  height: 50px; /* Fast höjd för varje rad */
+  height: 50px; 
 }
 
 .invoice-table td, .invoice-table th {

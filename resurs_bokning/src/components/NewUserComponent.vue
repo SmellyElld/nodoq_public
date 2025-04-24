@@ -4,21 +4,34 @@ import { useRouter } from 'vue-router';
 import ResetPasswordComponent from "@/components/ResetPasswordComponent.vue";
 import BookingsOversightComponent from "@/components/BookingsOversightComponent.vue";
 
+// Definierar props för att ta emot vald användare
 const props = defineProps({
   selectedUser: Object
 });
 
+// Definierar emits för att skicka händelser till föräldrakomponenten
 const emit = defineEmits(['save-user', 'delete-user', 'show-invoice']);
 
+// Använd Vue Router för navigering
 const router = useRouter();
 
-// Använd en flagga för att kontrollera om vi ska visa som ny användare
+// Flagga för att avgöra om det är en ny användare eller en redigering
 const isNewUser = ref(true);
+// Användarobjektet som ska redigeras eller skapas
 const user = ref(createEmptyUser());
+// Spara ursprunglig e-post för att upptäcka ändringar
 const originalEmail = ref('');
+// Kontrollera om lösenordsmodalen ska visas
 const showResetPassword = ref(false);
+// Kontrollera om bokningsöversiktsmodalen ska visas
 const showBookingsOversight = ref(false);
 
+// Beräkna formulärets titel baserat på om det är en ny användare eller redigering
+const formTitle = computed(() => {
+  return isNewUser.value ? "Skapa Användare" : "Redigera Användare";
+});
+
+// Skapa ett tomt användarobjekt för nya användare
 function createEmptyUser() {
   return {
     firstname: '',
@@ -30,10 +43,7 @@ function createEmptyUser() {
   };
 }
 
-const formTitle = computed(() => {
-  return isNewUser.value ? "Skapa Användare" : "Redigera Användare";
-});
-
+// Övervaka ändringar i vald användare
 watch(
   () => props.selectedUser,
   (newVal) => {
@@ -52,7 +62,9 @@ watch(
   { immediate: true }
 );
 
+// Spara användaren (ny eller uppdaterad)
 const saveUser = () => {
+  // Validera att obligatoriska fält är ifyllda
   if (!user.value.firstname.trim() || !user.value.lastname.trim()) {
     alert("Förnamn och efternamn är obligatoriska.");
     return;
@@ -74,6 +86,7 @@ const saveUser = () => {
     delete userData.email;
   }
 
+  // Skicka användardata till föräldrakomponenten
   emit('save-user', userData);
 
   // Återställ endast om det var en ny användare
@@ -82,6 +95,12 @@ const saveUser = () => {
   }
 };
 
+// Begär bekräftelse för borttagning av användare
+const requestDeleteUser = () => {
+  emit('delete-user', user.value.id);
+};
+
+// Visar faktura för användaren
 const goToInvoice = () => {
   if (!user.value.id) {
     alert("Användar-id saknas");
@@ -90,26 +109,35 @@ const goToInvoice = () => {
   emit('show-invoice', user.value.id);
 };
 
+// Visar modal för lösenordsåterställning
 const showResetPasswordModal = () => {
   showResetPassword.value = true;
 };
 
+// Stänger modal för lösenordsåterställning
 const closeResetPasswordModal = () => {
   showResetPassword.value = false;
 };
 
+// Navigerar till resurssidan för bokning
 const navigateToPickResource = () => {
   router.push({ name: 'PickResource', query: { userId: user.value.id, returnTo: 'Admin' } });
 };
 
+// ---- USER STATUS MANAGEMENT ----
+// Avaktiverar eller aktiverar en användare
 const deactivateUser = () => {
   console.log("Avaktivera/aktivera-knappen klickad");
+  // TODO: Implementera logik för att avaktivera/aktivera användare
 };
 
+// ---- BOOKINGS OVERSIGHT ----
+// Visar bokningsöversiktsmodal
 const openBookingsOversight = () => {
   showBookingsOversight.value = true;
 };
 
+// Stänger bokningsöversiktsmodal
 const closeBookingsOversight = () => {
   showBookingsOversight.value = false;
 };
@@ -137,7 +165,6 @@ const closeBookingsOversight = () => {
     <label>E-post</label>
     <input v-model="user.email" type="email" placeholder="Ange e-post" />
     
-    <!-- Uppdaterad lösenordsdel -->
     <div v-if="isNewUser" class="temp-password-container">
       <label>Temporärt Lösenord</label>
       <input v-model="user.password" type="password" placeholder="Ange lösenord" class="password-input" />
@@ -154,10 +181,9 @@ const closeBookingsOversight = () => {
     
     <div class="action-buttons">
       <button @click="saveUser">{{ isNewUser ? "Lägg till användare" : "Spara ändringar" }}</button>
-      <button v-if="!isNewUser" @click="$emit('delete-user', user.id)">Ta bort</button>
+      <button v-if="!isNewUser" @click="requestDeleteUser">Ta bort</button>
     </div>
     
-    <!-- Nya knappar -->
     <div class="extra-buttons" v-if="!isNewUser">
       <button @click="goToInvoice">Fakturera</button>
       <button @click="showResetPasswordModal">Återställ lösenord</button>

@@ -8,13 +8,15 @@ const props = defineProps({
 
 const emit = defineEmits(['save-resource', 'show-confirmation-dialog']);
 
-const localResource = ref({}); // Lokal kopia av newResource
+// Lokal kopia av resursdata som kan ändras utan att påverka ursprungspropen direkt
+const localResource = ref({});
 
-// Kopiera props.newResource till localResource vid redigering
+// Uppdatera lokala resursobjektet när propsen ändras
 watch(
   () => props.newResource,
   (newVal) => {
     if (newVal) {
+      // Extrahera och formatera tidsvärdena korrekt
       localResource.value = {
         ...newVal,
         bookingTimeMin: newVal.bookingTimeMin?.slice(0, 5) || "", // Visa endast HH:MM
@@ -26,7 +28,9 @@ watch(
   { immediate: true, deep: true }
 );
 
+// Sparar resursen genom att skicka data till föräldrakomponenten
 const saveResource = () => {
+  // Formatera tidsvärdena med sekunder innan de skickas
   emit('save-resource', {
     ...localResource.value,
     bookingTimeMin: localResource.value.bookingTimeMin + ':00', // Lägg till sekunder
@@ -35,7 +39,9 @@ const saveResource = () => {
   });
 };
 
+// Formaterar tidsinmatning för att stödja upp till 99 timmar
 const formatTimeInput = (event, field) => {
+  // Tillåt endast siffror och kolon
   let value = event.target.value.replace(/[^\d:]/g, '');
   
   if (value.includes(':')) {

@@ -17,13 +17,13 @@ const selectedBooking = ref(null);    // Vald bokning för detaljer
 onMounted(fetchBookingsAndResources);
 
 
- // Hämtar bokningar och resurser från API
- 
+// Hämtar bokningar och resurser från API
 async function fetchBookingsAndResources() {
   try {
     const [bookingsData, resourcesData] = await Promise.all([
       APIService.get('bookings'),
       APIService.get('resources')
+    
     ]);
     bookings.value = bookingsData;
     resources.value = resourcesData;
@@ -38,8 +38,7 @@ async function fetchBookingsAndResources() {
 }
 
 
- // Formaterar tid enligt 24-timmarsformat
- 
+// Formaterar tid enligt 24-timmarsformat
 const formatTime = (date) => {
   return date.toLocaleTimeString('sv-SE', {
     hour: '2-digit',
@@ -48,8 +47,7 @@ const formatTime = (date) => {
   });
 };
 
- // Formaterar bokningstid med stöd för flerdagsbokningar
-
+// Formaterar bokningstid med stöd för flerdagsbokningar
 const formatBookingTime = (dateFrom, dateTo) => {
   const start = new Date(dateFrom);
   const end = new Date(dateTo);
@@ -95,10 +93,8 @@ const getFullBookingDates = (booking) => {
   return `${startDate.toLocaleDateString('sv-SE')} - ${endDate.toLocaleDateString('sv-SE')}`;
 };
 
-// ---- COMPUTED PROPERTIES ----
-/**
- * Bearbetar och transformerar bokningar för visning
- */
+
+//Bearbetar och transformerar bokningar för visning
 const transformedBookings = computed(() => {
   return bookings.value.flatMap(booking => {
     if (!booking.dateFrom || !booking.dateTo) return []; // Ignorera bokningar utan datum
@@ -164,30 +160,25 @@ const weekBookings = computed(() => {
 });
 
 //Navigerar till föregående vecka
- 
 const goToPreviousWeek = () => {
   selectedDate.value = new Date(selectedDate.value.setDate(selectedDate.value.getDate() - 7));
 };
 
 
 //Navigerar till nästa vecka
-
 const goToNextWeek = () => {
   selectedDate.value = new Date(selectedDate.value.setDate(selectedDate.value.getDate() + 7));
 };
 
 
- //Beräknar position från toppen för en bokning
- 
+//Beräknar position från toppen för en bokning
 const calculateTopPosition = (booking) => booking.startMinutes + 'px';
 
-  //Beräknar höjd för en bokning
-
+//Beräknar höjd för en bokning
 const calculateHeight = (booking) => booking.durationMinutes + 'px';
 
 
- // Kontrollerar om en bokning pågår just nu
- 
+// Kontrollerar om en bokning pågår just nu
 const isOngoingBooking = (booking) => {
   const now = new Date();
   const start = new Date(booking.utcDateFrom);
@@ -195,8 +186,7 @@ const isOngoingBooking = (booking) => {
   return now >= start && now <= end;
 };
 
- // Hämtar bokningar för specifik resurs och dag
- 
+// Hämtar bokningar för specifik resurs och dag
 const getBookingsForResourceAndDay = (resourceId, day) => {
   return weekBookings.value.filter(booking => 
     booking.resourceId === resourceId && booking.day === day
@@ -204,22 +194,19 @@ const getBookingsForResourceAndDay = (resourceId, day) => {
 };
 
 
- // Hanterar val av bokning
-
+// Hanterar val av bokning
 const selectBooking = (booking) => {
   selectedBooking.value = booking;
 };
 
 
- // Stänger detaljvyn för bokning
- 
+// Stänger detaljvyn för bokning
 const closePopup = () => {
   selectedBooking.value = null;
 };
 
 
- // Beräknar veckonumret för ett givet datum
- 
+// Beräknar veckonumret för ett givet datum
 const getWeekNumber = (date) => {
   const tempDate = new Date(date.getTime());
   tempDate.setHours(0, 0, 0, 0);
