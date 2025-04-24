@@ -10,23 +10,25 @@ const props = defineProps({
 
 const bookings = ref([]);         // Alla bokningar
 const resources = ref([]);        // Alla resurser
+const users = ref([]);            // Alla användare
 const selectedResource = ref('all'); // Vald resurs
 const selectedDate = ref(new Date()); // Valt datum
 const selectedBooking = ref(null);    // Vald bokning för detaljer
 
-onMounted(fetchBookingsAndResources);
+onMounted(fetchAllData);
 
-
-// Hämtar bokningar och resurser från API
-async function fetchBookingsAndResources() {
+// Hämtar bokningar, resurser och användare från API
+async function fetchAllData() {
   try {
-    const [bookingsData, resourcesData] = await Promise.all([
+    const [bookingsData, resourcesData, usersData] = await Promise.all([
       APIService.get('bookings'),
-      APIService.get('resources')
-    
+      APIService.get('resources'),
+      APIService.get('users')
     ]);
+    
     bookings.value = bookingsData;
     resources.value = resourcesData;
+    users.value = usersData;
 
     // Tilldela en slumpmässig resurs om användaren inte är admin
     if (!props.isAdmin && resources.value.length > 0) {
@@ -37,6 +39,14 @@ async function fetchBookingsAndResources() {
   }
 }
 
+// Hämtar användarens fullständiga namn baserat på ID
+function getUserFullName(userId) {
+  const user = users.value.find(u => u.id === userId);
+  if (user) {
+    return `${user.firstname} ${user.lastname}`;
+  }
+  return `User ${userId}`;
+}
 
 // Formaterar tid enligt 24-timmarsformat
 const formatTime = (date) => {
@@ -298,7 +308,7 @@ const getWeekNumber = (date) => {
     <p><strong>Resurs:</strong> {{ selectedBooking.resource }}</p>
     <p><strong>Tid:</strong> {{ getFullBookingTime(selectedBooking) }}</p>
     <p><strong>Datum:</strong> {{ getFullBookingDates(selectedBooking) }}</p>
-    <p><strong>Bokad av:</strong> User {{ selectedBooking.userId }}</p>
+    <p><strong>Bokad av:</strong> {{ getUserFullName(selectedBooking.userId) }}</p>
   </div>
     </div>
   </div>
@@ -578,7 +588,8 @@ html, body {
   padding: 2px;
 }
 
-@media (max-width: 800px) {
+
+@media (max-width: 200px) {
   .admin-booking-overview {
     padding: 0;
   }
