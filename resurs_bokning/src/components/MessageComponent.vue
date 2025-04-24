@@ -10,8 +10,8 @@ const message = defineModel('message', {
     <div v-if="message != ''" class="message-overlay" @click="message = ''"></div>
     
     <div v-if="message != ''" class="message-container">
-      {{ message }}
-      <button @click="message = ''" class="close-button">&times;</button>
+      <div class="message-text">{{ message }}</div>
+      <button @click="message = ''" class="ok-button">OK</button>
     </div>
   </div>
 </template>
@@ -34,8 +34,8 @@ const message = defineModel('message', {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 20px 40px 20px 20px;
-  background-color: #ffffff;
+  padding: 25px 20px;
+  background-color: white;
   color: black;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
@@ -43,17 +43,30 @@ const message = defineModel('message', {
   min-width: 300px;
   text-align: center;
   font-size: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.close-button {
-  position: absolute;
-  top: 5px;
-  right: 10px;
-  background: none;
+.message-text {
+  margin-bottom: 20px;
+}
+
+.ok-button {
+  background-color: white;
+  color: black;
   border: none;
-  color: white;
-  font-size: 1.5rem;
+  border-radius: 4px;
+  padding: 8px 30px;
+  font-size: 1rem;
   font-weight: bold;
   cursor: pointer;
+  transition: background-color 0.2s;
+  text-transform: uppercase;
+  margin-top: 5px;
+}
+
+.ok-button:hover {
+  background-color: #eee;
 }
 </style>
