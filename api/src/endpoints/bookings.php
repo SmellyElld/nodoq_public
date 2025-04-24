@@ -1,48 +1,66 @@
 <?php
 declare (strict_types = 1);
 
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function bookings($args){
-    switch((new Request) -> getMethod()) {
+    switch($args['request'] -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::KIOSK, $args['user']);
-            getBookings($args);
-            break;
+            return getBookings($args);
         case 'POST':
             Validate::authorization(Constant::USER, $args['user']);
-            newBooking($args);
-            break;
+            return newBooking($args);
         default:
-            ResponseError::methodNotAllowed();
+            return ResponseError::methodNotAllowed();
     }
 }
 
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function bookingsId($args) {
     if ((int) $args['params']['id'] != $args['params']['id']) {
-        ResponseError::badRequest('parameter id is not an integer');
+        return ResponseError::badRequest('parameter id is not an integer');
     }
 
-    switch((new Request) -> getMethod()) {
+    switch($args['request'] -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::KIOSK, $args['user']);
-            getBooking($args);
-            break;
+            return getBooking($args);
         case 'PUT':
             Validate::authorization(Constant::USER, $args['user']);
-            updateBooking($args);
-            break;
+            return updateBooking($args);
         case 'DELETE':
             Validate::authorization(Constant::USER, $args['user']);
-            deleteBooking($args);
-            break;
+            return deleteBooking($args);
         default:
-            ResponseError::methodNotAllowed();
+            return ResponseError::methodNotAllowed();
     }
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function getBookings($args) {
-    $db = new DB();
-    $request = new Request();
+    $db = $args['db'];
+    $request = $args['request'];
     $data = $request -> getGetData();
     
     //Select sql statement based on role
@@ -60,7 +78,7 @@ function getBookings($args) {
             FROM bookings';
         $prepareParams['userId'] = $args['user'] -> getId();
     } else {
-        ResponseError::forbidden();
+        return ResponseError::forbidden();
     }
 
     //Validate input params
@@ -72,7 +90,7 @@ function getBookings($args) {
     ];
     $validatedData = Validate::inputArray($pattern, $data);
     if (!$validatedData['ok']) {
-        ResponseError::badRequest('', $validatedData['validationFailures']);
+        return ResponseError::badRequest('', $validatedData['validationFailures']);
     }
     $validatedData = $validatedData['export'];
 
@@ -85,7 +103,7 @@ function getBookings($args) {
             ['id' => $validatedData['resourceId']]
         );
         if (!$resourceIdExists) {
-            ResponseError::badRequest('resource does not exist');
+            return ResponseError::badRequest('resource does not exist');
         }
 
         $sqlWhere[] = 'resource_id = :resourceId';
@@ -102,7 +120,7 @@ function getBookings($args) {
                 ['id' => $validatedData['userId']]
             );
             if (!$userIdExists) {
-                ResponseError::badRequest('user does not exist');
+                return ResponseError::badRequest('user does not exist');
             }
         }
         $sqlWhere[] = 'user_id = :userId';
@@ -146,12 +164,19 @@ function getBookings($args) {
         [DB::ALWAYS_ARRAY]
     );
 
-    new Response($response);
+    return new Response($response);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function getBooking($args) {
-    $db = new DB();
+    $db = $args['db'];
     $bookingId = $args['params']['id'];
 
     $prepareParams = [];
@@ -167,7 +192,7 @@ function getBooking($args) {
             FROM bookings';
         $prepareParams['userId'] = $args['user'] -> getId();
     } else {
-        ResponseError::forbidden();
+        return ResponseError::forbidden();
     }
 
     //Validate booking id
@@ -178,7 +203,7 @@ function getBooking($args) {
         ['id' => $bookingId]
     );
     if (!$isBookingId) {
-        ResponseError::badRequest('booking does not exist');
+        return ResponseError::badRequest('booking does not exist');
     }
     $prepareParams['bookingId'] = $bookingId;
 
@@ -196,14 +221,21 @@ function getBooking($args) {
     $prepareParams
     );
 
-    new Response($response);
+    return new Response($response);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function newBooking($args) {
-    $request = new Request();
+    $request = $args['request'];
     $data = $request -> getPostData();
-    $db = new DB();
+    $db = $args['db'];
 
     $pattern = [
         'userId' => [Validate::INT_POSITIVE],
@@ -226,20 +258,27 @@ function newBooking($args) {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
     $response = new stdClass();
     $response -> id = $db -> db -> lastInsertId();
     $response -> message = 'Booking created successfully';
-    new Response($response, 201);
+    return new Response($response, 201);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function updateBooking($args) {
-    $request = new Request();
+    $request = $args['request'];
     $data = $request -> getPutData();
-    $db = new DB();
+    $db = $args['db'];
     
     $pattern = [
         'bookingId' => [Validate::INT_POSITIVE, Validate::REQUIRED],
@@ -262,27 +301,34 @@ function updateBooking($args) {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
     $response = new stdClass();
     $response -> message = 'Booking updated successfully';
-    new Response($response);
+    return new Response($response);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function validateBooking($args, $data, $db, $pattern) {
     $validatedData = Validate::inputArray($pattern, $data);
 
     if (!$validatedData['ok']) {
-        ResponseError::badRequest('', $validatedData['validationFailures']);
+        return ResponseError::badRequest('', $validatedData['validationFailures']);
     }
 
     $validatedData = $validatedData['export'];
 
     //Do not allow user to change or book
     if (!Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
-        
+
     }
 
     //Check userId
@@ -293,7 +339,7 @@ function validateBooking($args, $data, $db, $pattern) {
             WHERE user_id = :id',
             ['id' => $validatedData['userId']]
         )) {
-            ResponseError::badRequest('User does not exist');
+            return ResponseError::badRequest('User does not exist');
         }
     } else {
         $validatedData['userId'] = $args['user'] -> getId();
@@ -325,7 +371,7 @@ function validateBooking($args, $data, $db, $pattern) {
             ['id' => $validatedData['bookingId']]
         )['resourceId'];
         if (!is_int($validatedData['resourceId'])) {
-            ResponseError::badRequest('booking could not be found');
+            return ResponseError::badRequest('booking could not be found');
         }
         $bookingIdSql = ' AND booking_id != :bookingId';
         $bookingIdParam = ['bookingId' => $validatedData['bookingId']];
@@ -381,7 +427,7 @@ function validateBooking($args, $data, $db, $pattern) {
 
     //Date to is smaler than date from
     if ($dateTo < $dateFrom) {
-        ResponseError::badRequest('dateTo is earlier than dateFrom');
+        return ResponseError::badRequest('dateTo is earlier than dateFrom');
     }
 
     //Booking is to short
@@ -467,22 +513,29 @@ function validateBooking($args, $data, $db, $pattern) {
 
     //Send bad request if any errors
     if (count($bookingErrors) > 0) {
-        ResponseError::badRequest('could not book', $bookingErrors);
+        return ResponseError::badRequest('could not book', $bookingErrors);
     }
 
     return $validatedData;
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function deleteBooking($args) {
-    $db = new DB();
+    $db = $args['db'];
 
     $pattern = [
         'bookingId' => [Validate::INT_POSITIVE, Validate::REQUIRED],
     ];
     $validatedData = Validate::inputArray($pattern, ['bookingId' => $args['params']['id']]);
     if (!$validatedData['ok']) {
-        ResponseError::badRequest('', $validatedData['validationFailures']);
+        return ResponseError::badRequest('', $validatedData['validationFailures']);
     }
     $validatedData = $validatedData['export'];
     
@@ -501,7 +554,7 @@ function deleteBooking($args) {
         WHERE booking_id = :id' . $userSql,
         ['id' => $validatedData['bookingId'], ...$userParams]
     )) {
-        ResponseError::badRequest('booking does not exist');
+        return ResponseError::badRequest('booking does not exist');
     }
 
     $err = $db -> try(
@@ -511,8 +564,8 @@ function deleteBooking($args) {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
-    new Response([], 204);
+    return new Response([], 204);
 }

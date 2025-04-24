@@ -10,7 +10,7 @@ class Request {
     /**
      * Parameters only to be used in testing and wont work by default!
      */
-    function __construct($method = null, $data = null) {
+    function __construct(string|null $method = null, string|null $data = null) {
         if (!(defined('Settings::IS_TEST') && Settings::IS_TEST)) {
             $data = null;
             $method = null;
@@ -76,9 +76,9 @@ class Request {
         return getallheaders()['Authorization'] ?? false;
     }
 
-    function validateMethod(string $requestedMethod): void{
+    function validateMethod(string $requestedMethod){
         if (strtolower($_SERVER['REQUEST_METHOD']) !== strtolower($requestedMethod)){
-            ResponseError::methodNotAllowed('The requested resource requires annother method', strtoupper($requestedMethod));
+            return ResponseError::methodNotAllowed('The requested resource requires annother method', strtoupper($requestedMethod));
         }
     }
 }

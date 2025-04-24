@@ -1,58 +1,74 @@
 <?php
 declare (strict_types = 1);
 
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function users($args){
-    switch((new Request) -> getMethod()) {
+    switch($args['request'] -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
-            getAllUsers();
-            break;
+            return getAllUsers($args);
         case 'POST':
             Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
-            newUser();
-            break;
+            return newUser($args);
         case 'PUT':
             Validate::authorization(Constant::USER, $args['user']);
-            updatePassword($args);
-            break;
+            return updatePassword($args);
         default:
-            ResponseError::methodNotAllowed();
+            return ResponseError::methodNotAllowed();
     }
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function usersId($args) {
     if ((int) $args['params']['id'] != $args['params']['id']) {
-        ResponseError::badRequest('parameter id is not an integer');
+        return ResponseError::badRequest('parameter id is not an integer');
     }
 
-    switch((new Request) -> getMethod()) {
+    switch($args['request'] -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::USER, $args['user']);
-            getUser($args);
-            break;
+            return getUser($args);
         case 'PUT':
             Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
-            updateUser($args);
-            break;
+            return updateUser($args);
         case 'DELETE':
             Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
-            deleteUser($args);
-            break;
+            return deleteUser($args);
         default:
-            ResponseError::methodNotAllowed();
+            return ResponseError::methodNotAllowed();
     }
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function getUser($args) {
     $currentUId = (int) $args['user'] -> getId();
     $selectedUId = (int) $args['params']['id'];
-    $db = new DB();
+    $db = $args['db'];
 
     if (!Validate::authorization(Constant::ADMINISTRATOR, $args['user'], false)) {
         if ($currentUId !== $selectedUId) {
-            ResponseError::forbidden('You are not allowed to get user information about another user');
+            return ResponseError::forbidden('You are not allowed to get user information about another user');
         }
     } else {
         //Check if user exists
@@ -63,7 +79,7 @@ function getUser($args) {
             ['id' => $selectedUId]
         );
         if (!$userExistst) {
-            ResponseError::badRequest('User does not exist');
+            return ResponseError::badRequest('User does not exist');
         }
     }
 
@@ -88,12 +104,19 @@ function getUser($args) {
         ['id' => $selectedUId],
     );
 
-    new Response($response);
+    return new Response($response);
 }
 
-
-function getAllUsers() {
-    $db = new DB();
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
+function getAllUsers($args) {
+    $db = $args['db'];
 
     $response = $db -> query(
         'SELECT user_id, firstname, lastname, email, apartment, role, is_password_temporary, is_active
@@ -114,13 +137,20 @@ function getAllUsers() {
         [],[DB::ALWAYS_ARRAY]
     );
 
-    new Response($response);
+    return new Response($response);
 }
 
-
-function newUser() {
-    $db = new DB();
-    $request = new Request();
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
+function newUser($args) {
+    $db = $args['db'];
+    $request = $args['request'];
     $data = $request -> getPostData();
 
     $validatedData['password'] = Validate::input($data, 'password');
@@ -138,17 +168,17 @@ function newUser() {
         }
     }
     if (count($validationErrors) > 0) {
-        ResponseError::badRequest(implode(', ', $validationErrors) . ' not provided or has errors');
+        return ResponseError::badRequest(implode(', ', $validationErrors) . ' not provided or has errors');
     }
 
     //Check if email is correct
     if (!Validate::email($validatedData['email'])) {
-        ResponseError::badRequest('not an email adress');
+        return ResponseError::badRequest('not an email adress');
     }
 
     //Check if role exists
     if (!Validate::role($validatedData['role'])) {
-        ResponseError::badRequest('The provided role does not exist');
+        return ResponseError::badRequest('The provided role does not exist');
     }
 
     if ($db -> itemExists(
@@ -157,11 +187,11 @@ function newUser() {
         WHERE email = :email',
         ['email' => $validatedData['email']]
         )) {
-        ResponseError::badRequest('email already in use');
+        return ResponseError::badRequest('email already in use');
     }
 
     if (!Validate::passwordRequirements($validatedData['password'])) {
-        ResponseError::badRequest('password is either to short or to common');
+        return ResponseError::badRequest('password is either to short or to common');
     }
     $passwordHash = password_hash($validatedData['password'], Settings::ALGORITHM);
 
@@ -180,13 +210,21 @@ function newUser() {
     
     $response = new stdClass();
     $response -> message = 'User added successfully';
-    new Response($response, 201);
+    $response -> id = $db -> db -> lastInsertId();
+    return new Response($response, 201);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function updateUser($args){
-    $db = new DB();
-    $request = new Request();
+    $db = $args['db'];
+    $request = $args['request'];
     $data = $request -> getPutData();
     $userId = (int) $args['params']['id'];
 
@@ -205,23 +243,23 @@ function updateUser($args){
         }
     }
     if (count($validationErrors) > 0) {
-        ResponseError::badRequest(implode(', ', $validationErrors) . ' is empty or has errors');
+        return ResponseError::badRequest(implode(', ', $validationErrors) . ' is empty or has errors');
     }
 
     //Check if email is correct
     if ($validatedData['email']) {
         if (!Validate::email($validatedData['email'])) {
-            ResponseError::badRequest('not an email adress');
+            return ResponseError::badRequest('not an email adress');
         }
     }
 
     //Check if role exists
     if ($validatedData['role']) {
         if (!Validate::role($validatedData['role'])) {
-            ResponseError::badRequest('The provided role does not exist');
+            return ResponseError::badRequest('The provided role does not exist');
         }
         if ($args['user'] -> getId() === $userId) {
-            ResponseError::badRequest('Cannot change own role');
+            return ResponseError::badRequest('Cannot change own role');
         }
     }
 
@@ -231,12 +269,12 @@ function updateUser($args){
         WHERE email = :email',
         ['email' => $validatedData['email']])
     ) {
-        ResponseError::badRequest('email already in use');
+        return ResponseError::badRequest('email already in use');
     }
 
     if ($validatedData['password']) {
         if (!Validate::passwordRequirements($validatedData['password'])) {
-            ResponseError::badRequest('password is either to short or to common');
+            return ResponseError::badRequest('password is either to short or to common');
         }
         $validatedData['password_hash'] = password_hash($validatedData['password'], Settings::ALGORITHM);
         $validatedData['is_password_temporary'] = true;
@@ -251,7 +289,7 @@ function updateUser($args){
         WHERE user_id = :id',
         ['id' => $userId])
     ) {
-        ResponseError::badRequest('user does not exist');
+        return ResponseError::badRequest('user does not exist');
     }
 
     //Build sql statement with parameters
@@ -265,7 +303,7 @@ function updateUser($args){
     }
     $setParts = implode(', ', $setParts);
     if ($setParts == '') {
-        ResponseError::badRequest('nothing to update');
+        return ResponseError::badRequest('nothing to update');
     }
 
     $err = $db -> try(
@@ -275,27 +313,34 @@ function updateUser($args){
         [...$validatedData, 'id' => $userId]
     );
     if($err !== true) {
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
     $response = new stdClass();
     $response -> message = 'User updated successfully';
-    new Response($response);
+    return new Response($response);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function updatePassword($args) {
-    $db = new DB();
-    $request = new Request();
+    $db = $args['db'];
+    $request = $args['request'];
     $data = $request -> getPutData();
     $userId = $args['user'] -> getId();
 
     $password = Validate::input($data, 'password');
     if (!$password) {
-        ResponseError::badRequest('password is empty or not provided');
+        return ResponseError::badRequest('password is empty or not provided');
     }
     if(!Validate::passwordRequirements($password)) {
-        ResponseError::badRequest('password is either to short or to common');
+        return ResponseError::badRequest('password is either to short or to common');
     }
 
     $passwordHash = password_hash($password, Settings::ALGORITHM);
@@ -307,22 +352,29 @@ function updatePassword($args) {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
     $response = new stdClass();
     $response -> message = 'password changed successfully';
-    new Response($response);
+    return new Response($response);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function deleteUser($args) {
     $currentUId = (int) $args['user'] -> getId();
     $selectedUId = (int) $args['params']['id'];
-    $db = new DB();
+    $db = $args['db'];
 
     if (!($currentUId !== $selectedUId)) {
-        ResponseError::badRequest('Cannot delete the currently logged in account');
+        return ResponseError::badRequest('Cannot delete the currently logged in account');
     }
 
     //Check that user exists
@@ -333,7 +385,7 @@ function deleteUser($args) {
         ['id' => $selectedUId]
     );
     if(!$userExists) {
-        ResponseError::badRequest('User does not exist');
+        return ResponseError::badRequest('User does not exist');
     }
 
     //Delete user
@@ -344,25 +396,32 @@ function deleteUser($args) {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
-    new Response([], 204, true);
+    return new Response([], 204, true);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function disable($args) {
-    Validate::requestMethod('POST', (new Request) -> getMethod());
+    Validate::requestMethod('POST', $args['request'] -> getMethod());
     if ((int) $args['params']['id'] != $args['params']['id']) {
-        ResponseError::badRequest('parameter id is not an integer');
+        return ResponseError::badRequest('parameter id is not an integer');
     }
 
     $currentUId = (int) $args['user'] -> getId();
     $selectedUId = (int) $args['params']['id'];
-    $db = new DB();
+    $db = $args['db'];
 
     if (!($currentUId !== $selectedUId)) {
-        ResponseError::badRequest('Cannot disable currently logged in user');
+        return ResponseError::badRequest('Cannot disable currently logged in user');
     }
 
     //Check that user exists
@@ -373,7 +432,7 @@ function disable($args) {
         ['id' => $selectedUId]
     );
     if(!$userExists) {
-        ResponseError::badRequest('User does not exist');
+        return ResponseError::badRequest('User does not exist');
     }
 
     $err = $db -> try(
@@ -384,27 +443,34 @@ function disable($args) {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
     $response = new stdClass();
     $response -> message = 'Succesfully disabled user';
-    new Response($response, 200);
+    return new Response($response, 200);
 }
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function enable($args) {
-    Validate::requestMethod('POST', (new Request) -> getMethod());
+    Validate::requestMethod('POST', $args['request'] -> getMethod());
     if ((int) $args['params']['id'] != $args['params']['id']) {
-        ResponseError::badRequest('parameter id is not an integer');
+        return ResponseError::badRequest('parameter id is not an integer');
     }
 
     $currentUId = (int) $args['user'] -> getId();
     $selectedUId = (int) $args['params']['id'];
-    $db = new DB();
+    $db = $args['db'];
 
     if (!($currentUId !== $selectedUId)) {
-        ResponseError::badRequest('Cannot disable currently logged in user');
+        return ResponseError::badRequest('Cannot disable currently logged in user');
     }
 
     //Check that user exists
@@ -415,7 +481,7 @@ function enable($args) {
         ['id' => $selectedUId]
     );
     if(!$userExists) {
-        ResponseError::badRequest('User does not exist');
+        return ResponseError::badRequest('User does not exist');
     }
 
     $err = $db -> try(
@@ -426,10 +492,10 @@ function enable($args) {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
     $response = new stdClass();
     $response -> message = 'Succesfully enabled user';
-    new Response($response, 200);
+    return new Response($response, 200);
 }
