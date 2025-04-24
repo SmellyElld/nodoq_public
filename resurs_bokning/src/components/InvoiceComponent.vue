@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useUserStore } from '@/stores/userStore';
+import { useResourcesStore } from '@/stores/resourcesStore'; // Lägg till denna import
 
 const props = defineProps({
   userId: {
@@ -16,13 +17,14 @@ const props = defineProps({
 
 const bookingsStore = useBookingsStore();
 const userStore = useUserStore();
+const resourcesStore = useResourcesStore(); // Lägg till resourcesStore
 
 const invoiceItems = ref([]);
 const selectedUser = ref(null);
 const selectedYear = ref(new Date().getFullYear());
-const selectedMonth = ref(new Date().getMonth() + 1); // Default to current month
+const selectedMonth = ref(new Date().getMonth() + 1); // Standard är nuvarande månad
 
-// Helper function to format dates as ISO 8601 with time zone
+// Hjälpfunktion för att formatera datum som ISO 8601 med tidszon
 const formatISOWithTimezone = (date) => {
   const pad = (num) => String(num).padStart(2, '0');
   const year = date.getFullYear();
@@ -38,31 +40,69 @@ const formatISOWithTimezone = (date) => {
   return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${sign}${offsetHours}:${offsetMinutes}`;
 };
 
-// Fetch user and bookings data
+// Hämta användar- och bokningsdata
 onMounted(async () => {
   try {
     selectedUser.value = await userStore.getUsers(props.userId);
+    const resources = await resourcesStore.getResources(); // Hämta alla resurser först
 
-    const currentDate = new Date();
-    const startOfMonth = formatISOWithTimezone(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
-    const startOfLastMonth = formatISOWithTimezone(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
-    const endOfLastMonth = formatISOWithTimezone(new Date(currentDate.getFullYear(), currentDate.getMonth(), 0));
+    // Beräkna start- och slutdatum för den valda månaden
+    const startDate = new Date(selectedYear.value, selectedMonth.value - 1, 1);
+    const endDate = new Date(selectedYear.value, selectedMonth.value, 0);
 
-    const bookings = await bookingsStore.getBookings('', startOfLastMonth, endOfLastMonth, '', props.userId);
-    invoiceItems.value = bookings.map(booking => ({
-      resource: booking.resourceName,
-      pricePerHour: booking.price,
-      hours: (new Date(booking.dateTo) - new Date(booking.dateFrom)) / (1000 * 60 * 60),
-      total: booking.price * ((new Date(booking.dateTo) - new Date(booking.dateFrom)) / (1000 * 60 * 60)),
-      dateFrom: booking.dateFrom,
-      dateTo: booking.dateTo
-    }));
+    // Formatera datum för API-anrop
+    const startDateStr = formatISOWithTimezone(startDate);
+    const endDateStr = formatISOWithTimezone(endDate);
+
+    // Hämta alla bokningar för den valda perioden
+    const bookings = await bookingsStore.getBookings('', startDateStr, endDateStr, '', props.userId);
+    
+    // Mappa bokningar med resursnamn från resources
+    invoiceItems.value = bookings.map(booking => {
+      const resource = resources.find(r => r.id === booking.resourceId);
+      return {
+        resource: resource ? resource.name : 'Okänd resurs',
+        pricePerHour: booking.price,
+        hours: (new Date(booking.dateTo) - new Date(booking.dateFrom)) / (1000 * 60 * 60),
+        total: booking.price * ((new Date(booking.dateTo) - new Date(booking.dateFrom)) / (1000 * 60 * 60)),
+        dateFrom: booking.dateFrom,
+        dateTo: booking.dateTo
+      };
+    });
   } catch (error) {
-    console.error('Error fetching data:', error);
+    console.error('Fel vid hämtning av data:', error);
   }
 });
 
-// Filter invoice items based on selected month and year
+// Uppdatera bokningar när år eller månad ändras
+watch([selectedYear, selectedMonth], async ([newYear, newMonth]) => {
+  try {
+    const resources = await resourcesStore.getResources(); // Hämta resurser igen vid uppdatering
+    const startDate = new Date(newYear, newMonth - 1, 1);
+    const endDate = new Date(newYear, newMonth, 0);
+    
+    const startDateStr = formatISOWithTimezone(startDate);
+    const endDateStr = formatISOWithTimezone(endDate);
+
+    const bookings = await bookingsStore.getBookings('', startDateStr, endDateStr, '', props.userId);
+    
+    invoiceItems.value = bookings.map(booking => {
+      const resource = resources.find(r => r.id === booking.resourceId);
+      return {
+        resource: resource ? resource.name : 'Okänd resurs',
+        pricePerHour: booking.price,
+        hours: (new Date(booking.dateTo) - new Date(booking.dateFrom)) / (1000 * 60 * 60),
+        total: booking.price * ((new Date(booking.dateTo) - new Date(booking.dateFrom)) / (1000 * 60 * 60)),
+        dateFrom: booking.dateFrom,
+        dateTo: booking.dateTo
+      };
+    });
+  } catch (error) {
+    console.error('Fel vid uppdatering av bokningar:', error);
+  }
+});
+
+// Filtrera fakturaposter baserat på vald månad och år
 const filteredInvoiceItems = computed(() => {
   return invoiceItems.value.filter(item => {
     const bookingDate = new Date(item.dateFrom);
@@ -73,12 +113,12 @@ const filteredInvoiceItems = computed(() => {
   });
 });
 
-// Calculate total sum
+// Beräkna totalsumma
 const totalSum = computed(() => {
   return filteredInvoiceItems.value.reduce((sum, item) => sum + item.total, 0);
 });
 
-// Print the invoice
+// Skriv ut fakturan
 const printInvoice = () => {
   const printWindow = window.open('', '_blank');
   const printContent = `
@@ -131,13 +171,7 @@ const printInvoice = () => {
   printWindow.print();
 };
 
-// Generate years for the dropdown
-const years = computed(() => {
-  const currentYear = new Date().getFullYear();
-  return [currentYear, currentYear - 1];
-});
-
-// Generate months for the dropdown
+// Genererar månader för dropdown
 const months = computed(() => {
   return Array.from({ length: 12 }, (_, i) => ({
     value: i + 1,
@@ -175,7 +209,7 @@ const months = computed(() => {
       </button>
     </div>
 
-    <!-- Bokningar med scroll -->
+    <!-- Bokningar -->
     <div class="invoice-scrollable">
       <table class="invoice-table">
         <thead>
@@ -318,11 +352,12 @@ const months = computed(() => {
 }
 
 .invoice-scrollable {
-  max-height: 400px;
+  max-height: 240px; /* Ändra från 400px till 240px för att visa ca 4 rader */
   overflow-y: auto;
   border: 1px solid #ddd;
   border-radius: 8px;
   padding: 10px;
+  margin: 15px 0;
 }
 
 .invoice-table {
@@ -373,28 +408,14 @@ const months = computed(() => {
   text-align: right; /* Justera texten till höger för första cellen i foten */
 }
 
-.invoice-table th, .invoice-table td {
-  padding: 15px;
-  text-align: left;
-  border-bottom: 1px solid #ddd;
+.invoice-table tr {
+  height: 50px; 
 }
 
-.invoice-table th {
-  background-color: #f5f5f5;
-  font-size: 1rem;
-  font-weight: bold;
-  color: #333;
-}
-
-.invoice-table td {
-  font-size: 0.95rem;
-  color: #555;
-}
-
-.invoice-table tfoot td {
-  font-weight: bold;
-  font-size: 1rem;
-  color: #333;
+.invoice-table td, .invoice-table th {
+  padding: 12px 15px; /* Justerad padding för kompaktare utseende */
+  height: 20px; /* Fast höjd för cellerna */
+  line-height: 1.2; /* Mindre radavstånd */
 }
 
 .invoice-actions {

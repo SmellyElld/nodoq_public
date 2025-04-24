@@ -1,9 +1,9 @@
 <template>
   <div class="admin-container">
     <h1 class="admin-title">Adminpanel</h1>
-    <div class="panel-container">
+    <div class="panel-container admin-sections">
       <!-- Användare -->
-      <div class="panel side-panel">
+      <div class="panel side-panel admin-section">
         <h2 class="panel-title">Användare</h2>
         <button @click="showUserFormView" class="action-button">Lägg till ny användare</button>
         <button @click="toggleSortOrderUsers" class="sort-button">
@@ -24,12 +24,12 @@
       </div>
 
       <!-- Formulär -->
-      <div class="panel middle-panel">
+      <div class="panel middle-panel admin-section">
         <div class="form-container">
           <NewUserComponent
             v-if="currentForm === 'user'"
             :selectedUser="selectedUser"
-            @save-user="saveUser"
+            @save-user="handleSaveUser"
             @delete-user="requestDeleteUser"
             @show-invoice="showInvoice"
           />
@@ -37,8 +37,6 @@
             v-if="currentForm === 'resource'"
             :newResource="newResource"
             :selectedResourceId="selectedResourceId"
-            :availableIntervals="availableIntervals"
-            :bookingTimeError="bookingTimeError"
             @update:newResource="updateNewResource"
             @save-resource="saveResource"
             @show-confirmation-dialog="showConfirmationDialog = $event"
@@ -47,7 +45,7 @@
       </div>
 
       <!-- Resurser -->
-      <div class="panel side-panel">
+      <div class="panel side-panel admin-section">
         <h2 class="panel-title">Resurser</h2>
         <button @click="showResourceFormView" class="action-button">Lägg till ny resurs</button>
         <button @click="toggleSortOrderResources" class="sort-button">
@@ -79,7 +77,7 @@
       @cancel="showUserDeleteConfirmation = false"
     />
     
-    <!-- Confirmation Dialog for Resources (unchanged) -->
+    <!-- Confirmation Dialog for Resources -->
     <ConfirmationDialog 
       v-if="showConfirmationDialog" 
       :isOpen="showConfirmationDialog"
@@ -99,7 +97,6 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
 import { useUserStore } from '@/stores/userStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 import ConfirmationDialog from '@/components/ConfirmationDialog.vue';
@@ -108,13 +105,17 @@ import NewUserComponent from '@/components/NewUserComponent.vue';
 import InvoiceComponent from '@/components/InvoiceComponent.vue';
 import WaveBackground from '@/components/WaveBackground.vue';
 
-const router = useRouter();
+// Skapar instanser av användar- och resursbutiker
 const userStore = useUserStore();
 const resourcesStore = useResourcesStore();
 
-const users = ref([]); // Säkerställ att detta är en tom array som standard
+// Lista med alla användare
+const users = ref([]);
+
+// Lista med alla resurser
 const resources = ref([]);
 
+// Objekt för ny eller redigerad resurs
 const newResource = ref({
   name: '',
   price: 0,
@@ -122,179 +123,166 @@ const newResource = ref({
   color: '#ffaa00'
 });
 
+// ID för vald resurs
 const selectedResourceId = ref(null);
+
+// Objekt för vald användare
 const selectedUser = ref(null);
+
+// Sökfilter för användare
 const searchUserQuery = ref('');
+
+// Sökfilter för resurser
 const searchResourceQuery = ref('');
 
+// Sorteringsordning för användare
 const sortAscendingUsers = ref(true);
+
+// Sorteringsordning för resurser
 const sortAscendingResources = ref(true);
 
-const bookingTimeError = ref('');
-const availableIntervals = ref([]);
+// Visar bekräftelsedialog för borttagning av resurs
 const showConfirmationDialog = ref(false);
-const currentForm = ref('resource'); 
 
+// Aktuellt formulär som visas
+const currentForm = ref('resource');
+
+// Visar bekräftelsedialog för borttagning av användare
 const showUserDeleteConfirmation = ref(false);
+
+// ID för användare som ska tas bort
 const userToDelete = ref(null);
 
+// Visar fakturamodal
 const showInvoiceModal = ref(false);
+
+// ID för användare i faktura
 const selectedUserId = ref(null);
 
-// Hämta användare och resurser vid montering
+// ---- LIFECYCLE HOOKS ----
+// Hämtar data när komponenten monteras
 onMounted(async () => {
+  await fetchInitialData();
+});
+
+// ---- DATA FETCHING ----
+// Hämtar initial data för användare och resurser
+async function fetchInitialData() {
   try {
     users.value = await userStore.getUsers();
     resources.value = await resourcesStore.getResources();
   } catch (error) {
     console.error('Error fetching data:', error);
-    users.value = []; // Fallback till tom array om API-anropet misslyckas
   }
-});
+}
 
-// Visa användarformulär
+// ---- UI NAVIGATION ----
+// Visar formulär för att skapa/redigera användare
 const showUserFormView = () => {
-  selectedUser.value = null; // Återställ användarformäret
-  currentForm.value = 'user'; // Visa användarformuläret
+  selectedUser.value = null;
+  currentForm.value = 'user';
 };
 
-// Visa resursformulär
+// Visar formulär för att skapa/redigera resurs
 const showResourceFormView = () => {
-  selectedResourceId.value = null; // Återställ resursformuläret
+  selectedResourceId.value = null;
   newResource.value = {
     name: '',
-    price: '',
+    price: 0,
     description: '',
     color: '#ffaa00'
   };
-  currentForm.value = 'resource'; // Visa resursformuläret
+  currentForm.value = 'resource';
 };
 
-// Funktion för att toggla sorteringsriktningen för användare
+// Växlar sorteringsordning för användare
 const toggleSortOrderUsers = () => {
   sortAscendingUsers.value = !sortAscendingUsers.value;
 };
 
-// Funktion för att toggla sorteringsriktningen för resurser
+// Växlar sorteringsordning för resurser
 const toggleSortOrderResources = () => {
   sortAscendingResources.value = !sortAscendingResources.value;
 };
 
-// Filtrering och sortering av användare
-const filteredUsers = computed(() => {
-  if (!users.value || users.value.length === 0) return []; // Kontrollera att users.value inte är tomt
-  const filtered = users.value.filter(user =>
-    `${user.firstname} ${user.lastname}`.toLowerCase().includes(searchUserQuery.value.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchUserQuery.value.toLowerCase())
-  );
-  return filtered.sort((a, b) => {
-    const nameA = `${a.firstname || ''} ${a.lastname || ''}`.trim() || a.email;
-    const nameB = `${b.firstname || ''} ${b.lastname || ''}`.trim() || b.email;
-    if (sortAscendingUsers.value) {
-      return nameA.localeCompare(nameB);
-    } else {
-      return nameB.localeCompare(nameA);
-    }
-  });
-});
-
-// Filtrering och sortering av resurser
-const filteredResources = computed(() => {
-  if (!resources.value || resources.value.length === 0) return []; // Kontrollera att resources.value inte är tomt
-  const filtered = resources.value.filter(resource =>
-    resource.name?.toLowerCase().includes(searchResourceQuery.value.toLowerCase())
-  );
-  return filtered.sort((a, b) => {
-    if (sortAscendingResources.value) {
-      return a.name.localeCompare(b.name);
-    } else {
-      return b.name.localeCompare(a.name);
-    }
-  });
-});
-
-// Skapa ny användare
-const createNewUser = () => {
-  selectedUser.value = null; // Återställ formuläret
-  showUserForm.value = true; // Visa formuläret
-};
-
-// Redigera användare
+// ---- USER MANAGEMENT ----
+// Hanterar redigering av användare
 const editUser = (user) => {
-  selectedUser.value = { ...user }; // Ladda användarens data
-  currentForm.value = 'user'; // Visa användarformuläret
+  selectedUser.value = { ...user };
+  currentForm.value = 'user';
 };
 
-// Spara användare
-const saveUser = async (user) => {
+// Sparar eller skapar en användare
+const handleSaveUser = async (userData) => {
   try {
-    if (user.id) {
-      // Uppdatera användare
-      await userStore.updateUser(user, user.id);
+    if (selectedUser.value) {
+      await userStore.updateUser(userData, selectedUser.value.id);
     } else {
-      // Skapa ny användare
-      await userStore.newUser(user);
+      await userStore.newUser(userData);
     }
-    users.value = await userStore.getUsers(); // Uppdatera användarlistan
-    currentForm.value = null; // Dölj formuläret
+    users.value = await userStore.getUsers();
+    selectedUser.value = null;
+    currentForm.value = 'user';
   } catch (error) {
     console.error('Error saving user:', error);
   }
 };
 
-// Ta bort användare
-const deleteUser = async (userId) => {
+// Begär bekräftelse för borttagning av användare
+const requestDeleteUser = (userId) => {
+  userToDelete.value = userId;
+  showUserDeleteConfirmation.value = true;
+};
+
+// Bekräftar och utför borttagning av användare
+const confirmDeleteUser = async () => {
   try {
-    await userStore.deleteUser(userId);
-    users.value = await userStore.getUsers(); // Uppdatera användarlistan
-    currentForm.value = null; // Dölj formuläret
+    await userStore.deleteUser(userToDelete.value);
+    users.value = await userStore.getUsers();
+    selectedUser.value = null;
+    currentForm.value = 'user';
   } catch (error) {
     console.error('Error deleting user:', error);
+  } finally {
+    showUserDeleteConfirmation.value = false;
   }
 };
 
-// Navigera till ManageUser sidan för en specifik användare
-const goToManageUser = (userId) => {
-  router.push({ name: 'ManageUser', params: { userId } });
-};
-
-// Redigera resurs
+// ---- RESOURCE MANAGEMENT ----
+// Hanterar redigering av resurs
 const editResource = async (resource) => {
   try {
     selectedResourceId.value = resource.id;
-    const fetchedResource = await resourcesStore.getResources(resource.id); // Hämta uppdaterad data från API
-    newResource.value = { ...fetchedResource }; // Uppdatera `newResource` med den hämtade datan
-    currentForm.value = 'resource'; // Visa resursformuläret
+    const fetchedResource = await resourcesStore.getResources(resource.id);
+    newResource.value = { ...fetchedResource };
+    currentForm.value = 'resource';
   } catch (error) {
     console.error('Error fetching resource:', error);
   }
 };
 
-// Spara resurs
+// Sparar eller skapar en resurs
 const saveResource = async (updatedResource) => {
-  console.log("Försöker spara resurs:", updatedResource); // Logga data som skickas
   try {
     if (selectedResourceId.value !== null) {
-      console.log("Uppdaterar resurs med ID:", selectedResourceId.value);
       await resourcesStore.updateResource(selectedResourceId.value, updatedResource);
     } else {
-      console.log("Skapar ny resurs...");
       await resourcesStore.newResource(updatedResource);
     }
-    console.log("Resurs sparad framgångsrikt.");
+    resources.value = await resourcesStore.getResources();
     selectedResourceId.value = null;
     resetForm();
   } catch (error) {
-    console.error("Fel vid sparande av resurs:", error.message || error);
+    console.error('Error saving resource:', error);
   }
 };
 
-// Ta bort resurs
+// Raderar en resurs
 const deleteResource = async () => {
   try {
     if (selectedResourceId.value !== null) {
       await resourcesStore.deleteResource(selectedResourceId.value);
-      resources.value = await resourcesStore.getResources(); // Uppdatera resurslistan
+      resources.value = await resourcesStore.getResources();
       selectedResourceId.value = null;
       resetForm();
       showConfirmationDialog.value = false;
@@ -304,91 +292,59 @@ const deleteResource = async () => {
   }
 };
 
-
-// Återställ formulär
+// Återställer formulärdata
 const resetForm = () => {
   newResource.value = {
     name: '',
     price: 0,
     description: '',
-    bookingTimeMin: '00:00:00',
-    bookingTimeMax: '00:00:00',
-    bookingInterval: '00:00:00',
-    color: '#ffaa00',
+    color: '#ffaa00'
   };
 };
 
-// Validera bokningstid
-const isValidBookingTime = (time) => {
-  const regex = /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/;
-  return regex.test(time);
-};
-
-// Uppdatera bokningstid och tillgängliga intervaller
-const updateBookingTime = () => {
-  if (!isValidBookingTime(newResource.value.bookingTime)) {
-    bookingTimeError.value = 'Ange en giltig tid i formatet HH:MM:SS.';
-    availableIntervals.value = []; // Rensa tillgängliga intervaller om tiden är ogiltig
-    return;
-  } else {
-    bookingTimeError.value = ''; // Rensa felmeddelande
-  }
-}
-// Prevent invalid input
-const preventInvalidInput = (event) => {
-  // Tillåt endast siffror och kolon
-  const allowedKeys = ['Backspace', 'ArrowLeft', 'ArrowRight', 'Tab'];
-  if (!allowedKeys.includes(event.key) && !/^[0-9:]$/.test(event.key)) {
-    event.preventDefault(); // Förhindra inmatning av ogiltiga tecken
-  }
-};
-
-// Konvertera HH:MM:SS till minuter
-const convertToMinutes = (time) => {
-  const parts = time.split(':');
-  return (parseInt(parts[0]) * 60) + parseInt(parts[1]);
-};
-
-
-
-// Uppdatera newResource från barnkomponenten
+// Uppdaterar resursdata från barnkomponent
 const updateNewResource = (updatedResource) => {
   newResource.value = updatedResource;
 };
 
-function requestDeleteUser(userId) {
-  userToDelete.value = userId;
-  showUserDeleteConfirmation.value = true;
-}
-
-async function confirmDeleteUser() {
-  try {
-    await userStore.deleteUser(userToDelete.value);
-    users.value = await userStore.getUsers();
-  } catch (error) {
-    console.error('Error deleting user:', error);
-  } finally {
-    showUserDeleteConfirmation.value = false;
-  }
-}
-
-// Function to open the invoice modal
-const openInvoiceModal = (userId) => {
+// ---- INVOICE MANAGEMENT ----
+// Visar faktura för vald användare
+const showInvoice = (userId) => {
   selectedUserId.value = userId;
   showInvoiceModal.value = true;
 };
 
-// Function to close the invoice modal
+// Stänger fakturamodal
 const closeInvoiceModal = () => {
   showInvoiceModal.value = false;
   selectedUserId.value = null;
 };
 
-// Function to show invoice
-const showInvoice = (userId) => {
-  selectedUserId.value = userId;
-  showInvoiceModal.value = true;
-};
+// ---- COMPUTED PROPERTIES ----
+// Filtrerad och sorterad lista av användare
+const filteredUsers = computed(() => {
+  if (!users.value.length) return [];
+  const filtered = users.value.filter(user =>
+    `${user.firstname} ${user.lastname}`.toLowerCase().includes(searchUserQuery.value.toLowerCase()) ||
+    user.email.toLowerCase().includes(searchUserQuery.value.toLowerCase())
+  );
+  return filtered.sort((a, b) => {
+    const nameA = `${a.firstname || ''} ${a.lastname || ''}`.trim() || a.email;
+    const nameB = `${b.firstname || ''} ${b.lastname || ''}`.trim() || b.email;
+    return sortAscendingUsers.value ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
+  });
+});
+
+// Filtrerad och sorterad lista av resurser
+const filteredResources = computed(() => {
+  if (!resources.value.length) return [];
+  const filtered = resources.value.filter(resource =>
+    resource.name?.toLowerCase().includes(searchResourceQuery.value.toLowerCase())
+  );
+  return filtered.sort((a, b) => {
+    return sortAscendingResources.value ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
+  });
+});
 </script>
 
 <style scoped>
@@ -448,7 +404,7 @@ const showInvoice = (userId) => {
 }
 
 .panel-title {
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: bold;
   color: #34495e;
   margin-bottom: 20px;
@@ -458,12 +414,13 @@ const showInvoice = (userId) => {
 .action-button {
   background-color: #3498db;
   color: white;
-  padding: 15px 20px;
+  padding: clamp(10px, 2vw, 15px) clamp(15px, 3vw, 20px);
   border: none;
   border-radius: 8px;
-  font-size: 1.2rem;
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   cursor: pointer;
   margin-bottom: 15px;
+  width: 100%;
   transition: background-color 0.3s ease;
 }
 
@@ -474,12 +431,13 @@ const showInvoice = (userId) => {
 .sort-button {
   background-color: #95a5a6;
   color: white;
-  padding: 12px 16px;
+  padding: clamp(8px, 1.5vw, 12px) clamp(12px, 2vw, 16px);
   border: none;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: clamp(0.8rem, 1.2vw, 1rem);
   cursor: pointer;
   margin-bottom: 15px;
+  width: 100%;
   transition: background-color 0.3s ease;
 }
 
@@ -488,10 +446,11 @@ const showInvoice = (userId) => {
 }
 
 .search-input {
-  padding: 12px;
+  padding: clamp(8px, 1.5vw, 12px);
   border: 1px solid #ccc;
   border-radius: 8px;
-  font-size: 1.2rem;
+  
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   margin-bottom: 15px;
   width: 100%;
   box-sizing: border-box;
@@ -506,13 +465,17 @@ const showInvoice = (userId) => {
 .item-button {
   background-color: #ecf0f1;
   color: #2c3e50;
-  padding: 15px;
+  padding: clamp(10px, 2vw, 15px);
   border: 1px solid #bdc3c7;
   border-radius: 8px;
   text-align: left;
-  font-size: 1.2rem;
+  font-size: clamp(0.9rem, 1.5vw, 1.2rem);
   cursor: pointer;
   transition: background-color 0.3s ease;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .item-button:hover {
@@ -568,5 +531,78 @@ const showInvoice = (userId) => {
 
 .close-button:hover {
   background: #e60000;
+}
+
+@media (max-width: 1400px) {
+  .side-panel {
+    min-width: 280px;
+    max-width: 350px;
+  }
+
+  .panel-title {
+    font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+  }
+
+  .item-button {
+    padding: clamp(8px, 1.5vw, 12px);
+  }
+}
+
+@media (max-width: 1200px) {
+  .side-panel {
+    min-width: 250px;
+    max-width: 300px;
+  }
+}
+
+@media (max-width: 768px) {
+  .side-panel {
+    min-width: 200px;
+    max-width: 100%;
+  }
+
+  .panel-title {
+    font-size: clamp(1.2rem, 2vw, 1.5rem);
+  }
+
+  .action-button, .sort-button {
+    padding: 8px 12px;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+  }
+
+  .search-input {
+    padding: 8px;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+  }
+
+  .item-button {
+    padding: 8px;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+  }
+}
+
+.admin-sections {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+}
+
+.admin-section {
+  flex: 1;
+  background-color: #ffffff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Responsive styles for small screens */
+@media (max-width: 768px) {
+  .admin-sections {
+    flex-direction: column;
+  }
+  
+  .admin-section {
+    margin-bottom: 20px;
+  }
 }
 </style>
