@@ -1,6 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import APIService from '@/services/APIService';
+import DroppDown from './DroppDown.vue';
+import { useUserStore } from '@/stores/userStore';
 
 const WEEKDAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 
@@ -13,6 +15,7 @@ const resources = ref([]);        // Alla resurser
 const selectedResource = ref('all'); // Vald resurs
 const selectedDate = ref(new Date()); // Valt datum
 const selectedBooking = ref(null);    // Vald bokning för detaljer
+const selectBookingUser = ref(null);
 
 onMounted(fetchBookingsAndResources);
 
@@ -23,7 +26,6 @@ async function fetchBookingsAndResources() {
     const [bookingsData, resourcesData] = await Promise.all([
       APIService.get('bookings'),
       APIService.get('resources')
-    
     ]);
     bookings.value = bookingsData;
     resources.value = resourcesData;
@@ -197,6 +199,7 @@ const getBookingsForResourceAndDay = (resourceId, day) => {
 // Hanterar val av bokning
 const selectBooking = (booking) => {
   selectedBooking.value = booking;
+  getUser(booking.userId);
 };
 
 
@@ -214,11 +217,30 @@ const getWeekNumber = (date) => {
   const week1 = new Date(tempDate.getFullYear(), 0, 4);
   return 1 + Math.round(((tempDate - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
 };
+
+function getUser(id) {
+  useUserStore().getUsers(id)
+    .then((data) => selectBookingUser.value = data);
+}
+
+function getFormatedUserText(id) {
+  if (selectBookingUser.value?.id != id) {
+    return null;
+  }
+
+  const user = selectBookingUser.value;
+
+  if (user.firstname && user.lastname) {
+    return `${user.firstname} ${user.lastname} (${user.id})`
+  }
+  return user.email
+}
+
 </script>
 
 <template>
-  <div :class="['admin-booking-overview', { 'admin-small': isAdmin }]">
-    <div class="header">
+  <div :class="['admin-booking-overview', { 'admin-full': isAdmin }]">
+    <div class="header" v-if="!isAdmin">
     </div>
     <!-- Navigering för veckor -->
     <div class="week-navigation">
@@ -229,13 +251,13 @@ const getWeekNumber = (date) => {
     
     <!-- Dropdown för resurser -->
     <div class="dropdown-container">
-      <select v-model="selectedResource" class="resource-dropdown">
-        <!-- ska bara kunna se alla bokningar om man är admin -->
-        <option v-if="isAdmin" value="all">Alla bokningar</option>
-        <option v-for="resource in resources" :key="resource.id" :value="resource.id">
-          {{ resource.name }}
-        </option>
-      </select>
+      <DroppDown 
+        :options="resources.map(resource => ({...resource, selected: resource.id === selectedResource?.id, text: resource.name}))"
+        :firstOption="isAdmin ? {text: 'Alla bokningar', id: 'all'} : undefined"
+        :search="true"
+        placeholder="Välj en resurs..."
+        @choice="(resource) => selectedResource = resource.id"
+      />
     </div>
 
     <!-- Kalender -->
@@ -295,10 +317,10 @@ const getWeekNumber = (date) => {
   <div class="booking-popup">
     <button class="booking-close-button" @click="closePopup" title="Stäng">×</button>
     <h3>Detaljer om bokning</h3>
-    <p><strong>Resurs:</strong> {{ selectedBooking.resource }}</p>
+    <p v-if="isAdmin"><strong>Resurs:</strong> {{ selectedBooking.resource }}</p>
     <p><strong>Tid:</strong> {{ getFullBookingTime(selectedBooking) }}</p>
     <p><strong>Datum:</strong> {{ getFullBookingDates(selectedBooking) }}</p>
-    <p><strong>Bokad av:</strong> User {{ selectedBooking.userId }}</p>
+    <p v-if="isAdmin"><strong>Bokad av:</strong> {{ getFormatedUserText(selectedBooking.userId) ?? selectedBooking.userId }}</p>
   </div>
     </div>
   </div>
@@ -343,14 +365,14 @@ html, body {
   display: flex;
   justify-content: center;
   margin: 0;
-  padding: 10px 0;
+  padding: 1rem 0;
   background-color: #f1f1f1;
   border-bottom: 1px solid #ddd;
 }
 
 .week-navigation {
   display: flex;
-  justify-content: space-between;
+  justify-content: space-around;
   align-items: center;
   padding: 10px;
   background-color: #f9f9f9;
@@ -505,11 +527,6 @@ html, body {
   left: 5%;
 }
 
-.booking-line:hover {
-  transform: scale(1.05);
-  z-index: 3;
-}
-
 .booking-line.ongoing-booking {
   border: 2px solid #0056b3;
 }
@@ -544,20 +561,13 @@ html, body {
   width: 16px;
   height: 16px;
   font-size: 12px;
-  background: none;
-  border: none;
   cursor: pointer;
-  color: #999;
   padding: 0;
   margin: 0;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.booking-close-button:hover {
-  color: #333;
 }
 
 .booking-popup h3 {

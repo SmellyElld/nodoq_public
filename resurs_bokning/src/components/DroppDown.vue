@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref, toRaw, watch } from 'vue';
 
-const props = defineProps(['options', 'search', 'placeholder']);
+const props = defineProps(['options', 'firstOption', 'search', 'placeholder']);
 const emits = defineEmits(['choice']);
 const shownOptions = ref(props.options);
 const open = ref(false);
@@ -20,7 +20,7 @@ function handleSearch (query) {
 }
 
 function select (id) {
-    choice.value = props.options.find((opt) => {
+    choice.value = [...props.options, props.firstOption].find((opt) => {
         return opt.id == id;
     });
     open.value = false;
@@ -47,7 +47,7 @@ onMounted(() => {
 <template>
     <div class="droppdown-container" id="droppdown-container">
         <div class="button">
-            <div @click="open=!open" class="closed" :style="{borderColor: choice?.color ?? 'gray'}">{{ choice?.text ?? props.placeholder }}</div>
+            <div @click="open=!open" class="closed" :style="{borderColor: choice?.color ?? 'gray'}">{{ choice?.text ?? props?.firstOption?.text ?? props.placeholder }}</div>
         </div>
         <div v-if="open" class="droppDown" id="droppDown">
             <div class="search-container" v-if="props.search">
@@ -59,6 +59,7 @@ onMounted(() => {
                 </div>
             </div>
             <ul v-if="shownOptions.length > 0">
+                <li v-if="props.firstOption" @click="select(props.firstOption.id)">{{ props.firstOption.text }}</li>
                 <li v-for="option in shownOptions" :key="option" @click="select(option.id)" :style="{borderColor: option?.color ?? 'black'}">{{ option.text }} </li>
             </ul>
         </div>
