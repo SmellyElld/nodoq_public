@@ -60,6 +60,10 @@ CREATE TABLE `users` (
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
 
+INSERT INTO `users` (email, role, password_hash, is_password_temporary ,refresh_token) VALUES 
+('kiosk@kiosk.kiosk', 'kiosk', '', 0, ''),
+('default@admin.com','administrator','$2y$10$faqBBgYEu9aCRV1ezZRE8.Qno1KvZ.AVEQOpTjBbjExjj6DKo/wLO', 1, '');
+
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
 /*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
