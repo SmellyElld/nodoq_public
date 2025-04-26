@@ -61,6 +61,8 @@ const goToUserPage = () => {
     box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
     font-family: 'Inter', sans-serif;
     color: #333;
+    margin-top: 50vh;
+    transform: translateY(calc(130%/2 * -1));
   }
   
   .button-group {
