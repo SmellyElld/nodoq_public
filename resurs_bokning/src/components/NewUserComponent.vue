@@ -4,6 +4,8 @@ import ResetPasswordComponent from "@/components/ResetPasswordComponent.vue";
 import ModalComponent from './ModalComponent.vue';
 import InvoiceComponent from './InvoiceComponent.vue';
 import AdminBookingComponent from './AdminBookingComponent.vue';
+import ListBookingsComponent from './ListBookingsComponent.vue';
+import { useUserStore } from '@/stores/userStore';
 
 // Definierar props för att ta emot vald användare
 const props = defineProps({
@@ -13,6 +15,7 @@ const props = defineProps({
 // Definierar emits för att skicka händelser till föräldrakomponenten
 const emit = defineEmits(['save-user', 'delete-user', 'enable-user', 'disable-user']);
 
+const isCurrentUser = ref(false);
 // Flagga för att avgöra om det är en ny användare eller en redigering
 const isNewUser = ref(true);
 // Användarobjektet som ska redigeras eller skapas
@@ -22,10 +25,11 @@ const originalEmail = ref('');
 // Kontrollera om lösenordsmodalen ska visas
 const showResetPassword = ref(false);
 // Kontrollera om bokningsöversiktsmodalen ska visas
-
 const showInvoice = ref(false);
 
 const showBookingComp = ref(false);
+
+const showBookingsList = ref(false);
 
 // Beräkna formulärets titel baserat på om det är en ny användare eller redigering
 const formTitle = computed(() => {
@@ -40,28 +44,31 @@ function createEmptyUser() {
     email: '',
     password: '',
     apartment: '',
+    isActive: true,
     role: 'user'
   };
 }
 
 // Övervaka ändringar i vald användare
-watch(
-  () => props.selectedUser,
-  (newVal) => {
-    if (newVal) {
-      // Redigera befintlig användare
-      isNewUser.value = false;
-      user.value = { ...newVal, password: '' };
-      originalEmail.value = newVal.email;
-    } else {
-      // Skapa ny användare
-      isNewUser.value = true;
-      user.value = createEmptyUser();
-      originalEmail.value = '';
-    }
-  },
-  { immediate: true }
-);
+watch(() => props.selectedUser, (newVal) => {
+  if (newVal && (newVal.id == useUserStore().getCurrentUser()?.id)) {
+    isCurrentUser.value = true;
+  } else {
+    isCurrentUser.value = false;
+  }
+
+  if (newVal) {
+    // Redigera befintlig användare
+    isNewUser.value = false;
+    user.value = { ...newVal, password: '' };
+    originalEmail.value = newVal.email;
+  } else {
+    // Skapa ny användare
+    isNewUser.value = true;
+    user.value = createEmptyUser();
+    originalEmail.value = '';
+  }
+},{ immediate: true });
 
 // Spara användaren (ny eller uppdaterad)
 const saveUser = () => {
@@ -75,6 +82,7 @@ const saveUser = () => {
     return;
   }
 
+  delete user.value.isActive;
   const userData = { ...user.value };
 
   // Skicka endast lösenord om det har angetts
@@ -114,6 +122,10 @@ const showBookingCompModal = () => {
   showBookingComp.value = true;
 }
 
+const showBookingsListModal = () => {
+  showBookingsList.value = true;
+}
+
 // ---- USER STATUS MANAGEMENT ----
 const userActivation = (active) => {
   if (active) {
@@ -147,8 +159,8 @@ const userActivation = (active) => {
     <label>Lägenhet</label>
     <input v-model="user.apartment" type="text" placeholder="Ange lägenhet" />
     
-    <label>Roll</label>
-    <select v-model="user.role">
+    <label v-if="!isCurrentUser">Roll</label>
+    <select v-model="user.role" v-if="!isCurrentUser">
       <option value="user">User</option>
       <option value="administrator">Administrator</option>
     </select>
@@ -156,13 +168,14 @@ const userActivation = (active) => {
     <div class="buttons-container">
       <div class="extra-buttons" v-if="!isNewUser">
         <button @click="showInvoiceModal">Fakturera</button>
-        <button @click="showResetPasswordModal">Återställ lösenord</button>
-        <button @click="userActivation(!props.selectedUser.isActive)">{{ props.selectedUser.isActive ? 'Avaktivera' : 'Aktivera' }}</button>
-        <button @click="showBookingCompModal" class="book-button">Boka</button>
+        <button @click="showResetPasswordModal" v-if="!isCurrentUser">Återställ lösenord</button>
+        <button @click="userActivation(!user.isActive)" v-if="!isCurrentUser">{{ props.selectedUser.isActive ? 'Avaktivera' : 'Aktivera' }}</button>
+        <button @click="showBookingCompModal" class="book-button" v-if="!isCurrentUser">Boka</button>
+        <button @click="showBookingsListModal">Visa bokningar</button>
       </div>
       <div class="action-buttons">
         <button @click="saveUser">{{ isNewUser ? "Lägg till användare" : "Spara ändringar" }}</button>
-        <button v-if="!isNewUser" @click="requestDeleteUser">Ta bort</button>
+        <button v-if="!isNewUser && !isCurrentUser" @click="requestDeleteUser">Ta bort</button>
       </div>
     </div>
 
@@ -179,6 +192,11 @@ const userActivation = (active) => {
     <!--Book for user -->
     <ModalComponent v-model="showBookingComp" modalTitle="Boka">
       <AdminBookingComponent :userId="user.id"/>
+    </ModalComponent>
+
+    <!--Show bookings-->
+    <ModalComponent v-model="showBookingsList" modalTitle="Bokningar">
+      <ListBookingsComponent :userId="user.id" />
     </ModalComponent>
   </div>
 </template>
