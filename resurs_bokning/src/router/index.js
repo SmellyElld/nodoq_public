@@ -33,16 +33,6 @@ const router = createRouter({
             }
         },
         {
-            path: '/ChangePass',
-            name: 'ChangePass',
-            component: () => import('@/views/ChangePassView.vue'),
-            meta: { 
-                requiresAuth: true, 
-                roles: ['user', 'administrator'],
-                hasMenu: true,
-            }
-        },
-        {
             path: '/kiosk',
             name: 'kiosk',
             component: () => import('@/views/KioskView.vue'),
@@ -71,6 +61,17 @@ const router = createRouter({
                 requiresAuth: true, 
                 roles: ['user', 'administrator'],
                 title: 'Boka',
+                hasMenu: true,
+            }
+        },
+        {
+            path: '/changePassword',
+            name: 'changePassword',
+            component: () => import('@/views/NewPassword.vue'),
+            meta: {
+                requiresAuth: true, 
+                roles: ['user', 'administrator'],
+                title: 'Byt lösenord',
                 hasMenu: true,
             }
         },

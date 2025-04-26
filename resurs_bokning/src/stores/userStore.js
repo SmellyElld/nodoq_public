@@ -5,6 +5,10 @@ import { useFunctionsStore } from "./functionsStore";
 export const useUserStore = defineStore('userStore', () => {
     const funcs = useFunctionsStore();
 
+    function getCurrentUser() {
+        return JSON.parse(localStorage.getItem('user'));
+    }
+
     function getUsers(id = '') {
         return new Promise((resolve, reject) => {
             if (id !== '') {
@@ -138,6 +142,7 @@ export const useUserStore = defineStore('userStore', () => {
         deleteUser,
         setCurrentUserPassword,
         enableUser,
-        disableUser
+        disableUser,
+        getCurrentUser
     }
 });

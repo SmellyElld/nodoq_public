@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router';
 import { useRouter } from 'vue-router';
 import InvoiceComponent from '@/components/InvoiceComponent.vue';
 import ConfirmationDialog from './ConfirmationDialog.vue';
+import { useUserStore } from '@/stores/userStore';
 
 const router = useRouter();
 
@@ -13,8 +14,8 @@ const showInvoiceModal = ref(false);
 const isLogoutDialogOpen = ref(false);
 
 // Hämta inloggad användare från localStorage
-const user = ref(JSON.parse(localStorage.getItem('user')));
-const userId = user.value?.id;
+const user = useUserStore().getCurrentUser();
+const userId = user?.id;
 
 watch(isMenuOpen, () => {
   user.value = JSON.parse(localStorage.getItem('user'));
@@ -53,10 +54,12 @@ const closeInvoiceModal = () => {
     <div class="menu" :class="{open: isMenuOpen}">
       <ul>
         <li v-if="user?.role == 'administrator'"><RouterLink to="/adminDashBoard" @click="toggleMenu">Admin meny</RouterLink></li>
+        <li v-if="user?.role == 'administrator'"><RouterLink to="/admin" @click="toggleMenu">Admin panel</RouterLink></li>
         <li><RouterLink to="/home" @click="toggleMenu">Hem</RouterLink></li>
         <li><RouterLink to="/BookingsOversight" @click="toggleMenu">Bokningar</RouterLink></li>
         <li><RouterLink to="/PickResource" @click="toggleMenu">Resurser</RouterLink></li>
         <li><RouterLink to="" @click="openInvoiceModal">Faktura</RouterLink></li>
+        <li><RouterLink to="/changePassword" @click="toggleMenu">Byt lösenord</RouterLink></li>
         <li><button @click="isLogoutDialogOpen = true">Logga ut</button></li>
       </ul>
     </div>
