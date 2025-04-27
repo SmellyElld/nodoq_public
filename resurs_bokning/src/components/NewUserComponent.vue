@@ -186,7 +186,7 @@ const userActivation = (active) => {
 
     <!-- Invoice Modal -->
     <ModalComponent v-model="showInvoice" modalTitle="Faktura">
-        <InvoiceComponent :userId="user.id" />
+        <InvoiceComponent :userId="user.id" :is-admin="true"/>
     </ModalComponent>
 
     <!--Book for user -->

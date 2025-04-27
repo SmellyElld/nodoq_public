@@ -57,8 +57,7 @@ const closeInvoiceModal = () => {
         <li v-if="user?.role == 'administrator'"><RouterLink to="/admin" @click="toggleMenu">Admin panel</RouterLink></li>
         <li><RouterLink to="/home" @click="toggleMenu">Hem</RouterLink></li>
         <li><RouterLink to="/BookingsOversight" @click="toggleMenu">Bokningar</RouterLink></li>
-        <li><RouterLink to="/PickResource" @click="toggleMenu">Resurser</RouterLink></li>
-        <li><RouterLink to="" @click="openInvoiceModal">Faktura</RouterLink></li>
+        <li><RouterLink to="/invoice" @click="toggleMenu">Faktura</RouterLink></li>
         <li><RouterLink to="/changePassword" @click="toggleMenu">Byt lösenord</RouterLink></li>
         <li><button @click="isLogoutDialogOpen = true">Logga ut</button></li>
       </ul>

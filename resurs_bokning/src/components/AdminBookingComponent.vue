@@ -32,11 +32,6 @@ const promptMessage = ref('');
 const loadedDays = ref(1);
 const loading = ref(false);
 
-watch(route, () => {
-    //date.value = funcs.getIso8601(new Date(route.query.date || new Date()));
-    bookingId.value = route.query.id ?? -1;
-});
-
 watch(bookingId, () => {
     if (bookingId.value > 0) {
         useBookingsStore().getBookings(bookingId.value)

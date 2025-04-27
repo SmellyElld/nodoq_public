@@ -97,8 +97,6 @@ const handleBookClick = (id) => {
     background: #ffffff;
     border-radius: 16px;
     box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
-    font-family: 'Inter', sans-serif;
-    color: #333;
 }
 
 .title {
@@ -168,10 +166,4 @@ ul {
     transform: translateY(-2px);
 }
 
-@media (max-width: 600px) {
-    .booking:hover {
-        transform: none;
-        box-shadow: none;
-    }
-}
 </style>

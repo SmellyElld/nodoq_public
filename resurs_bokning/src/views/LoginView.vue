@@ -28,6 +28,7 @@ function login() {
             } else {
                 isLogin.value = false;
             }
+            errorMessage.value = '';
         })
         .catch((err) => {
             errorMessage.value = err;
@@ -74,7 +75,6 @@ function newPassword() {
             <button type="submit">Bekräfta</button>
         </form>
         <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-
     </div>
 </template>
 
@@ -82,6 +82,8 @@ function newPassword() {
 .login-container, .new-password-container{
     max-width: 400px;
     margin: auto;
+    margin-top: 50vh;
+    transform: translateY(calc(130%/2 * -1));
     padding: 20px;
     background: #ffffff;
     border-radius: 8px;

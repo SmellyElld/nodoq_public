@@ -12,21 +12,17 @@ const emit = defineEmits(['save-resource', 'show-confirmation-dialog']);
 const localResource = ref({});
 
 // Uppdatera lokala resursobjektet när propsen ändras
-watch(
-  () => props.newResource,
-  (newVal) => {
-    if (newVal) {
-      // Extrahera och formatera tidsvärdena korrekt
-      localResource.value = {
-        ...newVal,
-        bookingTimeMin: newVal.bookingTimeMin?.slice(0, 5) || "", // Visa endast HH:MM
-        bookingTimeMax: newVal.bookingTimeMax?.slice(0, 5) || "", // Visa endast HH:MM
-        bookingInterval: newVal.bookingInterval?.slice(0, 5) || "", // Visa endast HH:MM
-      };
-    }
-  },
-  { immediate: true, deep: true }
-);
+watch(() => props.newResource, (newVal) => {
+  if (newVal) {
+    // Extrahera och formatera tidsvärdena korrekt
+    localResource.value = {
+      ...newVal,
+      bookingTimeMin: newVal.bookingTimeMin?.slice(0, 5) || "", // Visa endast HH:MM
+      bookingTimeMax: newVal.bookingTimeMax?.slice(0, 5) || "", // Visa endast HH:MM
+      bookingInterval: newVal.bookingInterval?.slice(0, 5) || "", // Visa endast HH:MM
+    };
+  }
+},{ immediate: true, deep: true });
 
 // Sparar resursen genom att skicka data till föräldrakomponenten
 const saveResource = () => {
@@ -68,7 +64,7 @@ const formatTimeInput = (event, field) => {
     <label>Namn</label>
     <input v-model="localResource.name" type="text" placeholder="Ange namn" />
     
-    <label>Pris</label>
+    <label>Pris per timme</label>
     <input v-model="localResource.price" type="number" placeholder="Ange pris" />
     
     <label>Beskrivning</label>

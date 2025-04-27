@@ -12,6 +12,10 @@ const props = defineProps({
   hidePrintButton: {
     type: Boolean,
     default: false
+  },
+  isAdmin: {
+    type: Boolean,
+    default: false
   }
 });
 
@@ -205,7 +209,7 @@ const months = computed(() => {
 
 <template>
   <div class="invoice-container">
-    <div class="invoice-header">
+    <div class="invoice-header" v-if="isAdmin">
       <p><strong>Kund:</strong> {{ selectedUser?.firstname }} {{ selectedUser?.lastname }}</p>
       <p><strong>E-post:</strong> {{ selectedUser?.email }}</p>
       <p><strong>Datum:</strong> {{ new Date().toLocaleDateString('sv-SE') }}</p>
@@ -267,6 +271,7 @@ const months = computed(() => {
 
 <style scoped>
 .invoice-container {
+  width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -380,7 +385,6 @@ const months = computed(() => {
 .invoice-table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 30px;
   background-color: #ffffff; /* Bakgrundsfärg för tabellen */
   border-radius: 8px; /* Rundade hörn */
   overflow: hidden; /* För att hantera rundade hörn */

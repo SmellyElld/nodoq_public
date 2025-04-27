@@ -1,15 +1,18 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useUserStore } from '@/stores/userStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 import ConfirmationDialog from '@/components/ConfirmationDialog.vue';
 import NewresourceComponent from '@/components/NewresourceComponent.vue';
 import NewUserComponent from '@/components/NewUserComponent.vue';
 import BookingsOversightComponent from '@/components/BookingsOversightComponent.vue';
+import AdminIntro from '@/components/admin/AdminIntro.vue';
 
 // Skapar instanser av användar- och resursbutiker
 const userStore = useUserStore();
 const resourcesStore = useResourcesStore();
+
+const currentUser = ref(userStore.getCurrentUser()); 
 
 // Lista med alla användare
 const users = ref([]);
@@ -26,7 +29,7 @@ const newResource = ref({
 });
 
 // ID för vald resurs
-const selectedResourceId = ref(null);
+const selectedResource = ref(null);
 
 // Objekt för vald användare
 const selectedUser = ref(null);
@@ -47,13 +50,29 @@ const sortAscendingResources = ref(true);
 const showConfirmationDialog = ref(false);
 
 // Aktuellt formulär som visas
-const currentForm = ref('resource');
+const currentForm = ref(localStorage.getItem('defaultAdminForm') ?? 'intro');
 
 // Visar bekräftelsedialog för borttagning av användare
 const showUserDeleteConfirmation = ref(false);
 
 // ID för användare som ska tas bort
 const userToDelete = ref(null);
+
+//Reasign selectedUser
+watch(users, () => {
+  selectedUser.value = users.value.find((user) => user.id == selectedUser.value?.id) ?? null;
+});
+
+watch(currentForm, () => {
+  if (currentForm.value == 'user') {
+    selectedResource.value = null;
+  } else if(currentForm.value == 'resource') {
+    selectedUser.value = null;
+  } else {
+    selectedResource.value = null;
+    selectedUser.value = null;
+  }
+});
 
 // ---- LIFECYCLE HOOKS ----
 // Hämtar data när komponenten monteras
@@ -75,20 +94,20 @@ async function fetchInitialData() {
 // ---- UI NAVIGATION ----
 // Visar formulär för att skapa/redigera användare
 const showUserFormView = () => {
-  selectedUser.value = null;
   currentForm.value = 'user';
+  selectedUser.value = null;
 };
 
 // Visar formulär för att skapa/redigera resurs
 const showResourceFormView = () => {
-  selectedResourceId.value = null;
+  currentForm.value = 'resource';
+  selectedResource.value = null;
   newResource.value = {
     name: '',
     price: 0,
     description: '',
     color: '#ffaa00'
   };
-  currentForm.value = 'resource';
 };
 
 // Växlar sorteringsordning för användare
@@ -104,34 +123,49 @@ const toggleSortOrderResources = () => {
 // ---- USER MANAGEMENT ----
 // Hanterar redigering av användare
 const editUser = (user) => {
-  selectedUser.value = { ...user };
   currentForm.value = 'user';
+  selectedUser.value = { ...user };
 };
 
 // Sparar eller skapar en användare
-const handleSaveUser = async (userData) => {
-  try {
-    if (selectedUser.value) {
-      await userStore.updateUser(userData, selectedUser.value.id);
-    } else {
-      await userStore.newUser(userData);
+const handleSaveUser = (userData) => {
+  if (selectedUser.value) {
+    if(selectedUser.value.id == currentUser.value.id) {
+      delete userData.role;
     }
-    users.value = await userStore.getUsers();
-    selectedUser.value = null;
-    currentForm.value = 'user';
-  } catch (error) {
-    console.error('Error saving user:', error);
+    userStore.updateUser(userData, selectedUser.value.id)
+      .then(() => handlePostRequest(selectedUser.value.id))
+      .catch((err) => console.error(err));
+  } else {
+    userStore.newUser(userData)
+      .then((data) => handlePostRequest(data.id))
+      .catch((err) => console.error(err));
   }
-};
+
+  function handlePostRequest(id) {
+    userStore.getUsers()
+      .then((data) => {
+        users.value = data
+        selectedUser.value = users.value.find((user) => user?.id == id)
+      })
+      .catch((err) => console.error(err));
+  }
+}
 
 const enableUser = (userId) => {
   userStore.enableUser(userId)
-    .then(() => selectedUser.value = userId);
+    .then(() => {
+      userStore.getUsers().then((data) => users.value = data);
+    })
+    .catch((err) => console.error(err));
 }
 
 const disableUser = (userId) => {
   userStore.disableUser(userId)
-    .then(() => selectedUser.value = userId);
+    .then(() => {
+        userStore.getUsers().then((data) => users.value = data);
+      })
+    .catch((err) => console.error(err));
 }
 
 // Begär bekräftelse för borttagning av användare
@@ -145,8 +179,8 @@ const confirmDeleteUser = async () => {
   try {
     await userStore.deleteUser(userToDelete.value);
     users.value = await userStore.getUsers();
-    selectedUser.value = null;
     currentForm.value = 'user';
+    selectedUser.value = null;
   } catch (error) {
     console.error('Error deleting user:', error);
   } finally {
@@ -156,45 +190,43 @@ const confirmDeleteUser = async () => {
 
 // ---- RESOURCE MANAGEMENT ----
 // Hanterar redigering av resurs
-const editResource = async (resource) => {
-  try {
-    selectedResourceId.value = resource.id;
-    const fetchedResource = await resourcesStore.getResources(resource.id);
-    newResource.value = { ...fetchedResource };
-    currentForm.value = 'resource';
-  } catch (error) {
-    console.error('Error fetching resource:', error);
-  }
+const editResource = (resource) => {
+  currentForm.value = 'resource'
+  selectedResource.value = {...resource};
 };
 
 // Sparar eller skapar en resurs
-const saveResource = async (updatedResource) => {
-  try {
-    if (selectedResourceId.value !== null) {
-      await resourcesStore.updateResource(selectedResourceId.value, updatedResource);
-    } else {
-      await resourcesStore.newResource(updatedResource);
-    }
-    resources.value = await resourcesStore.getResources();
-    selectedResourceId.value = null;
-    resetForm();
-  } catch (error) {
-    console.error('Error saving resource:', error);
+const saveResource = (updatedResource) => {
+  if (selectedResource.value !== null) {
+    resourcesStore.updateResource(selectedResource.value?.id, updatedResource)
+      .then(() => handlePostRequest(selectedResource.value.id))
+      .catch((err) => console.error(err));
+  } else {
+    resourcesStore.newResource(updatedResource)
+      .then((data) => handlePostRequest(data.id))
+      .catch((err) => console.error(err));
+  }
+
+  function handlePostRequest(id) {
+    resourcesStore.getResources()
+      .then((data) => {
+        resources.value = data;
+        selectedResource.value = resources.value.find((resource) => resource.id == id);
+      })
+      .catch((err) => console.error(err));
   }
 };
 
 // Raderar en resurs
-const deleteResource = async () => {
-  try {
-    if (selectedResourceId.value !== null) {
-      await resourcesStore.deleteResource(selectedResourceId.value);
-      resources.value = await resourcesStore.getResources();
-      selectedResourceId.value = null;
-      resetForm();
-      showConfirmationDialog.value = false;
-    }
-  } catch (error) {
-    console.error('Error deleting resource:', error);
+const deleteResource = () => {
+  if (selectedResource.value !== null) {
+    resourcesStore.deleteResource(selectedResource.value?.id)
+      .then(() => {
+        resourcesStore.getResources().then((data) => resources.value = data);
+        selectedResource.value = null;
+        resetForm();
+        showConfirmationDialog.value = false;
+      });
   }
 };
 
@@ -217,9 +249,9 @@ const updateNewResource = (updatedResource) => {
 // Filtrerad och sorterad lista av användare
 const filteredUsers = computed(() => {
   if (!users.value.length) return [];
-  const filtered = users.value.filter(user =>
-    `${user.firstname} ${user.lastname}`.toLowerCase().includes(searchUserQuery.value.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchUserQuery.value.toLowerCase())
+  const filtered = users.value.filter(user => 
+    user.role !== 'kiosk' && (`${user.firstname} ${user.lastname}`.toLowerCase().includes(searchUserQuery.value.toLowerCase()) ||
+    user.email.toLowerCase().includes(searchUserQuery.value.toLowerCase()))
   );
   return filtered.sort((a, b) => {
     const nameA = `${a.firstname || ''} ${a.lastname || ''}`.trim() || a.email;
@@ -238,6 +270,14 @@ const filteredResources = computed(() => {
     return sortAscendingResources.value ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
   });
 });
+
+function setDefaultForm(form, changeImmediately) {
+  localStorage.setItem('defaultAdminForm', form);
+  if (changeImmediately) {
+    currentForm.value = form;
+  }
+}
+
 </script>
 
 <template>
@@ -256,33 +296,47 @@ const filteredResources = computed(() => {
             v-for="user in filteredUsers" 
             :key="user.id" 
             class="item-button" 
-            :class="{ 'selected-item': selectedUser && selectedUser.id === user.id, 'is-inactive': selectedUser && !user.isActive }"
+            :class="{ 'selected-item': selectedUser && selectedUser.id === user.id, 'is-inactive': !user.isActive }"
             @click="editUser(user)"
           >
-            {{ user.firstname || user.lastname ? `${user.firstname} ${user.lastname}` : user.email }}
+            {{ user.firstname || user.lastname ? `${user.firstname} ${user.lastname}` : user.email }} {{ user.id == currentUser?.id ? '(Du)' : ''}}
           </button>
         </div>
       </div>
 
       <!-- Formulär -->
       <div class="panel middle-panel admin-section">
-        <div v-if="currentForm === ''">
-
-        </div>
-        <div class="form-container" v-else>
+        <button v-if="currentForm != 'oversight'" @click="currentForm = 'oversight'" class="bookingoversight-button">Bokningsöversikt</button>
+        <div class="form-container">
+          <div v-if="currentForm === ''" class="emptyform-container">
+            <h2 style="text-align: center;">Välkommen igen</h2>
+            <p>Du kan välja vilken sida du kommer till först nedan</p>
+            <div>
+              <button @click="setDefaultForm('user', true)">Ny användare</button>
+              <button @click="setDefaultForm('resource', true)">Ny resurs</button>
+              <button @click="setDefaultForm('oversight', true)">Bokningsöversikt</button>
+            </div>
+          </div>
+          <div v-if="currentForm === 'intro'" class="intro-container">
+            <AdminIntro />
+            <br>
+            <div style="margin: auto; max-width: 40rem;">
+              <button @click="setDefaultForm('', true)" style="font-size: smaller; width: 100%;">Visa inte igen</button><br>
+              <small>Notera att detta kommer att visas om du tömer cachminnet på webbläsaren eller använder en annan webbläsare</small>
+            </div>
+          </div>
           <NewUserComponent
             v-if="currentForm === 'user'"
             :selectedUser="selectedUser"
             @save-user="handleSaveUser"
             @delete-user="requestDeleteUser"
-            @show-invoice="showInvoice"
             @enable-user="enableUser"
             @disable-user="disableUser"
           />
           <NewresourceComponent
             v-if="currentForm === 'resource'"
-            :newResource="newResource"
-            :selectedResourceId="selectedResourceId"
+            :newResource="selectedResource ?? newResource"
+            :selectedResourceId="selectedResource?.id"
             @update:newResource="updateNewResource"
             @save-resource="saveResource"
             @show-confirmation-dialog="showConfirmationDialog = $event"
@@ -307,7 +361,7 @@ const filteredResources = computed(() => {
             v-for="resource in filteredResources" 
             :key="resource.id" 
             class="item-button" 
-            :class="{ 'selected-item': selectedResourceId === resource.id }"
+            :class="{ 'selected-item': selectedResource?.id === resource.id }"
             @click="editResource(resource)"
           >
             {{ resource.name }}
@@ -320,7 +374,9 @@ const filteredResources = computed(() => {
     <ConfirmationDialog 
       v-if="showUserDeleteConfirmation" 
       :isOpen="showUserDeleteConfirmation"
-      message="Är du säker på att du vill radera användaren?"
+      title="Ta bort Användare?"
+      message="Är du säker att du vill radera användaren? Alla bokningar gjorda av användaren tas bort."
+      confirm-text="Ta bort"
       @confirm="confirmDeleteUser" 
       @cancel="showUserDeleteConfirmation = false"
     />
@@ -329,6 +385,9 @@ const filteredResources = computed(() => {
     <ConfirmationDialog 
       v-if="showConfirmationDialog" 
       :isOpen="showConfirmationDialog"
+      title="Ta bort resurs?"
+      message="Är du säker att du vill radera resursen? Alla bokningar som använder resursen tas bort."
+      confirm-text="Ta bort"
       @confirm="deleteResource" 
       @cancel="showConfirmationDialog = false"
     />
@@ -405,6 +464,36 @@ const filteredResources = computed(() => {
   text-align: center;
 }
 
+.emptyform-container {
+  display: flex;
+  flex-direction: column;
+  height: 50%;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.emptyform-container p {
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+}
+.emptyform-container div {
+  display: flex;
+  width: 100%;
+  gap: 0.3rem;
+}
+.emptyform-container div button {
+  flex: 1;
+}
+
+button {
+  border: none;
+  padding: 0.5rem 1rem;
+}
+
+.bookingoversight-button {
+  position: absolute;
+  height: 2rem;
+}
+
 .action-button {
   color: white;
   padding: clamp(10px, 2vw, 15px) clamp(15px, 3vw, 20px);
@@ -468,6 +557,10 @@ const filteredResources = computed(() => {
   color: white;
 }
 
+.item-button.is-inactive.selected-item {
+  background-color: #8c8c8c;
+}
+
 .item-button:hover {
   background-color: #dfe6e9;
 }
@@ -478,7 +571,10 @@ const filteredResources = computed(() => {
 
 .item-button.is-inactive:hover {
   background-color: #b4b4b4;
-  color: #2c3e50;
+}
+
+.item-button.is-inactive.selected-item:hover {
+  background-color: #8c8c8c;
 }
 
 .form-container {

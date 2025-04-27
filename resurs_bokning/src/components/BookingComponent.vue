@@ -6,9 +6,12 @@ const props = defineProps(['date', 'bookedTimes', 'bookingId', 'resource', 'isLo
 const emits = defineEmits(['bookingTimes', 'loadedDays']);
 const funcs = useFunctionsStore();
 
-const date = ref(new Date(props.date));
-date.value.setHours(0,0,0);
-date.value = funcs.getIso8601(date.value);
+const date = computed(() => {
+    let d = new Date(props.date);
+    d.setHours(0,0,0);
+    return funcs.getIso8601(d);
+});
+
 
 const userId = computed(() => {return props.userId ?? JSON.parse(localStorage.getItem('user')).id});
 const bookings = ref([]);
@@ -377,12 +380,24 @@ function getBookingStyle(booking) {
                     <div class="bookingContent"
                         @pointerdown="(e) => handlePointerDown(e, index, 'move')"
                         @touchmove="(e) => e.preventDefault()">
-                        <div class="status" v-if="!(booking.type.substring(0, 3) == 'old')">{{ booking.type == 'new' ? 'Osparad' : (booking.isInitPosition ? 'Sparad' : 'Osparad') }}</div>
-                        <div>
+                        <div class="status" v-if="!(booking.type == 'old')">
+                            <div v-if="booking.type == 'new' || !booking.isInitPosition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-circle" viewBox="0 0 16 16">
+                                    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                                </svg>
+                            </div>
+                            <div v-else>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check2-circle" viewBox="0 0 16 16">
+                                    <path d="M2.5 8a5.5 5.5 0 0 1 8.25-4.764.5.5 0 0 0 .5-.866A6.5 6.5 0 1 0 14.5 8a.5.5 0 0 0-1 0 5.5 5.5 0 1 1-11 0"/>
+                                    <path d="M15.354 3.354a.5.5 0 0 0-.708-.708L8 9.293 5.354 6.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="time">
                             <span v-if="new Date(booking.dateFrom).toLocaleDateString() != new Date(date).toLocaleDateString()">{{ `${new Date(booking.dateFrom).getDate()}/${new Date(booking.dateFrom).getMonth() + 1}` }}</span>  {{ new Date(booking.dateFrom).getHours().toString().padStart(2, '0') + ':' + new Date(booking.dateFrom).getMinutes().toString().padStart(2, '0') }} - 
                             <span v-if="new Date(booking.dateTo).toLocaleDateString() != date && new Date(booking.dateFrom).toLocaleDateString() != new Date(booking.dateTo).toLocaleDateString()">{{ `${new Date(booking.dateTo).getDate()}/${new Date(booking.dateTo).getMonth() + 1}` }}</span>  {{ new Date(booking.dateTo).getHours().toString().padStart(2, '0') + ':' + new Date(booking.dateTo).getMinutes().toString().padStart(2, '0') }}
                         </div>
-                        <div class="deleteButton" @click="removeBooking(index)" v-if="!(booking.type.substring(0, 3) == 'old')">x</div>
+                        <div class="deleteButton" @click="removeBooking(index)" v-if="booking.type.substring(0, 3) == 'new'">x</div>
                     </div>
                     <div 
                         class="sizeingTab"
@@ -456,25 +471,50 @@ function getBookingStyle(booking) {
         user-select: none;
         border-radius: 0.5rem;
     }
+
     .booking.new {
         border-bottom: 0;
     }
+
+    .booking.old {
+        background-color: rgba(91, 91, 91, 0.395);
+        border-width: 0.1rem;
+    }
+
+    .booking.oldOwned .bookingContent, .booking.old .bookingContent{
+        cursor: default;
+    }
+
     .bookingContent{
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: space-between;
         height: 100%;
         width: 100%;
         overflow: hidden;
         cursor: move;
         z-index: 500;
     }
-    .booking.old {
-        background-color: gray;
+
+    .bookingContent .time {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
     }
-    .booking.oldOwned .bookingContent, .booking.old .bookingContent{
-        cursor: default;
+
+    .status {
+        width: 1rem;
+        aspect-ratio: 1/1;
+        margin-left: 0.5rem;
     }
+
+    .deleteButton {
+        width: 1rem;
+        aspect-ratio: 1/1;
+        cursor: pointer;
+        margin-right: 0.5rem;
+    }
+
     .sizeingTab {
         position: relative;
         width: calc(100% + 0.4rem);
@@ -490,15 +530,11 @@ function getBookingStyle(booking) {
         border-top: 0;
         border-color: inherit;
     }
+
     .old .sizeingTab, .oldOwned .sizeingTab {
         display: none;
     }
-    .deleteButton {
-        margin-left: auto;
-        width: 1rem;
-        aspect-ratio: 1/1;
-        cursor: pointer;
-    }
+
     .load-more-button {
         margin-top: calc((100vh/24)/2 + 0.2rem);
         margin-bottom: 0.2rem;
@@ -509,6 +545,7 @@ function getBookingStyle(booking) {
     .controls-container {
         display: flex;
     }
+
     .snapping-button {
         width: 15%;
         min-width: 4rem;
@@ -518,16 +555,12 @@ function getBookingStyle(booking) {
         padding-bottom: 0.2rem;
         margin-right: auto;
     }
+
     .zoom-button {
         aspect-ratio: 1/1;
         padding-left: 0.4rem;
         padding-top: 0.2rem;
         padding-bottom: 0.2rem;
         margin-left: 0.3rem;
-    }
-    .status {
-        width: 1rem;
-        aspect-ratio: 1/1;
-        margin-right: auto;
     }
 </style>
