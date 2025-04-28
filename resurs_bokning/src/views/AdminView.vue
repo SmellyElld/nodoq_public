@@ -7,6 +7,7 @@ import NewresourceComponent from '@/components/NewresourceComponent.vue';
 import NewUserComponent from '@/components/NewUserComponent.vue';
 import BookingsOversightComponent from '@/components/BookingsOversightComponent.vue';
 import AdminIntro from '@/components/admin/AdminIntro.vue';
+import MessageComponent from '@/components/MessageComponent.vue';
 
 // Skapar instanser av användar- och resursbutiker
 const userStore = useUserStore();
@@ -58,6 +59,9 @@ const showUserDeleteConfirmation = ref(false);
 // ID för användare som ska tas bort
 const userToDelete = ref(null);
 
+//Message for message component
+const message = ref('');
+
 //Reasign selectedUser
 watch(users, () => {
   selectedUser.value = users.value.find((user) => user.id == selectedUser.value?.id) ?? null;
@@ -87,6 +91,7 @@ async function fetchInitialData() {
     users.value = await userStore.getUsers();
     resources.value = await resourcesStore.getResources();
   } catch (error) {
+    message.value = error;
     console.error('Error fetching data:', error);
   }
 }
@@ -135,11 +140,12 @@ const handleSaveUser = (userData) => {
     }
     userStore.updateUser(userData, selectedUser.value.id)
       .then(() => handlePostRequest(selectedUser.value.id))
-      .catch((err) => console.error(err));
+      .catch((err) => {console.error(err); message.value = err;});
   } else {
     userStore.newUser(userData)
       .then((data) => handlePostRequest(data.id))
-      .catch((err) => console.error(err));
+      .catch((err) => {console.error(err); message.value = err;});
+
   }
 
   function handlePostRequest(id) {
@@ -148,7 +154,7 @@ const handleSaveUser = (userData) => {
         users.value = data
         selectedUser.value = users.value.find((user) => user?.id == id)
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {console.error(err); message.value = err;});
   }
 }
 
@@ -157,7 +163,7 @@ const enableUser = (userId) => {
     .then(() => {
       userStore.getUsers().then((data) => users.value = data);
     })
-    .catch((err) => console.error(err));
+    .catch((err) => {console.error(err); message.value = err;});
 }
 
 const disableUser = (userId) => {
@@ -165,7 +171,8 @@ const disableUser = (userId) => {
     .then(() => {
         userStore.getUsers().then((data) => users.value = data);
       })
-    .catch((err) => console.error(err));
+      .catch((err) => {console.error(err); message.value = err;});
+
 }
 
 // Begär bekräftelse för borttagning av användare
@@ -183,6 +190,7 @@ const confirmDeleteUser = async () => {
     selectedUser.value = null;
   } catch (error) {
     console.error('Error deleting user:', error);
+    message.value = error;
   } finally {
     showUserDeleteConfirmation.value = false;
   }
@@ -200,11 +208,12 @@ const saveResource = (updatedResource) => {
   if (selectedResource.value !== null) {
     resourcesStore.updateResource(selectedResource.value?.id, updatedResource)
       .then(() => handlePostRequest(selectedResource.value.id))
-      .catch((err) => console.error(err));
+      .catch((err) => {console.error(err); message.value = err;});
+
   } else {
     resourcesStore.newResource(updatedResource)
       .then((data) => handlePostRequest(data.id))
-      .catch((err) => console.error(err));
+      .catch((err) => {console.error(err); message.value = err;});
   }
 
   function handlePostRequest(id) {
@@ -213,7 +222,7 @@ const saveResource = (updatedResource) => {
         resources.value = data;
         selectedResource.value = resources.value.find((resource) => resource.id == id);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {console.error(err); message.value = err;});
   }
 };
 
@@ -226,7 +235,8 @@ const deleteResource = () => {
         selectedResource.value = null;
         resetForm();
         showConfirmationDialog.value = false;
-      });
+      })
+      .catch((err) => {console.error(err); message.value = err;});
   }
 };
 
@@ -391,6 +401,8 @@ function setDefaultForm(form, changeImmediately) {
       @confirm="deleteResource" 
       @cancel="showConfirmationDialog = false"
     />
+
+    <MessageComponent v-model="message" />
   </div>
 </template>
 

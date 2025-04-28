@@ -26,11 +26,6 @@ const toggleMenu = () => {
   isMenuOpen.value = !isMenuOpen.value;
 };
 
-// Open the invoice modal
-const openInvoiceModal = () => {
-  showInvoiceModal.value = true;
-  toggleMenu(); // Close the menu
-};
 
 // Close the invoice modal
 const closeInvoiceModal = () => {
@@ -143,7 +138,6 @@ const closeInvoiceModal = () => {
   right: 150%;
   width: 50%;
   height: 60%;
-  min-height: fit-content;
   max-width: 25rem;
   min-width: fit-content;
   transform: translateX(50%); /* Centrerar menyn */

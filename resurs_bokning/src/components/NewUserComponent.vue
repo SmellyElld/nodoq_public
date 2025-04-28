@@ -72,16 +72,6 @@ watch(() => props.selectedUser, (newVal) => {
 
 // Spara användaren (ny eller uppdaterad)
 const saveUser = () => {
-  // Validera att obligatoriska fält är ifyllda
-  if (!user.value.firstname.trim() || !user.value.lastname.trim()) {
-    alert("Förnamn och efternamn är obligatoriska.");
-    return;
-  }
-  if (!user.value.email.trim()) {
-    alert("E-post är obligatoriskt.");
-    return;
-  }
-
   delete user.value.isActive;
   const userData = { ...user.value };
 

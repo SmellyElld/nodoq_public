@@ -89,6 +89,16 @@ export const useResourcesStore = defineStore('resourceStore', () => {
 
             }
             if (!isRejected) {
+                if ('description' in data && data.description.trim() == '') {
+                    delete data.description;
+                }
+                if ('maxBookings' in data && data.maxBookings == 0) {
+                    delete data.maxBookings;
+                }
+                if ('color' in data && data.color.trim() == '') {
+                    delete data.color;
+                }
+
                 APIService.post('resources', data)
                     .then((data) => {
                         resolve(data)

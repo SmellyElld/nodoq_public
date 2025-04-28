@@ -1,5 +1,5 @@
 <script setup>
-const message = defineModel('message', {
+const message = defineModel({
   type: String,
   default: ''
 });
