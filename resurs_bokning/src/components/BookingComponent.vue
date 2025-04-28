@@ -18,11 +18,11 @@ const bookings = ref([]);
 
 //Snapping in ms
 const snappingOptions = [60000, 60000 * 5, 60000 * 15, 60000 * 30, 60000 * 60];
-let snappingIndex = 2;
+let snappingIndex = Number(localStorage.getItem('bookingCompSnapping') ?? 2);
 const snapping = ref(snappingOptions[snappingIndex]);
 
 //zoom in vh
-const zoomLevel = ref(100);
+const zoomLevel = ref(Number(localStorage.getItem('bookingCompZoom') ?? 100));
 
 const resource = toRef(props, 'resource');
 const bookedTimes = toRef(props, 'bookedTimes');
@@ -111,6 +111,7 @@ watch(resource, () => {
     });
 });
 
+
 function generateHoursArr(start = 0, end = 23) {
     let hours = [];
     for (let i = start; i <= end; i++) {
@@ -119,6 +120,7 @@ function generateHoursArr(start = 0, end = 23) {
     }
     return hours;
 }
+
 
 function generateDay(relativeDate) {
     let day = new Date(date.value);
@@ -129,11 +131,13 @@ function generateDay(relativeDate) {
     return arr;
 }
 
+
 function extendLoadedHours() {
     loadedDays.value = hours.value.length / 24 + 1;
     hours.value = [...hours.value, ...generateDay(loadedDays.value)];
     emits('loadedDays', loadedDays.value);
 }
+
 
 function validateTime(timeFrom, timeTo, index = -1) {
     const bookingTimeMin = funcs.timeToSec(resource.value.bookingTimeMin) * 1000;
@@ -237,7 +241,10 @@ function placeBooking(e) {
         const rect = document.getElementById('bookingComponentContainer').getBoundingClientRect();
         const relativePlacement = (e.clientY -  rect.top) / rect.height;
         const dateStartUnix = new Date(date.value).getTime();
-        const time = validateTime(Math.round(dateStartUnix + relativePlacement * 24 * 3600000), Math.round(dateStartUnix + relativePlacement * 24 * 3600000 + 3600000));
+
+        const length = 3600000 > funcs.timeToSec(resource.value.bookingTimeMax) * 1000 ? funcs.timeToSec(resource.value.bookingTimeMax) * 1000 : 3600000;
+
+        const time = validateTime(Math.round(dateStartUnix + relativePlacement * 24 * 3600000), Math.round(dateStartUnix + relativePlacement * 24 * 3600000 + length));
         if (time) bookings.value.push({
             dateFrom: funcs.getIso8601(new Date(time.from)), 
             dateTo: funcs.getIso8601(new Date(time.to)), 
@@ -255,20 +262,42 @@ function removeBooking(index) {
     }
 }
 
+
 function changeSnapping() {
     if (snappingIndex >= snappingOptions.length - 1) {
         snappingIndex = 0;
     } else {
         snappingIndex += 1;
     }
+    localStorage.setItem('bookingCompSnapping', snappingIndex);
     snapping.value = snappingOptions[snappingIndex];
 }
+
 
 function changeZoom(by) {
     if (zoomLevel.value + by < 50) {
         return;
     }
+
+    const scroll = document.getElementById('scroll-container');
+
+    // Find the center of the viewport relative to the scroll container
+    const centerBefore = scroll.scrollTop + scroll.clientHeight / 2;
+    const centerRatio = centerBefore / scroll.scrollHeight;
+
+    if (by == null) {
+        zoomLevel.value = 100;
+    }
+
+    // Update zoom level
     zoomLevel.value += by;
+    localStorage.setItem('bookingCompZoom', zoomLevel.value);
+
+    // After zoom, adjust scroll
+    requestAnimationFrame(() => {
+        const newCenter = scroll.scrollHeight * centerRatio;
+        scroll.scrollTop = newCenter - scroll.clientHeight / 2;
+    });
 }
 
 onMounted(() => {
@@ -322,9 +351,9 @@ function handlePointerDown(e, index, type) {
 function getBookingStyle(booking) {
     let height = ((new Date(booking.dateTo).getTime() - new Date(booking.dateFrom).getTime()) / 3600000 / 24 * zoomLevel.value);
     let top = ((new Date(booking.dateFrom).getTime() - new Date(date.value).getTime()) / 3600000 / 24 * zoomLevel.value);
-    let maxHeight = 100 * loadedDays.value - top;
+    let maxHeight = zoomLevel.value * loadedDays.value - top;
 
-    if (top <= 0) {
+    if (top < 0) {
         height = height + top;
         top = 0;
         maxHeight = zoomLevel.value * loadedDays.value;
@@ -348,6 +377,12 @@ function getBookingStyle(booking) {
             </svg>
             {{ Math.round(snapping / 60000) }} m
         </button>
+        <button @click="changeZoom(null)" class="zoom-button">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z"/>
+                <path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"/>
+            </svg>
+        </button>
         <button @click="changeZoom(-20)" class="zoom-button">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-zoom-out" viewBox="0 0 16 16">
                 <path fill-rule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11M13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0"/>
@@ -363,7 +398,7 @@ function getBookingStyle(booking) {
             </svg>
         </button>
     </div>
-    <div class="scroll-container">
+    <div class="scroll-container" id="scroll-container">
         <div class="bookingComponentContainer" id="bookingComponentContainer" :style="{height: zoomLevel + 'vh'}">
             <div class="labelsContainer" :style="{height: loadedDays * zoomLevel + 'vh', top: zoomLevel / 48 * -1 + 'vh'}">
                 <div class="label" v-for="hour in hours" :key="hour" :style="{height: zoomLevel / 24 + 'vh'}">
