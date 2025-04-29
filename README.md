@@ -1,20 +1,25 @@
-**NODOQ** <br>
+### NODOQ 
+
 Nodoq (eller reusrsbokning) var ett utvecklingsprojekt mellan den 10-02-2025 och 20-04-2025, Projektet var 12kp, 240 lektioner eller 180 timmar.
 <br>
 Systemet är gjort för att boka resurser i exempelvis lägenhetshus. Det finns möjlighet för en administrator att lägga till, uppdatera och ta bort resurser samt användare, samt boka åt en användare
 <br>
-**Resurser**<br>
+**Resurser**
+<br>
 En resurs är det som man bokar och kan exempelvis vara bastu. Resurserna har även tidsgränser. Minimum och maximum samt intervallen man kan ändra bokningstiden.
 Exempelvis om bokningsintervallen är 15 minuter, då kan man boka mellan 10:00 - 11:45, 10:01 - 10:31 men inte 10:00 - 10:31. Resurserna har även resurs färger som visas i vissa vyer.
 <br>
-**Användare**<br>
+**Användare**
+<br>
 En användare kan boka, avboka och ändra bokningar. De har temporära lösenord om lösenordet sätts av en administratör. Administratörer kan kolla en användares faktura, deras bokningar och boka åt användaren.
 Fakturan är en sumering av en vald månads bokningars kostnader för en användare. 
 <br>
-**Bokningar**<br>
+**Bokningar**
+<br>
 Bokningar görs primärt av användare via boknings vyn men går också att skapa av administratörer. Bokningarna visas i användarens hemvy kalender samt på bokningsöversikten.
 <br><br>
-**Installation**<br>
+**Installation**
+<br>
 <ol>
   <li>Miljö
     <ul>
@@ -61,3 +66,41 @@ Bokningar görs primärt av användare via boknings vyn men går också att skap
   </li>
   <li>Logga in med epost: default@admin.com med lösenordet: Abcd1234</li>
 </ol>
+
+**v0.2 beskrivning**
+### What is working?
+**Admin panel:**
+- List, add, edit and delete user
+- List, add, edit and delete resource
+- Reset user password
+- create booking
+- Look at invoice
+- Booking oversight
+- show users bookings
+
+**User view**
+- Calender for viewing own bookings
+- Booking component for booking
+- Booking oversight
+- Invoice
+- Change password
+
+**Kiosk view**
+- Login to kiosk account
+- Set a resource
+- view bookings for that resource
+
+**API**
+- CRUD users
+- CRUD resources
+- CRUD bookings
+- Login, both normal accounts and kiosk accounts
+- Some automatic tests 
+
+### Things that has to be done
+- **Fix JWT encryption**
+- Booking logic for users, i.e. not being able to delete old bookings and booking in past time. Has to be done in both backend and frontend
+
+### Things that would be nice
+- Rules for when you can book
+- SSO login
