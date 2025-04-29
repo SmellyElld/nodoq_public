@@ -18,8 +18,14 @@ Bokningar görs primärt av användare via boknings vyn men går också att skap
 <ol>
   <li>Miljö
     <ul>
-      <li>WAMP server > 3.3.7</li>
-      <li>NPM</li>
+      <li>WAMP server > 3.3.7
+        <ul>
+          <li>PHP 8.2</li>
+          <li>My SQL 8.0.3.0</li>
+          <li>Apache 2.4.52.0</li>
+        </ul>
+      </li>
+      <li>Npm 10.9.0, Node 20.18.0</li>
       <li>För att starta vue projektet beskrivs i resurs_bokning mappen</li>
       <li>Webläsare</li>
     </ul>
@@ -39,7 +45,19 @@ Bokningar görs primärt av användare via boknings vyn men går också att skap
     </ul>
   </li>
   <li>Kör filen db_prod.sql i databasen</li>
-  <li>Installera alla dependecies</li>
-  <li>Starta Vue och Wamp</li>
+  <li>Installera alla dependecies
+    <ol>
+      <li>cd ./resurs_bokning</li>
+      <li>npm install</li>
+    </ol>
+  </li>
+  <li>Starta Vue och Wamp
+    <ol>
+      <li>Hitta wamp och starta</li>
+      <li>Öppna cmd</li>
+      <li>cd ./resurs_bokning</li>
+      <li>npm run dev</li>
+    </ol>
+  </li>
   <li>Logga in med epost: default@admin.com med lösenordet: Abcd1234</li>
 </ol>
