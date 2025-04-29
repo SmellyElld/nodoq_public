@@ -19,15 +19,16 @@ function login() {
         .then((user) => {
             if (!user.temporaryPassword) {
                 if (user.role === 'administrator') {
-                    router.push('/AdminDashboard');
+                    router.push('/adminDashboard');
                 } else if (user.role === 'kiosk') {
-                    router.push('/KioskView');
+                    router.push('/kiosk');
                 } else {
                     router.push('/home');
                 }
             } else {
                 isLogin.value = false;
             }
+            errorMessage.value = '';
         })
         .catch((err) => {
             errorMessage.value = err;
@@ -57,9 +58,9 @@ function newPassword() {
         <h1>Logga in</h1>
         <form @submit.prevent="login" >
             <label for="email">E-post</label>
-            <input id="email" v-model="email" type="email" required />
+            <input id="email" v-model="email" type="email" autocomplete="username" required />
             <label for="password">Lösenord</label>
-            <input id="password" v-model="password" type="password" required />
+            <input id="password" v-model="password" type="password" autocomplete="current-password" required />
             <button type="submit">Logga in</button>
         </form>
         <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
@@ -68,13 +69,12 @@ function newPassword() {
         <h1>Ange nytt lösenord</h1>    
         <form @submit.prevent="newPassword">
             <label for="password1">Nytt Lösenord</label>
-            <input id="password1" v-model="newPwd[0]" type="password" required>
+            <input id="password1" v-model="newPwd[0]" type="password" autocomplete="new-password" required>
             <label for="password2">Nytt Lösenord igen</label>
-            <input id="password2" v-model="newPwd[1]" type="password" required>
+            <input id="password2" v-model="newPwd[1]" type="password" autocomplete="off" required>
             <button type="submit">Bekräfta</button>
         </form>
         <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-
     </div>
 </template>
 
@@ -82,6 +82,8 @@ function newPassword() {
 .login-container, .new-password-container{
     max-width: 400px;
     margin: auto;
+    margin-top: 50vh;
+    transform: translateY(calc(130%/2 * -1));
     padding: 20px;
     background: #ffffff;
     border-radius: 8px;

@@ -13,6 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     new Response([], 204);
 }
 
+//Init db
+$db = new DB();
+
 //Include if user needs to be authorized
 if(isset($routeObject -> route -> permissions) && $routeObject -> route -> permissions) {
     include_once 'src/user.php';
@@ -23,7 +26,7 @@ if($routeObject -> route) {
     //include routed file
     include_once 'src/endpoints/' . $routeObject -> route -> file;
     //Call routed function
-    call_user_func_array($routeObject -> route -> function, [['params' => $routeObject -> params, 'user' => $user ?? null]]);
+    call_user_func_array($routeObject -> route -> function, [['params' => $routeObject -> params, 'user' => $user ?? null, 'request' => new Request(), 'db' => $db]]);
 } else {
     ResponseError::badRequest('Could not find valid route');
 }

@@ -122,7 +122,7 @@ class Validate {
      */
     static function requestMethod ($expectedMethod, $method) {
         if ($expectedMethod !== $method) {
-            ResponseError::methodNotAllowed('The requested resource requires another method', $expectedMethod);
+            return ResponseError::methodNotAllowed('The requested resource requires another method', $expectedMethod);
         }
     }
 

@@ -1,15 +1,17 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import CalendarComponent from '@/components/CalendarComponent.vue';
 import { storeToRefs } from 'pinia';
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 
-const selectedDate = ref(new Date().toISOString().split('T')[0]);
+const router = useRouter();
+const route = useRoute();
+
+const selectedDate = ref(route.query?.date ?? new Date().toLocaleDateString());
 const bookings = ref([]);
 const bookingIds = ref([]);
-const router = useRouter();
 const { loadedBookings } = storeToRefs(useBookingsStore());
 const { loadedResources } = storeToRefs(useResourcesStore());
 const resources = computed(() => {
@@ -17,6 +19,10 @@ const resources = computed(() => {
         resources[resource.id] = resource
         return resources;
     },{});
+});
+
+watch(selectedDate, () => {
+    router.push({query: {date: new Date(selectedDate.value).toLocaleDateString()}})
 });
 
 watch([loadedBookings, bookingIds], () => {
@@ -42,28 +48,11 @@ const handleDateSelect = (date) => {
 };
 
 const handleBookButtonClick = () => {
-    router.push({ name: 'PickResource', query: { date: selectedDate.value } });
-};
-
-const handleBookButtonClickTemp = () => {
-    let resourcesString = loadedResources.value.reduce((str, booking) => {
-        return str += booking.name + ':' + booking.id + ', '
-    }, '');
-    let resourceId = prompt('Vilket resursId?\nAlternativen är (resurs:id): ' + resourcesString);
-    let userId = JSON.parse(localStorage.getItem('user')).id
-    useBookingsStore().newBooking({
-        dateFrom: prompt('Datum från (YYYY-MM-DDTHH:MM:SS+HH:MM)'),
-        dateTo: prompt('Datum från (YYYY-MM-DDTHH:MM:SS+HH:MM)'),
-        userId: userId,
-        resourceId: resourceId
-    }, loadedResources.value.find((resource) => resource.id == resourceId))
-        .then(() => confirm('Bookning lyckades!'))
-        .catch((err) => confirm('Kunde inte booka\nFelmeddelande: ' + err));
-    window.location.reload();
+    router.push({ name: 'book', query: { date: selectedDate.value } });
 };
 
 const handleBookClick = (id) => {
-    router.push({ name: 'PickResource', query: { date: selectedDate.value, id: id } });
+    router.push({ name: 'book', query: { date: selectedDate.value, id: id } });
 }
 </script>
 
@@ -78,7 +67,7 @@ const handleBookClick = (id) => {
         <div class="bookings-list">
             <h3>Bokningar för {{ selectedDate }}</h3>
             <ul v-if="bookings.length > 0">
-                    <li v-for="(booking, index) in bookings" :key="index" 
+                    <li v-for="(booking, index) in bookings.sort((a, b) => new Date(a.dateFrom).getTime() - new Date(b.dateFrom).getTime())" :key="index" 
                         :style="{borderColor: resources[booking.resourceId]?.color}" 
                         class="booking"
                         @click="handleBookClick(booking.id)">
@@ -92,8 +81,7 @@ const handleBookClick = (id) => {
             <p v-else>Inga bokningar för denna dag.</p>
         </div>
 
-        <button @click="handleBookButtonClick" class="book-button">Boka (Endast demo)</button>
-        <button @click="handleBookButtonClickTemp" class="book-button">Boka (Temporär lösning)</button>
+        <button @click="handleBookButtonClick" class="book-button">Boka</button>
     </div>
 </template>
 
@@ -102,14 +90,13 @@ const handleBookClick = (id) => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 30px;
+    padding: 2rem;
+    padding-top: 1rem;
     max-width: 500px;
     margin: 0 auto;
     background: #ffffff;
     border-radius: 16px;
     box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
-    font-family: 'Inter', sans-serif;
-    color: #333;
 }
 
 .title {
@@ -179,10 +166,4 @@ ul {
     transform: translateY(-2px);
 }
 
-@media (max-width: 600px) {
-    .booking:hover {
-        transform: none;
-        box-shadow: none;
-    }
-}
 </style>

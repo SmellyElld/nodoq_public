@@ -90,10 +90,11 @@ export default new (class APIService {
     }
 
     // Make a POST request
-    post(endpoint, object = {}) {
+    post(endpoint, object = {}, headers) {
         let jwt = this.getToken();
         return new Promise((resolve, reject) => {
             fetch(this.apiBase + endpoint, {
+                ...headers,
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${jwt}`,
@@ -107,6 +108,7 @@ export default new (class APIService {
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
                             fetch(this.apiBase + endpoint, {
+                                ...headers,
                                 method: "POST",
                                 headers: {
                                     Authorization: `Bearer ${newJwt}`,
@@ -126,10 +128,11 @@ export default new (class APIService {
     }
 
     // Make a PUT request
-    put(endpoint, object = {}) {
+    put(endpoint, object = {}, headers) {
         let jwt = this.getToken();
         return new Promise((resolve, reject) => {
             fetch(this.apiBase + endpoint, {
+                ...headers,
                 method: "PUT",
                 headers: {
                     Authorization: `Bearer ${jwt}`,
@@ -143,6 +146,7 @@ export default new (class APIService {
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
                             fetch(this.apiBase + endpoint, {
+                                ...headers,
                                 method: "PUT",
                                 headers: {
                                     Authorization: `Bearer ${newJwt}`,
@@ -162,7 +166,7 @@ export default new (class APIService {
     }
 
     // Make a DELETE request
-    delete(endpoint, params = {}) {
+    delete(endpoint, params = {}, headers) {
         let jwt = this.getToken();
         let paramsStr = '';
         let paramsMap = new Map(Object.entries(params));
@@ -179,6 +183,7 @@ export default new (class APIService {
         }
         return new Promise((resolve, reject) => {
             fetch(this.apiBase + endpoint + paramsStr, {
+                ...headers,
                 method: "DELETE",
                 headers: {
                     Authorization: `Bearer ${jwt}`,
@@ -191,6 +196,7 @@ export default new (class APIService {
                     } else if (response.status === 401 || response.status === 403) {
                         this.refreshToken().then((newJwt) => {
                             fetch(this.apiBase + endpoint + paramsStr, {
+                                ...headers,
                                 method: "DELETE",
                                 headers: {
                                     Authorization: `Bearer ${newJwt}`,
@@ -207,7 +213,6 @@ export default new (class APIService {
                 .catch((err) => reject(err));
         });
     }
-
 
     login(email, password) {
         return new Promise((resolve, reject) => {

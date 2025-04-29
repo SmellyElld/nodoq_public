@@ -26,7 +26,7 @@ CREATE TABLE `bookings` (
   KEY `resource_id` (`resource_id`),
   CONSTRAINT `bookings_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `bookings_ibfk_2` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=96 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=328 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
 
 /*Table structure for table `resources` */
 
@@ -41,7 +41,7 @@ CREATE TABLE `resources` (
   `booking_limit` int DEFAULT NULL,
   `color` char(7) COLLATE utf8mb3_swedish_ci NOT NULL,
   PRIMARY KEY (`resource_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=60 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
 
 /*Table structure for table `users` */
 
@@ -55,9 +55,14 @@ CREATE TABLE `users` (
   `password_hash` varchar(255) COLLATE utf8mb3_swedish_ci NOT NULL,
   `is_password_temporary` tinyint(1) NOT NULL DEFAULT '1',
   `refresh_token` varchar(255) COLLATE utf8mb3_swedish_ci NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_swedish_ci;
+
+INSERT INTO `users` (email, role, password_hash, is_password_temporary ,refresh_token) VALUES 
+('kiosk@kiosk.kiosk', 'kiosk', '', 0, ''),
+('default@admin.com','administrator','$2y$10$faqBBgYEu9aCRV1ezZRE8.Qno1KvZ.AVEQOpTjBbjExjj6DKo/wLO', 1, '');
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;

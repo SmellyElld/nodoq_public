@@ -1,44 +1,65 @@
 <?php
 declare (strict_types = 1);
 
-
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function resources($args){
-    switch((new Request) -> getMethod()) {
+    switch($args['request'] -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::KIOSK, $args['user']);
-            getAllResources();
-            break;
+            return getAllResources($args);
         case 'POST':
             Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
-            newResource();
-            break;
+            return newResource($args);
         default:
-            ResponseError::methodNotAllowed();
+            return ResponseError::methodNotAllowed();
     }
 }
 
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function resourcesId($args) {
-    switch((new Request) -> getMethod()) {
+    if ((int) $args['params']['id'] != $args['params']['id']) {
+        return ResponseError::badRequest('parameter id is not an integer');
+    }
+
+    switch($args['request'] -> getMethod()) {
         case 'GET':
             Validate::authorization(Constant::KIOSK, $args['user']);
-            getResource($args);
-            break;
+            return getResource($args);
         case 'PUT':
             Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
-            updateResource($args);
-            break;
+            return updateResource($args);
         case 'DELETE':
             Validate::authorization(Constant::ADMINISTRATOR, $args['user']);
-            deleteResource($args);
-            break;
+            return deleteResource($args);
         default:
-            ResponseError::methodNotAllowed();
+            return ResponseError::methodNotAllowed();
     }
 }
 
-
-function getAllResources() {
-    $db = new DB();
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
+function getAllResources($args) {
+    $db = $args['db'];
 
     $response = $db -> query(
         'SELECT resource_id, name, description, price, min_booking_time, max_booking_time, booking_interval, booking_limit, color
@@ -49,8 +70,8 @@ function getAllResources() {
                 'name' => $row['name'],
                 'description' => $row['description'],
                 'price' => $row['price'],
-                'BookingTimeMin' => $row['min_booking_time'],
-                'BookingTimeMax' => $row['max_booking_time'],
+                'bookingTimeMin' => $row['min_booking_time'],
+                'bookingTimeMax' => $row['max_booking_time'],
                 'bookingInterval' => $row['booking_interval'],
                 'maxBookings' => $row['booking_limit'],
                 'color' => $row['color']
@@ -59,12 +80,20 @@ function getAllResources() {
         [],[DB::ALWAYS_ARRAY]
     );
 
-    new Response($response);
+    return new Response($response);
 }
 
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function getResource($args) {
     $resourceId = $args['params']['id'];
-    $db = new DB();
+    $db = $args['db'];
 
     $idExists = $db -> itemExists(
         'SELECT resource_id
@@ -73,7 +102,7 @@ function getResource($args) {
         ['id' => $resourceId]
     );
     if (!$idExists) {
-        ResponseError::badRequest('resource does not exist');
+        return ResponseError::badRequest('resource does not exist');
     }
 
     $response = $db -> query(
@@ -86,8 +115,8 @@ function getResource($args) {
                 'name' => $row['name'],
                 'description' => $row['description'],
                 'price' => $row['price'],
-                'BookingTimeMin' => $row['min_booking_time'],
-                'BookingTimeMax' => $row['max_booking_time'],
+                'bookingTimeMin' => $row['min_booking_time'],
+                'bookingTimeMax' => $row['max_booking_time'],
                 'bookingInterval' => $row['booking_interval'],
                 'maxBookings' => $row['booking_limit'],
                 'color' => $row['color']
@@ -96,12 +125,20 @@ function getResource($args) {
         ['id' => $resourceId]
     );
 
-    new Response($response);
+    return new Response($response);
 }
 
-function newResource() {
-    $request = New Request();
-    $db = new DB();
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
+function newResource($args) {
+    $request = $args['request'];
+    $db = $args['db'];
     $data = $request -> getPostData();
 
     //Validate data
@@ -117,7 +154,7 @@ function newResource() {
     ];
     $validatedData = Validate::inputArray($pattern, $data);
     if (!$validatedData['ok']) {
-        ResponseError::badRequest('', $validatedData['validationFailures']);
+        return ResponseError::badRequest('', $validatedData['validationFailures']);
     }
     $validatedData = $validatedData['export'];
 
@@ -155,10 +192,10 @@ function newResource() {
     //Validate max bookings
     if ($validatedData['maxBookings'] !== false && $validatedData['maxBookings'] != null) {
         if ($validatedData['maxBookings'] <= 0) {
-            ResponseError::badRequest('maxBookings cannot be less than one, it must be positive int');
+            return ResponseError::badRequest('maxBookings cannot be less than one, it must be positive int');
         }
         if ($validatedData['maxBookings'] != (int) $validatedData['maxBookings']) {
-            ResponseError::badRequest('maxBookings is not of type int');
+            return ResponseError::badRequest('maxBookings is not of type int');
         }
         $validatedData['maxBookings'] = (int) $validatedData['maxBookings'];
     } else {
@@ -173,19 +210,27 @@ function newResource() {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
     //Respond
     $response = new stdClass();
     $response -> id = $db -> db -> lastInsertId();
     $response -> message = 'Resource added successfully';
-    new Response($response, 201);
+    return new Response($response, 201);
 }
 
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function updateResource($args) {
-    $request = New Request();
-    $db = new DB();
+    $request = $args['request'];
+    $db = $args['db'];
     $data = $request -> getPutData();
 
     //Validate data
@@ -202,7 +247,7 @@ function updateResource($args) {
     ];
     $validatedData = Validate::inputArray($pattern, [...$data, "resourceId" => $args['params']['id']]);
     if (!$validatedData['ok']) {
-        ResponseError::badRequest('', $validatedData['validationFailures']);
+        return ResponseError::badRequest('', $validatedData['validationFailures']);
     }
     $validatedData = $validatedData['export']; 
     
@@ -213,7 +258,7 @@ function updateResource($args) {
         WHERE resource_id = :id',
         ['id' => $validatedData['resourceId']]
     );
-    if (!$idExists) ResponseError::badRequest('resource does not exist');
+    if (!$idExists) return ResponseError::badRequest('resource does not exist');
 
 
     if ($validatedData['bookingTimeMin'] || $validatedData['bookingTimeMax'] || $validatedData['bookingInterval']){
@@ -270,7 +315,7 @@ function updateResource($args) {
     }
     $setParts = implode(', ', $setParts);
     if ($setParts == '') {
-        ResponseError::badRequest('nothing to update');
+        return ResponseError::badRequest('nothing to update');
     }
 
     //Update DB
@@ -282,18 +327,26 @@ function updateResource($args) {
     );
     if($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
     //Respond
     $response = new stdClass();
     $response -> message = 'Resource updated successfully';
-    new Response($response, 200);
+    return new Response($response, 200);
 }
 
+/**
+ * @param array{
+ *     params: array,
+ *     user: User,
+ *     request: Request,
+ *     db: DB
+ * } $args
+ */
 function deleteResource($args) {
     $resourceId = $args['params']['id'];
-    $db = new DB();
+    $db = $args['db'];
 
     //Validate resource id
     $idExists = $db -> itemExists(
@@ -302,7 +355,7 @@ function deleteResource($args) {
         WHERE resource_id = :id',
         ['id' => $resourceId]
     );
-    if (!$idExists) ResponseError::badRequest('resource does not exist');
+    if (!$idExists) return ResponseError::badRequest('resource does not exist');
 
     $err = $db -> try(
         'DELETE FROM resources
@@ -311,8 +364,8 @@ function deleteResource($args) {
     );
     if ($err !== true) {
         throw $err;
-        ResponseError::internalError();
+        return ResponseError::internalError();
     }
 
-    new Response([], 204);
+    return new Response([], 204);
 }

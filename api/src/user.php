@@ -13,7 +13,6 @@ if (!JWT::validate($token)) {
     ResponseError::unauthorized('The provided access token is not valid');
 }
 
-$db = new DB();
 $user = new User($db, JWT::getUserId($token));
 
 //Respond with error if user does not have permissions

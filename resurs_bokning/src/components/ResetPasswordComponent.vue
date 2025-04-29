@@ -1,23 +1,9 @@
-<template>
-  <div class="reset-password-form">
-    <h2>Återställ lösenord</h2>
-    <label for="password">Temporärt lösenord</label>
-    <input
-      id="password"
-      v-model="newPassword"
-      type="password"
-      placeholder="Ange nytt lösenord"
-    />
-    <button @click="resetPassword">Återställ</button>
-    <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-    <p v-if="successMessage" class="success">{{ successMessage }}</p>
-  </div>
-</template>
 
 <script setup>
 import { ref } from "vue";
 import { useUserStore } from "@/stores/userStore";
 import { defineProps } from "vue";
+import ConfirmationDialog from "@/components/ConfirmationDialog.vue";
 
 const userStore = useUserStore();
 
@@ -30,12 +16,20 @@ const props = defineProps({
 });
 
 const newPassword = ref("");
+const newPasswordAgain = ref("");
 const errorMessage = ref("");
 const successMessage = ref("");
+const dialogOpen = ref(false);
 
 const resetPassword = async () => {
   if (newPassword.value.trim() === "") {
-    errorMessage.value = "Lösenord kan inte vara tomt.";
+    errorMessage.value = "Temporärt lösenord kan inte vara tomt.";
+    successMessage.value = "";
+    return;
+  }
+
+  if (newPassword.value !== newPasswordAgain.value) {
+    errorMessage.value = "Lösenorden matchar inte.";
     successMessage.value = "";
     return;
   }
@@ -48,7 +42,9 @@ const resetPassword = async () => {
     );
     successMessage.value = "Lösenordet har uppdaterats.";
     errorMessage.value = "";
-    newPassword.value = ""; // Rensa fältet efter framgång
+    newPassword.value = "";
+    newPasswordAgain.value = "";
+
   } catch (error) {
     errorMessage.value = "Ett fel uppstod: " + error;
     successMessage.value = "";
@@ -56,19 +52,62 @@ const resetPassword = async () => {
 };
 </script>
 
+<template>
+  <ConfirmationDialog 
+    :is-open="dialogOpen"
+    title="Återställ lösenord"
+    message="Är du säker att du vill återställa lösenordet? Användaren kommer inte längre kunna logga in med det nuvarande lösenordet"
+    confirm-text="Byt lösenord"
+    @confirm="() => {resetPassword(); dialogOpen = false; }"
+    @cancel="() => dialogOpen = false"
+  />
+  <div class="reset-password-form">
+    <label for="password">Temporärt lösenord</label>
+    <input
+      id="password"
+      v-model="newPassword"
+      type="password"
+      placeholder="Ange nytt lösenord"
+      autocomplete="off"
+    />
+    <label for="password">Temporärt lösenord igen</label>
+    <input
+      id="passwordTest"
+      v-model="newPasswordAgain"
+      type="password"
+      placeholder="Ange nytt lösenord igen"
+      autocomplete="off"
+    />
+    <p class="description">Detta lösenord är endast temporärt, detta betyder att användaren kommer behöva byta lösenord då den loggar in. Att återställa lösenorder resulterar också i att användaren tappar åtkommst till kontot</p>
+    <div class="bottom-container">
+      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+      <p v-if="successMessage" class="success">{{ successMessage }}</p>
+      <button @click="dialogOpen = true">Återställ</button>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .reset-password-form {
+  display: flex;
+  flex-direction: column;
   padding: 20px;
   background: white;
   border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   text-align: center;
+  height: 100%;
 }
 
 label {
   display: block;
   margin-bottom: 10px;
   font-weight: bold;
+}
+
+.description {
+  text-align: left;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
 }
 
 input {
@@ -79,6 +118,10 @@ input {
   border-radius: 4px;
 }
 
+.bottom-container {
+  margin-top: auto;
+}
+
 button {
   padding: 10px 20px;
   background-color: #f87171;
@@ -86,6 +129,7 @@ button {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+  width: 100%;
 }
 
 button:hover {
@@ -94,11 +138,11 @@ button:hover {
 
 .error {
   color: red;
-  margin-top: 10px;
+  margin-bottom: 10px;
 }
 
 .success {
   color: green;
-  margin-top: 10px;
+  margin-bottom: 10px;
 }
 </style>

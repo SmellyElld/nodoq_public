@@ -19,6 +19,17 @@
   --vt-c-text-light-2: rgba(60, 60, 60, 0.66);
   --vt-c-text-dark-1: var(--vt-c-white);
   --vt-c-text-dark-2: rgba(235, 235, 235, 0.64);
+
+
+  --darkish-blue-1: #3982f7;
+  --darkish-blue-2: #6aa0f7;
+  --red-1: #dd0017;
+  --red-2: #e14454;
+
+  --color-secondary-dark: var(--darkish-blue-1);
+  --color-secondary-light: var(--darkish-blue-2);
+  --color-warning-dark: var(--red-1);
+  --color-warning-light: var(--red-2);
 }
 
 /* semantic color variables for this project */

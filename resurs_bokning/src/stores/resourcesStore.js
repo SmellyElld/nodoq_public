@@ -3,10 +3,34 @@ import { defineStore } from "pinia";
 import { useFunctionsStore } from "./functionsStore";
 import { ref } from "vue";
 
-
 export const useResourcesStore = defineStore('resourceStore', () => {
     const funcs = useFunctionsStore();
     const loadedResources = ref([]);
+
+    function updateLoaded(data) {
+        if (!Array.isArray(data)) {
+            data = [data];
+        }
+        
+        let newResourceIds = data.reduce((arr, resource) => {
+            arr.push(resource.id);
+            return arr;
+        }, []);
+    
+        let oldResources = loadedResources.value.filter((resource) => {
+            return !newResourceIds.includes(resource.id);
+        })
+
+        loadedResources.value = [...oldResources, ...data];
+        loadedResources.value.sort((a, b) => {
+            let x = a.name.toLowerCase();
+            let y = b.name.toLowerCase();
+            if (x < y) {return -1;}
+            if (x > y) {return 1;}
+            return 0;
+        });
+    }
+
 
     function getResources(id = '') {
         if (id != '') {
@@ -15,8 +39,8 @@ export const useResourcesStore = defineStore('resourceStore', () => {
         return new Promise((resolve, reject) => {
             APIService.get('resources' + id)
                 .then((data) => {
+                    updateLoaded(data);
                     resolve(data);
-                    loadedResources.value = data;
                 })
                 .catch((err) => {
                     reject(err);
@@ -53,6 +77,7 @@ export const useResourcesStore = defineStore('resourceStore', () => {
             const max = funcs.timeToSec(data.bookingTimeMax);
             const min = funcs.timeToSec(data.bookingTimeMin);
             const interval = funcs.timeToSec(data.bookingInterval);
+            
             if (max < min) {
                 reject('Minsta bokningsbara tid får inte vara störe än största bokningsbara tid');
                 isRejected = true;
@@ -64,6 +89,16 @@ export const useResourcesStore = defineStore('resourceStore', () => {
 
             }
             if (!isRejected) {
+                if ('description' in data && data.description.trim() == '') {
+                    delete data.description;
+                }
+                if ('maxBookings' in data && data.maxBookings == 0) {
+                    delete data.maxBookings;
+                }
+                if ('color' in data && data.color.trim() == '') {
+                    delete data.color;
+                }
+
                 APIService.post('resources', data)
                     .then((data) => {
                         resolve(data)
