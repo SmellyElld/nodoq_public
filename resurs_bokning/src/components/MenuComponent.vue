@@ -4,8 +4,8 @@ import { ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useRouter } from 'vue-router';
 import InvoiceComponent from '@/components/InvoiceComponent.vue';
-import ConfirmationDialog from './ConfirmationDialog.vue';
-import { useUserStore } from '@/stores/userStore';
+import ConfirmationDialog from '@/components/ConfirmationDialog.vue';
+import { storeToRefs } from 'pinia';
 
 const router = useRouter();
 
@@ -14,12 +14,13 @@ const showInvoiceModal = ref(false);
 const isLogoutDialogOpen = ref(false);
 
 // Hämta inloggad användare från localStorage
-const user = useUserStore().getCurrentUser();
-const userId = user?.id;
+const { currentUser } = storeToRefs(useAuthStore());
+const user = ref();
+const userId = user.value?.id;
 
-watch(isMenuOpen, () => {
-  user.value = JSON.parse(localStorage.getItem('user'));
-})
+watch(currentUser, () => {
+  user.value = {...JSON.parse(localStorage.getItem('user'))};
+});
 
 // Funktion för att toggla menyn (öppna/stänga)
 const toggleMenu = () => {
@@ -51,7 +52,7 @@ const closeInvoiceModal = () => {
         <li v-if="user?.role == 'administrator'"><RouterLink to="/adminDashBoard" @click="toggleMenu">Admin meny</RouterLink></li>
         <li v-if="user?.role == 'administrator'"><RouterLink to="/admin" @click="toggleMenu">Admin panel</RouterLink></li>
         <li><RouterLink to="/home" @click="toggleMenu">Hem</RouterLink></li>
-        <li><RouterLink to="/BookingsOversight" @click="toggleMenu">Bokningar</RouterLink></li>
+        <li><RouterLink to="/bookingsOversight" @click="toggleMenu">Bokningar</RouterLink></li>
         <li><RouterLink to="/invoice" @click="toggleMenu">Faktura</RouterLink></li>
         <li><RouterLink to="/changePassword" @click="toggleMenu">Byt lösenord</RouterLink></li>
         <li><button @click="isLogoutDialogOpen = true">Logga ut</button></li>

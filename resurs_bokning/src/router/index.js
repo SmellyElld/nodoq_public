@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 
 const appName = 'Nodoq';
@@ -92,7 +92,7 @@ const router = createRouter({
             component: () => import('@/views/BookingsOversightView.vue'),
             meta: {
                 requiresAuth: true,
-                roles: ['administrator'],
+                roles: ['administrator', 'user'],
                 title: 'Boknings översikt',
                 hasMenu: true,
             }
@@ -108,22 +108,11 @@ const router = createRouter({
                 hasMenu: true,
             }
         },
-        {
-            path: '/test',
-            name: 'test',
-            component: () => import('@/views/TestView.vue'),
-            meta: {
-                requiresAuth: true, 
-                roles: ['administrator'],
-                hasMenu: true,
-            }
-        }
     ],
 });
 
 router.beforeEach((to, from, next) => {
     const user = JSON.parse(localStorage.getItem('user'));
-
     if (to.meta.requiresAuth) {
         //Check if use is authenticated
         if (user == null || user.tokenExp.refresh*1000 < Date.now()) {
@@ -141,7 +130,6 @@ router.beforeEach((to, from, next) => {
     const pageTitle = to.meta.title ? ' | ' + to.meta.title : ''
     document.title = appName + pageTitle;
     next();
+});
 
-    });
-
-export default router
+export default router;

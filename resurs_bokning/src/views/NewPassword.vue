@@ -54,6 +54,7 @@ const resetPassword = () => {
             v-model="newPassword"
             type="password"
             placeholder="Ange nytt lösenord"
+            autocomplete="new-password"
         />
         <label for="password">Nytt lösenord igen</label>
         <input

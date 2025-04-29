@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import APIService from '@/services/APIService';
-import DroppDown from './DroppDown.vue';
+import DroppDown from '@/components/DroppDown.vue';
 import { useUserStore } from '@/stores/userStore';
 
 const WEEKDAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];

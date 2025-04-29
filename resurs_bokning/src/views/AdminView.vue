@@ -3,8 +3,8 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useUserStore } from '@/stores/userStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
 import ConfirmationDialog from '@/components/ConfirmationDialog.vue';
-import NewresourceComponent from '@/components/NewresourceComponent.vue';
-import NewUserComponent from '@/components/NewUserComponent.vue';
+import NewresourceComponent from '@/components/admin/NewResourceComponent.vue';
+import NewUserComponent from '@/components/admin/NewUserComponent.vue';
 import BookingsOversightComponent from '@/components/BookingsOversightComponent.vue';
 import AdminIntro from '@/components/admin/AdminIntro.vue';
 import MessageComponent from '@/components/MessageComponent.vue';
@@ -300,7 +300,7 @@ function setDefaultForm(form, changeImmediately) {
         <button @click="toggleSortOrderUsers" class="sort-button">
           Sortera användare: {{ sortAscendingUsers ? 'A-Ö' : 'Ö-A' }}
         </button>
-        <input type="text" v-model="searchUserQuery" class="search-input" placeholder="Sök användare" />
+        <input type="text" v-model="searchUserQuery" class="search-input" placeholder="Sök användare" autocomplete="off"/>
         <div class="item-list">
           <button 
             v-for="user in filteredUsers" 
@@ -365,7 +365,7 @@ function setDefaultForm(form, changeImmediately) {
         <button @click="toggleSortOrderResources" class="sort-button">
           Sortera resurser: {{ sortAscendingResources ? 'A-Ö' : 'Ö-A' }}
         </button>
-        <input type="text" v-model="searchResourceQuery" class="search-input" placeholder="Sök resurs" />
+        <input type="text" v-model="searchResourceQuery" class="search-input" placeholder="Sök resurs" autocomplete="off"/>
         <div class="item-list">
           <button 
             v-for="resource in filteredResources" 

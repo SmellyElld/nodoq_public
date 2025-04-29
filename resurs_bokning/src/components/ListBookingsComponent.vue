@@ -1,7 +1,7 @@
 <script setup>
 import { useBookingsStore } from '@/stores/bookingsStore';
 import { useResourcesStore } from '@/stores/resourcesStore';
-import DroppDown from './DroppDown.vue';
+import DroppDown from '@/components/DroppDown.vue';
 import { ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useFunctionsStore } from '@/stores/functionsStore';
@@ -82,8 +82,8 @@ function getBookingPrice(booking) {
             @choice="(resource) => selectedResource = resource"
         />
         <div>
-            <input type="date" v-model="dateFrom" id="dateFrom"> -
-            <input type="date" v-model="dateTo" id="dateTo">
+            <input type="date" v-model="dateFrom" id="dateFrom" autocomplete="off"> -
+            <input type="date" v-model="dateTo" id="dateTo" autocomplete="off">
         </div>
     </div>
     <div class="bookings-container">

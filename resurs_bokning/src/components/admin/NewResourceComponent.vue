@@ -62,19 +62,20 @@ const formatTimeInput = (event, field) => {
     <h2>{{ selectedResourceId ? "Redigera Resurs" : "Ny Resurs" }}</h2>
     
     <label>Namn</label>
-    <input v-model="localResource.name" type="text" placeholder="Ange namn" />
+    <input v-model="localResource.name" type="text" placeholder="Ange namn" autocomplete="off"/>
     
     <label>Pris per timme</label>
-    <input v-model="localResource.price" type="number" placeholder="Ange pris" />
+    <input v-model="localResource.price" type="number" placeholder="Ange pris" autocomplete="off"/>
     
     <label>Beskrivning</label>
-    <textarea v-model="localResource.description" style="" placeholder="Ange beskrivning" ></textarea>
+    <textarea v-model="localResource.description" style="" placeholder="Ange beskrivning"></textarea>
     
     <label>Minsta bokningstid</label>
     <input 
       v-model="localResource.bookingTimeMin" 
       type="text" 
       placeholder="HH:MM"
+      autocomplete="off"
       @input="formatTimeInput($event, 'bookingTimeMin')"
     />
     
@@ -83,6 +84,7 @@ const formatTimeInput = (event, field) => {
       v-model="localResource.bookingTimeMax" 
       type="text" 
       placeholder="HH:MM"
+      autocomplete="off"
       @input="formatTimeInput($event, 'bookingTimeMax')"
     />
     
@@ -91,14 +93,15 @@ const formatTimeInput = (event, field) => {
       v-model="localResource.bookingInterval" 
       type="text" 
       placeholder="HH:MM"
+      autocomplete="off"
       @input="formatTimeInput($event, 'bookingInterval')"
     />
     
     <label>Max antal bokningar</label>
-    <input v-model="localResource.maxBookings" type="number" placeholder="Ange max antal bokningar" min="1" />
+    <input v-model="localResource.maxBookings" type="number" placeholder="Ange max antal bokningar" min="1" autocomplete="off"/>
     
     <label>Färgkod</label>
-    <input type="color" v-model="localResource.color" class="color-box" />
+    <input type="color" v-model="localResource.color" class="color-box" autocomplete="off"/>
     
     <div class="buttons-container">
       <button v-if="!selectedResourceId" @click="saveResource" class="add-button">Lägg till</button>

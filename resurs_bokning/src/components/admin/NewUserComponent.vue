@@ -1,10 +1,10 @@
 <script setup>
 import { ref, watch, defineProps, defineEmits, computed } from 'vue';
 import ResetPasswordComponent from "@/components/ResetPasswordComponent.vue";
-import ModalComponent from './ModalComponent.vue';
-import InvoiceComponent from './InvoiceComponent.vue';
-import AdminBookingComponent from './AdminBookingComponent.vue';
-import ListBookingsComponent from './ListBookingsComponent.vue';
+import ModalComponent from '@/components/ModalComponent.vue';
+import InvoiceComponent from '@/components/InvoiceComponent.vue';
+import AdminBookingComponent from '@/components/admin/AdminBookingComponent.vue';
+import ListBookingsComponent from '@/components/ListBookingsComponent.vue';
 import { useUserStore } from '@/stores/userStore';
 
 // Definierar props för att ta emot vald användare
@@ -133,21 +133,21 @@ const userActivation = (active) => {
     </div>
     
     <label>Förnamn</label>
-    <input v-model="user.firstname" type="text" placeholder="Ange förnamn" />
+    <input v-model="user.firstname" type="text" placeholder="Ange förnamn" autocomplete="off"/>
     
     <label>Efternamn</label>
-    <input v-model="user.lastname" type="text" placeholder="Ange efternamn" />
+    <input v-model="user.lastname" type="text" placeholder="Ange efternamn" autocomplete="off"/>
     
     <label>E-post</label>
-    <input v-model="user.email" type="email" placeholder="Ange e-post" />
+    <input v-model="user.email" type="email" placeholder="Ange e-post" autocomplete="off"/>
     
     <div v-if="isNewUser" class="temp-password-container">
       <label>Temporärt Lösenord</label>
-      <input v-model="user.password" type="password" placeholder="Ange lösenord" class="password-input" />
+      <input v-model="user.password" type="password" placeholder="Ange lösenord" class="password-input" autocomplete="off"/>
     </div>
     
     <label>Lägenhet</label>
-    <input v-model="user.apartment" type="text" placeholder="Ange lägenhet" />
+    <input v-model="user.apartment" type="text" placeholder="Ange lägenhet" autocomplete="off"/>
     
     <label v-if="!isCurrentUser">Roll</label>
     <select v-model="user.role" v-if="!isCurrentUser">

@@ -3,7 +3,7 @@
 import { ref } from "vue";
 import { useUserStore } from "@/stores/userStore";
 import { defineProps } from "vue";
-import ConfirmationDialog from "./ConfirmationDialog.vue";
+import ConfirmationDialog from "@/components/ConfirmationDialog.vue";
 
 const userStore = useUserStore();
 
@@ -68,6 +68,7 @@ const resetPassword = async () => {
       v-model="newPassword"
       type="password"
       placeholder="Ange nytt lösenord"
+      autocomplete="off"
     />
     <label for="password">Temporärt lösenord igen</label>
     <input
@@ -75,6 +76,7 @@ const resetPassword = async () => {
       v-model="newPasswordAgain"
       type="password"
       placeholder="Ange nytt lösenord igen"
+      autocomplete="off"
     />
     <p class="description">Detta lösenord är endast temporärt, detta betyder att användaren kommer behöva byta lösenord då den loggar in. Att återställa lösenorder resulterar också i att användaren tappar åtkommst till kontot</p>
     <div class="bottom-container">

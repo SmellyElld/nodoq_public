@@ -449,6 +449,7 @@ function getBookingStyle(booking) {
     .scroll-container {
         height: calc(100% - 2rem);
         overflow-y: scroll;
+        overflow-x: hidden;
     }
     .bookingComponentContainer {
         user-select: none;
