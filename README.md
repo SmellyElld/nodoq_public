@@ -1,4 +1,4 @@
-### NODOQ 
+# NODOQ 
 
 Nodoq (eller reusrsbokning) var ett utvecklingsprojekt mellan den 10-02-2025 och 20-04-2025, Projektet var 12kp, 240 lektioner eller 180 timmar.
 <br>
@@ -105,5 +105,5 @@ Bokningar görs primärt av användare via boknings vyn men går också att skap
 - Rules for when you can book
 - SSO login
 
-### Licens (Ingen licens)
-Vi, Eric Häggblom (smellyElld) och Waldemar Nillson (Wallram1234), erhåller alla rättigheter till detta projekt.
+### Upphovsrätt
+Vi, Eric Häggblom (smellyElld) och Waldemar Nillson (Wallram1234), erhåller alla rättigheter till detta projekt. danaconlord22 frånskriver sig alla rättigheter
