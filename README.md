@@ -104,3 +104,6 @@ Bokningar görs primärt av användare via boknings vyn men går också att skap
 ### Things that would be nice
 - Rules for when you can book
 - SSO login
+
+### Licens (Ingen licens)
+Vi, Eric Häggblom (smellyElld) och Waldemar Nillson (Wallram1234), erhåller alla rättigheter till detta projekt.
